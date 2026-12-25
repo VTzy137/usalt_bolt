@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#14201d" />
+    <meta name="description" content="Game chạy bộ 3D trong sân vận động: đua 200, 400, 800 m hoặc chạy tự do." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314201d'/%3E%3Cpath d='M6 21 20 6l-3 8h9L12 27l3-6z' fill='%23d9f53b'/%3E%3C/svg%3E" />
+    <title>Chạy đi! Sân vận động 3D</title>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Khung cảnh sân vận động 3D"></canvas>
+
+    <!-- HUD khi đang chạy -->
+    <div id="hud" hidden>
+      <div class="tl">
+        <div class="rank" id="rankBox"><b id="rank">1</b><span id="rankOf">/8</span></div>
+        <ol id="board"></ol>
+      </div>
+      <div class="tc">
+        <div id="clock">0:00.0</div>
+        <div class="track-bar"><i id="prog"></i></div>
+        <div id="left"></div>
+      </div>
+      <div class="tr">
+        <canvas id="map" width="280" height="150" aria-hidden="true"></canvas>
+        <div class="icons">
+          <button id="btnCam" title="Đổi góc nhìn (C)">Góc nhìn</button>
+          <button id="btnMute" title="Bật/tắt tiếng (M)">Tắt tiếng</button>
+          <button id="btnPause" title="Tạm dừng (Esc)">Dừng</button>
+        </div>
+      </div>
+      <div class="bc">
+        <div class="tags" id="tags"></div>
+        <div class="meter">
+          <div class="speed"><b id="speed">0</b><span>km/h</span></div>
+          <div class="bars">
+            <div class="lbl"><span id="stLabel">Thể lực</span><span id="coins">0 xu</span></div>
+            <div class="bar" id="stBar"><i id="stamina"></i></div>
+          </div>
+        </div>
+      </div>
+      <div id="toast" role="status"></div>
+      <div id="count"></div>
+    </div>
+
+    <!-- Điều khiển cảm ứng -->
+    <div id="touch" hidden>
+      <div id="stick"><i id="knob"></i></div>
+      <button id="tJump">Nhảy</button>
+      <button id="tSprint">Tăng tốc</button>
+    </div>
+
+    <!-- Màn hình chính -->
+    <main id="menu" class="screen" hidden>
+      <div class="menu-col">
+        <h1>Chạy đi!</h1>
+        <form id="setup">
+          <fieldset>
+            <legend>Nội dung</legend>
+            <div class="opts" data-key="mode">
+              <button type="button" data-v="200">200 m</button>
+              <button type="button" data-v="400">400 m</button>
+              <button type="button" data-v="800">800 m</button>
+              <button type="button" data-v="free">Tự do</button>
+            </div>
+          </fieldset>
+          <fieldset id="fsLevel">
+            <legend>Đối thủ</legend>
+            <div class="opts" data-key="level">
+              <button type="button" data-v="easy">Dễ</button>
+              <button type="button" data-v="normal">Vừa</button>
+              <button type="button" data-v="hard">Khó</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Thời điểm</legend>
+            <div class="opts" data-key="time">
+              <button type="button" data-v="day">Ban ngày</button>
+              <button type="button" data-v="sunset">Hoàng hôn</button>
+              <button type="button" data-v="night">Ban đêm</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Màu áo</legend>
+            <div class="opts swatches" data-key="jersey"></div>
+          </fieldset>
+          <button type="submit" class="go">Vào sân</button>
+          <p id="record"></p>
+        </form>
+        <dl class="keys">
+          <div><dt><kbd>W</kbd></dt><dd>chạy</dd></div>
+          <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>sang trái, phải</dd></div>
+          <div><dt><kbd>Shift</kbd></dt><dd>tăng tốc, tốn thể lực</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>nhảy</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>giảm tốc</dd></div>
+          <div><dt><kbd>Q</kbd></dt><dd>tự giữ chạy</dd></div>
+          <div><dt><kbd>C</kbd></dt><dd>đổi góc nhìn</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>tạm dừng</dd></div>
+        </dl>
+      </div>
+    </main>
+
+    <section id="pause" class="screen center" hidden>
+      <div class="card">
+        <h2>Tạm dừng</h2>
+        <button class="go" data-act="resume">Chạy tiếp</button>
+        <button data-act="restart">Chạy lại từ đầu</button>
+        <button data-act="menu">Về màn hình chính</button>
+      </div>
+    </section>
+
+    <section id="results" class="screen center" hidden>
+      <div class="card wide">
+        <h2 id="resTitle"></h2>
+        <p id="resSub"></p>
+        <table>
+          <tbody id="resRows"></tbody>
+        </table>
+        <div class="row">
+          <button class="go" data-act="restart">Chạy lại</button>
+          <button data-act="menu">Về màn hình chính</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="loading">Đang dựng sân vận động…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

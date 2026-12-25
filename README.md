@@ -52,4 +52,3 @@ python tools/build_athletes.py <thư mục dữ liệu MakeHuman>
 ```
 
 Thêm `--mesh` để chỉ dựng lại hình khối, giữ nguyên ảnh da. Khán giả làm tương tự với `tools/build_crowd.py`, mỗi lần khoảng 35 giây.
-# usalt_bolt
