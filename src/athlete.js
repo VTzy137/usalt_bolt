@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gaitAt } from './gait.js';
+import { hurdle, legs, smooth } from './gait.js';
 
 // Vận động viên: lưới người thật (dựng bằng tools/build_athletes.py) + xương + dáng chạy.
 
@@ -157,7 +157,7 @@ const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const rx = (q, a) => q.setFromAxisAngle(X, a * RAD);
-const smooth = (u) => u * u * (3 - 2 * u);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
 const KEYS = ['yaw', 'list', 'tilt', 'lean', 'twist', 'bend', 'head', 'look', 'drop',
   ...['L', 'R'].flatMap((s) => ['hip', 'abd', 'knee', 'ank', 'arm', 'armOut', 'armIn', 'elb', 'clav'].map((k) => k + s))];
@@ -209,73 +209,37 @@ export function createAthlete(key, look) {
   const ankleH = J.footL.y;
   const ball = Math.hypot(J.toeL.x - J.footL.x, J.toeL.z - J.footL.z);
   const hipX = J.thighL.x;
-  const adduct = -Math.atan2(hipX - 0.045, thigh + shin) / RAD;
-  const stride = (thigh + shin) / 0.93; // người chân dài bước dài hơn
+  /** Góc khép đùi để cổ chân cách đường giữa thân đúng `x` mét; gập gối nhiều thì chỉ khép vừa phải cho hai gối khỏi chạm nhau. */
+  const inward = (hip, knee, x) => {
+    const down = Math.max(0.2, thigh * Math.cos(hip * RAD) + shin * Math.cos((hip - knee) * RAD));
+    return Math.max(-7.5, Math.asin(Math.max(-1, Math.min(1, (x - hipX) / down))) / RAD);
+  };
+  const { ik, pace, stepper } = legs({ thigh, shin, ankleH, ball, hipX });
 
   let phase = Math.random();
   let clock = Math.random() * 10;
   let state = '';
   let fade = 1;
   let held = 0; // số giây đã ở tư thế hiện tại
+  let rise = false; // vừa bật khỏi bàn đạp
+  let lead = 'L'; // chân lăng của cú nhảy
+  let touch = 0; // pha lúc chân lăng sẽ chạm đất
+  let landing = false; // đang ở bước đầu tiên sau khi tiếp đất
   let crouchH = 0; // độ cao hông khi hai tay chống vạch
   const from = {};
+  const off = {}; // phần tư thế còn dư sau khi tiếp đất, tắt dần
   const cur = {};
-
-  /** Độ sâu từ hông tới điểm thấp nhất của đế giày. */
-  const reach = (h, k, a) => {
-    const s = (h - k) * RAD;
-    const p = s + a * RAD;
-    const ankle = thigh * Math.cos(h * RAD) + shin * Math.cos(s);
-    const heel = ankleH * Math.cos(p) + 0.05 * Math.sin(p);
-    const toe = ankleH * 0.86 * Math.cos(p) - ball * Math.sin(p);
-    return ankle + Math.max(heel, toe);
-  };
-  /** Gập hông/gối để cổ chân tới đúng điểm (trước z, dưới y) tính từ hông. */
-  const ik = (z, y) => {
-    const d = Math.min(Math.hypot(z, y), thigh + shin - 0.002);
-    const knee = Math.PI - Math.acos((thigh * thigh + shin * shin - d * d) / (2 * thigh * shin));
-    const h = Math.atan2(z, y) + Math.acos((thigh * thigh + d * d - shin * shin) / (2 * thigh * d));
-    return [h / RAD, knee / RAD];
-  };
-
-  /** Chỗ mũi bàn chân tiếp đất, tính từ hông theo phương ngang. */
-  const ballZ = (h, k, a) => {
-    const s = (h - k) * RAD;
-    const p = s + a * RAD;
-    return thigh * Math.sin(h * RAD) + shin * Math.sin(s) + ball * Math.cos(p) + ankleH * Math.sin(p);
-  };
-  /** Góc một chân tại pha t. Nắn lại để bàn chân trụ đứng yên trên mặt đường, không trượt. */
-  const leg = (g, t, drive, cycle) => {
-    const u = t - Math.floor(t);
-    const at = (x) => [g.curve('hip', x) + 2 - 9 * drive, g.curve('knee', x) * (1 - 0.2 * drive), g.curve('ankle', x)];
-    const [h, k, a] = at(u);
-    const b0 = ballZ(...at(0));
-    const sweep = g.stance * cycle;
-    const half = (sweep - (b0 - ballZ(...at(g.stance)))) / 2;
-    let off = u <= g.stance ? b0 + half - (sweep * u) / g.stance - ballZ(h, k, a) : -half * Math.cos((Math.PI * (u - g.stance)) / (1 - g.stance));
-    off -= 0.2 * drive; // lúc lao ra, bàn chân đạp ở phía sau hông
-    off *= g.amp;
-    const s = (h - k) * RAD;
-    const [h2, k2] = ik(thigh * Math.sin(h * RAD) + shin * Math.sin(s) + off, thigh * Math.cos(h * RAD) + shin * Math.cos(s));
-    return [h2, k2, h - k + a - h2 + k2];
-  };
 
   const blank = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
   function stand(p, breath) {
     const y = thigh + shin - 0.012;
     for (const [s, z] of [['L', 0.03], ['R', -0.02]]) {
       const [h, k] = ik(z, y);
-      Object.assign(p, { [`hip${s}`]: h, [`knee${s}`]: k, [`ank${s}`]: k - h, [`abd${s}`]: 2, [`arm${s}`]: 2 + breath, [`armOut${s}`]: 9 + breath, [`armIn${s}`]: 12, [`elb${s}`]: 16 });
+      Object.assign(p, { [`hip${s}`]: h, [`knee${s}`]: k, [`ank${s}`]: k - h, [`abd${s}`]: -1, [`arm${s}`]: 2 + breath, [`armOut${s}`]: 9 + breath, [`armIn${s}`]: 12, [`elb${s}`]: 16 });
     }
     p.drop = y + ankleH;
     p.lean = 1 + breath * 0.6;
   }
-
-  /** Độ dài một chu kỳ (hai bước). Lúc xuất phát bước ngắn mà dồn dập, khoảng 4 bước mỗi giây. */
-  const pace = (v, drive) => {
-    const c = gaitAt(v).cycle * stride;
-    return c + (Math.max(0.9, v / 2) - c) * drive;
-  };
 
   function pose(st) {
     const p = blank();
@@ -289,36 +253,35 @@ export function createAthlete(key, look) {
       const [hl, kl] = ik(-0.03, y - ankleH - 0.09);
       const [hr, kr] = ik(-0.4, y - ankleH - 0.05);
       return Object.assign(p, {
-        drop: y, hipL: hl, kneeL: kl, ankL: kl - hl - 48, hipR: hr, kneeR: kr, ankR: kr - hr - 58, abdL: 3, abdR: 3,
+        drop: y, hipL: hl, kneeL: kl, ankL: kl - hl - 48, hipR: hr, kneeR: kr, ankR: kr - hr - 58, abdL: 1, abdR: 1,
         tilt: set ? 60 : 38, lean: set ? 38 : 30, bend: set ? 8 : 6, head: set ? -22 : -14 + breath * 2, armL: set ? 104 : 73, armR: set ? 104 : 73, armOutL: 6, armOutR: 6, elbL: 2, elbR: 2,
       });
     }
     if (st.airborne) {
-      return Object.assign(p, {
-        drop: thigh + shin + ankleH - 0.03, hipL: 92, kneeL: 42, ankL: 12, hipR: 16, abdR: -48, kneeR: 104, ankR: 10, tilt: 10, lean: 26, twist: -14, head: -22,
-        armR: 82, elbR: 42, armOutR: 8, armInR: 18, armL: -48, elbL: 78, armOutL: 24,
-      });
+      return leap(st);
     }
 
     stand(p, breath);
     if (v > 0.05) {
       const drive = st.drive ?? 0;
-      const g = gaitAt(v + Math.max(0, 8.5 - v) * drive);
-      const cycle = pace(v, drive);
+      const gait = stepper(v, drive, landing ? phase + (lead === 'L' ? 0 : 0.5) - Math.floor(phase + (lead === 'L' ? 0 : 0.5)) : -1);
+      const { g, st: hold } = gait;
       const run = blank();
-      const air = {};
       for (const [s, o, side] of [['L', 0, 1], ['R', 0.5, -1]]) {
         const t = phase + o;
-        [run[`hip${s}`], run[`knee${s}`], run[`ank${s}`]] = leg(g, t, drive, cycle);
-        run[`abd${s}`] = adduct * Math.min(1, v / 4) * (1 - 1.6 * drive);
-        const swing = g.curve('arm', t);
+        [run[`hip${s}`], run[`knee${s}`], run[`ank${s}`]] = gait.leg(t);
+        // Bàn chân đặt gần đường giữa thân, chỉ mấy bước đầu rời vạch mới rộng hơn chút; chân lăng đi sát gối chân trụ.
+        const u = t - Math.floor(t);
+        const pass = u < hold ? 0 : Math.sin((Math.PI * (u - hold)) / (1 - hold));
+        const line = 0.03 + 0.025 * clamp01((4 - v) / 2.6) * (1 - drive) + 0.035 * drive ** 3;
+        run[`abd${s}`] = inward(run[`hip${s}`], run[`knee${s}`], line + 0.025 * pass);
+        const swing = g.curve('arm', t, hold);
         run[`arm${s}`] = swing * (1 + 0.25 * drive) + 12 * drive;
-        run[`elb${s}`] = g.curve('elbow', t);
+        run[`elb${s}`] = g.curve('elbow', t, hold);
         // khuỷu tay đánh ra sau thì mở sang bên, về trước thì khép vào giữa ngực
         run[`armOut${s}`] = 8 + v * 0.4 + Math.max(0, -swing) * 0.2;
         run[`armIn${s}`] = g.tuck * (0.55 + 0.45 * Math.cos((t - 0.25) * 2 * Math.PI));
         run[`clav${s}`] = Math.cos((t - 0.25) * 2 * Math.PI) * g.twist * 0.6;
-        air[s] = (t - Math.floor(t)) / g.stance;
         if (side > 0) {
           run.yaw = -Math.cos((t - 0.02) * 2 * Math.PI) * g.yaw;
           run.twist = Math.cos((t - 0.02) * 2 * Math.PI) * g.twist;
@@ -330,18 +293,9 @@ export function createAthlete(key, look) {
       run.lean = g.lean * 0.55 + (st.sprint ? 2 : 0) + 19 * drive;
       run.bend = g.lean * 0.2 + 5 * drive;
       run.head = -(run.tilt + run.lean + run.bend) * (0.85 - 0.4 * drive);
-      // Chân trụ quyết định độ cao hông; lúc cả hai chân rời đất thì bay theo parabol.
-      const down = ['L', 'R'].filter((s) => air[s] <= 1);
-      if (down.length) run.drop = Math.max(...down.map((s) => reach(run[`hip${s}`], run[`knee${s}`], run[`ank${s}`])));
-      else {
-        const t = Math.min(...['L', 'R'].map((s) => air[s] * g.stance)) - g.stance;
-        const span = 0.5 - g.stance;
-        const u = t / span;
-        const T = (span * cycle) / v;
-        const a = reach(...leg(g, g.stance, drive, cycle));
-        run.drop = a + (reach(...leg(g, 0, drive, cycle)) - a) * u + (9.8 * T * T * u * (1 - u)) / 2;
-      }
-      const w = drive > 0 ? 1 : smooth(Math.min(1, v / 1.1));
+      run.drop = gait.height(phase);
+      if (v > 1.2) rise = false;
+      const w = rise ? 1 : smooth(Math.min(1, v / 1.1));
       for (const k of KEYS) p[k] += (run[k] - p[k]) * w;
     }
     if (st.tired) {
@@ -374,20 +328,61 @@ export function createAthlete(key, look) {
     return p;
   }
 
+  /** Trên không. Cuối cú nhảy hòa dần vào đúng dáng chạm đất của bước chạy, nên tiếp đất là chạy tiếp luôn. */
+  function leap(st) {
+    const f = st.air;
+    const next = pose({ ...st, airborne: false, stun: false });
+    const [a, b, side] = lead === 'L' ? ['L', 'R', 1] : ['R', 'L', -1];
+    const h = (c) => hurdle(c, f);
+    const trunk = h('trunk');
+    const over = Object.assign(blank(), {
+      [`hip${a}`]: h('leadHip'), [`knee${a}`]: h('leadKnee'), [`ank${a}`]: h('leadAnkle'), [`abd${a}`]: inward(h('leadHip'), h('leadKnee'), 0.05),
+      [`hip${b}`]: h('trailHip'), [`knee${b}`]: h('trailKnee'), [`ank${b}`]: h('trailAnkle'), [`abd${b}`]: inward(h('trailHip'), h('trailKnee'), 0.055) + h('trailOut'),
+      [`arm${b}`]: h('reachArm'), [`elb${b}`]: h('reachElbow'), [`armOut${b}`]: h('reachOut'), [`armIn${b}`]: 10,
+      [`arm${a}`]: h('backArm'), [`elb${a}`]: h('backElbow'), [`armOut${a}`]: 14, [`armIn${a}`]: 8,
+      tilt: trunk * 0.35, lean: trunk * 0.5, bend: trunk * 0.15, head: -trunk * 0.75,
+      list: -side * 2 * h('open'), yaw: -side * 5 * h('turn'), twist: side * 7 * h('turn'), drop: next.drop,
+    });
+    // Đứng yên hay đi chậm thì chỉ bật thẳng lên bằng hai chân.
+    const up = Math.sin(Math.PI * f);
+    const hop = Object.assign(blank(), { tilt: 3 + 5 * up, lean: 4 + 5 * up, head: -8 * up, drop: next.drop });
+    for (const s of ['L', 'R']) Object.assign(hop, { [`hip${s}`]: 6 + 34 * up, [`knee${s}`]: 12 + 60 * up, [`ank${s}`]: -24 + 26 * up, [`abd${s}`]: 0, [`arm${s}`]: 15 + 55 * up, [`armOut${s}`]: 14, [`armIn${s}`]: 10, [`elb${s}`]: 40 + 30 * up });
+    const run = smooth(clamp01((st.speed - 1.2) / 2.8));
+    const near = smooth(clamp01((f - 0.62) / 0.36));
+    const planted = [`hip${a}`, `knee${a}`, `ank${a}`, `abd${a}`, 'yaw', 'list'];
+    for (const k of KEYS) {
+      const x = over[k] + (planted.includes(k) ? (next[k] - over[k]) * near : 0);
+      const y = hop[k] + (next[k] - hop[k]) * near;
+      over[k] = y + (x - y) * run;
+    }
+    return over;
+  }
+
   const q1 = new THREE.Quaternion();
   const q2 = new THREE.Quaternion();
   const legQ = new THREE.Quaternion();
   const shinQ = new THREE.Quaternion();
   const footQ = new THREE.Quaternion();
   const pelvisInv = new THREE.Quaternion();
+  const chestQ = new THREE.Quaternion();
+  const spineQ = new THREE.Quaternion();
+  const headQ = new THREE.Quaternion();
+  const neckQ = new THREE.Quaternion();
 
   function apply(p) {
     B.pelvis.quaternion.setFromAxisAngle(Y, p.yaw * RAD).multiply(q1.setFromAxisAngle(Z, p.list * RAD)).multiply(rx(q2, p.tilt));
     pelvisInv.copy(B.pelvis.quaternion).invert();
-    B.spine.quaternion.setFromAxisAngle(Y, (p.twist - p.yaw) * 0.5 * RAD).multiply(q1.setFromAxisAngle(Z, -p.list * 0.7 * RAD)).multiply(rx(q2, p.lean * 0.55));
-    B.chest.quaternion.setFromAxisAngle(Y, (p.twist - p.yaw) * 0.5 * RAD).multiply(rx(q2, p.lean * 0.45 + p.bend));
-    B.neck.quaternion.setFromAxisAngle(Y, (-p.twist * 0.5 + p.look) * RAD).multiply(rx(q2, p.head * 0.45));
-    B.head.quaternion.setFromAxisAngle(Y, -p.twist * 0.5 * RAD).multiply(rx(q2, p.head * 0.55));
+    // Ngực và đầu tính theo hướng chạy chứ không cộng dồn từ hông, để vai luôn cân và mặt luôn nhìn thẳng
+    // dù hông có nghiêng, xoay hay người đang đổ về trước. Cột sống và cổ chia đều phần chênh.
+    const trunk = p.tilt + p.lean + p.bend;
+    chestQ.setFromAxisAngle(Y, p.twist * 0.6 * RAD).multiply(q1.setFromAxisAngle(Z, p.list * 0.15 * RAD)).multiply(rx(q2, trunk)).multiply(q1.setFromAxisAngle(Y, p.twist * 0.4 * RAD));
+    headQ.setFromAxisAngle(Y, p.look * RAD).multiply(rx(q2, trunk + p.head));
+    spineQ.copy(B.pelvis.quaternion).slerp(chestQ, 0.5);
+    neckQ.copy(chestQ).slerp(headQ, 0.45);
+    B.spine.quaternion.copy(pelvisInv).multiply(spineQ);
+    B.chest.quaternion.copy(spineQ).invert().multiply(chestQ);
+    B.neck.quaternion.copy(chestQ).invert().multiply(neckQ);
+    B.head.quaternion.copy(neckQ).invert().multiply(headQ);
 
     for (const [s, side] of [['L', 1], ['R', -1]]) {
       const pitch = p[`hip${s}`] - p[`knee${s}`] + p[`ank${s}`];
@@ -397,7 +392,8 @@ export function createAthlete(key, look) {
       B[`thigh${s}`].quaternion.copy(pelvisInv).multiply(legQ);
       shinQ.copy(abd).multiply(rx(q2, p[`knee${s}`] - p[`hip${s}`])).multiply(A[`shin${s}`]);
       B[`shin${s}`].quaternion.copy(legQ.invert()).multiply(shinQ);
-      footQ.setFromAxisAngle(X, -pitch * RAD).multiply(A[`foot${s}`]);
+      // bình thường bàn chân song song mặt đất; chân mở hẳn sang bên thì bàn chân xoay theo cẳng
+      footQ.setFromAxisAngle(Z, side * Math.max(0, p[`abd${s}`] - 8) * RAD).multiply(rx(q2, -pitch)).multiply(A[`foot${s}`]);
       B[`foot${s}`].quaternion.copy(shinQ.invert()).multiply(footQ);
       rx(B[`toe${s}`].quaternion, Math.max(0, Math.min(38, -pitch)) * -0.8);
 
@@ -431,27 +427,51 @@ export function createAthlete(key, look) {
       clock += dt;
       held += dt;
       let step = false;
+      if (state === 'air' && !st.airborne) phase = touch;
       if (st.speed > 0.05 && !st.airborne) {
         const before = Math.floor(phase * 2);
         phase += (st.speed * dt) / pace(st.speed, st.drive ?? 0);
         step = Math.floor(phase * 2) !== before;
       }
+      if (landing && (!(st.speed > 0.05) || (phase + (lead === 'L' ? 0 : 0.5)) % 1 > 0.5)) landing = false;
       const now = st.airborne ? 'air' : `${st.mode}${st.stun ? 1 : 0}${st.tired ? 1 : 0}`;
       if (now !== state) {
         if (state) {
           Object.assign(from, cur);
           fade = 0;
         }
+        if (now === 'air') {
+          // Chân đang chống (hoặc vừa chống xong) là chân giậm, chân kia lăng qua rào.
+          lead = (phase + 0.95) % 1 < 0.5 ? 'R' : 'L';
+          touch = Math.floor(phase) + (lead === 'L' ? 1 : 1.5);
+        }
+        landing = state === 'air' && !st.stun;
+        if (landing) {
+          fade = 1;
+          const p = pose(st);
+          for (const k of KEYS) off[k] = cur[k] - p[k];
+        }
         // bật khỏi bàn đạp: chân trước (trái) đạp thẳng, chân sau lăng lên trước
-        if (state.startsWith('set')) phase = 0.1;
+        rise = state.startsWith('set');
+        if (rise) phase = 0.1;
         state = now;
         held = 0;
       }
+      if (st.airborne) {
+        // Sắp chạm đất thì chân đã quét ngược về sau như một bước chạy thường, nên không bị khựng.
+        const v = Math.max(0.5, st.speed);
+        const drive = st.drive ?? 0;
+        phase = touch - Math.min((st.left * v) / pace(v, drive), Math.max(0, 0.5 - stepper(v, drive).st) * 0.95);
+      }
       const p = pose(st);
       if (fade < 1) {
-        fade = Math.min(1, fade + dt / (st.airborne ? 0.13 : st.mode === 'set' ? 0.45 : 0.22));
+        fade = Math.min(1, fade + dt / (st.airborne ? 0.24 : st.mode === 'set' ? 0.45 : rise ? 0.34 : 0.22));
         const w = smooth(fade);
         for (const k of KEYS) p[k] = from[k] + (p[k] - from[k]) * w;
+      }
+      if (landing) {
+        const w = 1 - smooth(clamp01(held / 0.17));
+        for (const k of KEYS) p[k] += off[k] * w;
       }
       Object.assign(cur, p);
       apply(p);

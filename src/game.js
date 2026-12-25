@@ -19,9 +19,9 @@ const BOOST = 3;
 const DRAIN = 14; // thể lực mất mỗi giây khi tăng tốc
 const REGEN = 6.5; // hồi khi chạy đều
 const REGEN_SLOW = 15; // hồi khi thả chạy
-const JUMP_V = 4.3;
-const GRAVITY = 13;
-const CLEAR_H = 0.28; // độ cao bàn chân cần có để qua rào
+const JUMP_V = 2.75; // cả người lên cao khoảng 0,39 m, bay 0,56 giây; chân co lên mới là phần qua rào
+const GRAVITY = 9.81;
+const CLEAR_H = 0.08; // người đã nâng lên từng này thì tính là qua rào (khoảng thời gian qua được rào vẫn dài 0,5 giây)
 
 const LEVELS = {
   easy: { min: 6.7, max: 7.7, miss: 0.14, kick: 1.03 },
@@ -317,7 +317,6 @@ export class Game {
     this.goAt = performance.now();
     this.startJudged = false;
     if (document.body.classList.contains('touch')) this.input.auto = true;
-    for (const r of this.racers) r.mode = 'run';
   }
 
   /** Nhấn chạy sát tiếng súng thì được đà; nhấn quá sớm thì mất đà. */
@@ -510,7 +509,7 @@ export class Game {
     }
     r.vd = damp(r.vd, clamp((r.goalD - r.d) * 1.5, -2, 2) * Math.min(1, r.speed / 5), 6, dt);
 
-    const h = this.course.nextHurdle(r.progress, r.d, r.speed * 0.3 + 0.1);
+    const h = this.course.nextHurdle(r.progress, r.d, r.speed * 0.33); // giậm nhảy ở khoảng 60% quãng bay trước rào
     if (h && !r.airborne && r.judged !== h) {
       r.judged = h;
       if (Math.random() > lv.miss) this.launch(r);
@@ -748,13 +747,17 @@ export class Game {
     const root = r.runner.root;
     root.position.set(r.x, r.y, r.z);
     const pr = project(r.x, r.z, this.tmp);
-    const lean = isCurve(pr.s) && pr.d > INNER - 1 ? Math.min(0.16, (r.speed * r.speed) / (R * 11)) : 0;
+    // nghiêng vào phía trong khúc cua; chạy ngược chiều thì phía trong nằm bên kia
+    const way = Math.cos(angleDiff(sample(pr.s, pr.d, {}).yaw, r.yaw));
+    const lean = isCurve(pr.s) && pr.d > INNER - 1 ? way * Math.min(0.16, (r.speed * r.speed) / (R * 11)) : 0;
     r.lean = damp(r.lean ?? 0, lean, 4, dt);
     root.rotation.order = 'YXZ';
     root.rotation.y = r.yaw;
     root.rotation.z = -r.lean;
+    if (r.mode === 'set' && r.speed > 0.05 && this.state !== 'countdown') r.mode = 'run'; // ai phản xạ xong mới rời vạch
     const stepped = r.runner.update(dt, {
-      speed: r.speed, airborne: r.airborne, stun: r.stun > 0, sprint: r.sprint, tired: r.tired, mode: r.mode,
+      speed: r.speed, airborne: r.airborne, air: r.airborne ? clamp((JUMP_V - r.vy) / (2 * JUMP_V), 0, 1) : 0,
+      left: r.airborne ? (r.vy + Math.sqrt(r.vy * r.vy + 2 * GRAVITY * r.y)) / GRAVITY : 0, stun: r.stun > 0, sprint: r.sprint, tired: r.tired, mode: r.mode,
       drive: this.state === 'race' && !r.finished ? clamp(1 - (r.progress + 0.7) / 30, 0, 1) : 0,
     });
     if (stepped && r.isPlayer && this.state !== 'menu') {
