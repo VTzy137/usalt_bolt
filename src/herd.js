@@ -12,6 +12,7 @@ const REACH = [6.5, 26, Infinity]; // mét: lưới kỹ, lưới vừa, lưới
 const CAP = [6, 40, 80]; // số người tối đa mỗi mẫu ở từng mức
 const CELLS = [null, [0.062, 0.055, 0.05], [0.082, 0.085, 0.066]]; // cỡ ô gộp đỉnh cho da, áo, tóc và giày
 const GRID = 8;
+const SHADE = 25; // mét: xa hơn thế này thì bóng đã ra ngoài vùng có bóng đổ
 
 const NAMES = ['HÙNG', 'LINH', 'TUẤN', 'HÀ', 'NAM', 'TRANG', 'DŨNG', 'MAI', 'QUÂN', 'THẢO', 'SƠN', 'HƯƠNG', 'LONG', 'NGA', 'ĐỨC', 'YẾN', 'HẢI', 'THU', 'KIÊN', 'VÂN', 'PHÚC', 'LOAN', 'TÙNG', 'HẠNH', 'CƯỜNG', 'NGỌC', 'THÀNH', 'OANH', 'VIỆT', 'PHƯƠNG', 'BÌNH', 'HOA'];
 
@@ -152,16 +153,28 @@ class Model {
           g.setIndex(src.index);
           g.setDrawRange(full, low);
         }
+        // Lưới vừa kèm luôn lưới thô ở nửa sau bộ chỉ số: bóng đổ chỉ cần lưới thô.
+        const part = lod === 1 && [g.index.array, coarse(src, full, low, CELLS[2][i], 0.62).array];
+        if (part) {
+          g.setIndex(new THREE.BufferAttribute(new Uint16Array([...part[0], ...part[1]]), 1));
+          g.setDrawRange(0, part[0].length);
+        }
         for (const k in buf) if (k === 'aRoot' || k === 'aAnim' || (i === 1 && k !== 'aRoot') || (i === 2 && k === 'aB')) g.setAttribute(k, buf[k]);
         const m = new THREE.Mesh(g, mats[i]);
         m.customDepthMaterial = depth;
-        // Bóng của cả người ở gần cũng vẽ bằng lưới vừa: xếp họ ở cuối danh sách, chỉ lượt vẽ bóng mới tính tới.
+        // Mọi bóng đều do mức này vẽ: người chỉ góp bóng xếp ở cuối danh sách, lượt vẽ hình không tính tới.
         m.castShadow = lod === 1;
         m.receiveShadow = i < 2;
         m.frustumCulled = false;
         m.visible = false;
-        m.onBeforeShadow = () => { g.instanceCount = count.shade; };
-        m.onAfterShadow = () => { g.instanceCount = count.n; };
+        m.onBeforeShadow = () => {
+          g.instanceCount = count.shade;
+          if (part) g.setDrawRange(part[0].length, part[1].length);
+        };
+        m.onAfterShadow = () => {
+          g.instanceCount = count.n;
+          if (part) g.setDrawRange(0, part[0].length);
+        };
         scene.add(m);
         return m;
       });
@@ -172,15 +185,18 @@ class Model {
 
   flush(detail) {
     this.list.sort((a, b) => a.far - b.far);
+    const seen = this.list.filter((r) => r.seen);
     let from = 0;
-    let close = [];
     this.lods.forEach(({ cap, buf, meshes, count }, lod) => {
       let to = from;
-      while (to < this.list.length && to - from < cap && this.list[to].far < REACH[lod] * detail) to++;
-      const part = this.list.slice(from, to);
+      while (to < seen.length && to - from < cap && seen[to].far < REACH[lod] * detail) to++;
+      const part = seen.slice(from, to);
       from = to;
-      if (!lod) close = part;
-      const all = lod === 1 ? [...part, ...close] : part;
+      let all = part;
+      if (lod === 1) {
+        const drawn = new Set(part);
+        all = [...part, ...this.list.filter((r) => r.far < SHADE && !drawn.has(r))].slice(0, cap + CAP[0]);
+      }
       count.n = part.length;
       count.shade = all.length;
       all.forEach((r, i) => {
@@ -211,7 +227,7 @@ export class Herd {
   /** Quãng đường một vòng bước chạy của mẫu người này. */
   stride(key, gait) { return this.models[key].strides[gait]; }
 
-  /** r cần có x, z, yaw, size, gait, phase, girth, colors, pattern, bib và far (cách camera bao xa). */
+  /** r cần có x, z, yaw, size, gait, phase, girth, colors, pattern, bib, far (cách camera bao xa) và seen (có trong khung hình không). */
   add(r) { this.models[r.key].list.push(r); }
 
   flush() { for (const m of Object.values(this.models)) m.flush(this.detail); }

@@ -1,6 +1,6 @@
 import { GOALS, RANGES, subOf, subPace, subText } from './me.js';
 import { STYLES, makePlan, marathonPace, skyText } from './plan.js';
-import { LIMITS, RACE_DAY_TEXT, RAINS, degrees, fetchForecast, rainWord } from './weather.js';
+import { LIMITS, RACE_DAY_TEXT, RAINS, SOURCES, degrees, fetchForecast, rainWord } from './weather.js';
 import { START_HOUR, clockText } from './times.js';
 import { strip } from './timeline.js';
 import { fmtTime } from './hud.js';
@@ -61,9 +61,10 @@ const BODY = `
   <details>
     <summary>Tính từ đâu ra</summary>
     <p>Đây là ước tính để tham khảo, không thay được lời khuyên của bác sĩ hay huấn luyện viên.</p>
-    <p>Nóng ẩm làm chậm: <a href="https://maximumperformancerunning.blogspot.com/2013/07/temperature-dew-point.html" target="_blank" rel="noopener">bảng nhiệt độ cộng điểm sương của Mark Hadley</a>. Nghiên cứu sáu giải lớn cũng thấy <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0037407" target="_blank" rel="noopener">nhiệt độ hợp nhất nằm trong khoảng 4 tới 10°C</a>. Phần chậm vì mưa là ước lượng riêng, chưa có số đo.</p>
+    <p>Nóng ẩm làm chậm: <a href="https://maximumperformancerunning.blogspot.com/2013/07/temperature-dew-point.html" target="_blank" rel="noopener">bảng nhiệt độ cộng điểm sương của Mark Hadley</a>. Nghiên cứu sáu giải lớn cũng thấy <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0037407" target="_blank" rel="noopener">nhiệt độ hợp nhất nằm trong khoảng 4 tới 10°C</a>. Mưa thì không trừ giờ: mới có nghiên cứu thấy <a href="https://pubmed.ncbi.nlm.nih.gov/31694361/" target="_blank" rel="noopener">mưa ở 5°C làm chạy tốn sức hơn</a>, chưa có con số nào cho trời mát.</p>
     <p>Gel và nước theo mức hay được khuyên: 30 tới 60 g đường bột và <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11911277/" target="_blank" rel="noopener">400 tới 800 ml nước mỗi giờ</a>. Đổi mục tiêu 10K, HM sang 42 km bằng công thức Riegel.</p>
-    <p>Dự báo và số liệu khí hậu: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Kế hoạch coi cả cung đường là phẳng và chưa tính gió.</p>
+    <p>Dự báo: ${Object.values(SOURCES).map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener">${name}</a>`).join(' hoặc ')}, số liệu khí hậu: Open-Meteo, đều theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Số liệu theo giờ có nội suy.</p>
+    <p>Cung đường coi như phẳng: đo trên mô hình độ cao <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Copernicus DEM 30 m</a>, mặt đường chỉ cao 3,5 tới 9,5 m, lên xuống làm lệch chừng một giây cả giải. Kế hoạch chưa tính gió.</p>
   </details>`;
 
 export class Planner {
@@ -157,7 +158,7 @@ export class Planner {
       this.store.prep.src = 'dubao';
     } catch (e) {
       console.warn(e);
-      this.error = `Chưa lấy được dự báo cho ngày ${RACE_DAY_TEXT}. Kiểm tra mạng rồi bấm lại, hoặc tự chỉnh.`;
+      this.error = e.far ? `Dự báo chỉ có trước khoảng 9 ngày, chưa tới ngày ${RACE_DAY_TEXT}. Tạm tự chỉnh, ít hôm nữa bấm lại.` : `Chưa lấy được dự báo cho ngày ${RACE_DAY_TEXT}. Kiểm tra mạng rồi bấm lại, hoặc tự chỉnh.`;
     } finally {
       this.loading = false;
       this.apply();
@@ -190,7 +191,7 @@ export class Planner {
     const at = prep.cast && new Date(prep.cast.at);
     const wind = prep.src === 'dubao' ? Math.round(plan.sky(START_HOUR).wind) : 0;
     cast.innerHTML = '<span></span> <button type="button" id="plLoad">Cập nhật</button>';
-    cast.firstChild.textContent = this.loading ? 'Đang lấy dự báo…' : this.error || (at ? `Lấy lúc ${clockText(at.getHours() + at.getMinutes() / 60)} ngày ${at.getDate()}/${at.getMonth() + 1} từ Open-Meteo. Gió ${wind} km/h. Còn xa ngày chạy thì dự báo dễ đổi, gần tới nơi nên cập nhật lại.` : '');
+    cast.firstChild.textContent = this.loading ? 'Đang lấy dự báo…' : this.error || (at ? `Lấy lúc ${clockText(at.getHours() + at.getMinutes() / 60)} ngày ${at.getDate()}/${at.getMonth() + 1} từ ${SOURCES[prep.cast.from][0]}. Gió ${wind} km/h. Còn xa ngày chạy thì dự báo dễ đổi, gần tới nơi nên cập nhật lại.` : '');
     $('plLoad').disabled = this.loading;
     $('plHours').innerHTML = Array.from({ length: Math.min(7, Math.ceil(plan.finish - START_HOUR) + 1) }, (_, i) => {
       const h = START_HOUR + i;

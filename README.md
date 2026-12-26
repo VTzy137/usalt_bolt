@@ -1,6 +1,6 @@
 # Chạy đi! Sân vận động 3D
 
-Trang web 3D cho người chạy bộ: xem trước cung đường Bắc Ninh Legacy Marathon, lên kế hoạch pace theo thời tiết ngày chạy, và chạy thử như chơi game. Làm bằng [Three.js](https://threejs.org) và Vite. Sân và âm thanh được dựng bằng code. Vận động viên và khán giả là người hư cấu, dựng từ dữ liệu cơ thể người của [MakeHuman](https://github.com/makehumancommunity/makehuman) (giấy phép CC0). Cung đường Bắc Ninh Legacy Marathon dựng từ dữ liệu [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors) và [Overture Maps](https://docs.overturemaps.org/attribution/), giấy phép ODbL; chiều cao nhà đo từ [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), giấy phép CC BY 4.0. Ảnh mặt đường, vỉa hè, cỏ, tường, vỏ cây, lá lấy từ [Poly Haven](https://polyhaven.com) và [ambientCG](https://ambientcg.com), giấy phép CC0. Dự báo thời tiết từ [Open-Meteo](https://open-meteo.com). Đây là trang làm cho vui, không phải sản phẩm của ban tổ chức giải.
+Trang web 3D cho người chạy bộ: xem trước cung đường Bắc Ninh Legacy Marathon, lên kế hoạch pace theo thời tiết ngày chạy, và chạy thử như chơi game. Làm bằng [Three.js](https://threejs.org) và Vite. Sân và âm thanh được dựng bằng code. Vận động viên và khán giả là người hư cấu, dựng từ dữ liệu cơ thể người của [MakeHuman](https://github.com/makehumancommunity/makehuman) (giấy phép CC0). Cung đường Bắc Ninh Legacy Marathon dựng từ dữ liệu [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors) và [Overture Maps](https://docs.overturemaps.org/attribution/), giấy phép ODbL; chiều cao nhà đo từ [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), giấy phép CC BY 4.0. Ảnh mặt đường, vỉa hè, cỏ, tường, vỏ cây, lá lấy từ [Poly Haven](https://polyhaven.com) và [ambientCG](https://ambientcg.com), giấy phép CC0. Dự báo thời tiết từ [Open-Meteo](https://open-meteo.com) hoặc [MET Norway](https://api.met.no), giấy phép CC BY 4.0. Đây là trang làm cho vui, không phải sản phẩm của ban tổ chức giải.
 
 ## Chạy thử
 
@@ -69,9 +69,11 @@ Lấy dự báo thật cho sáng 10/1/2027 ở Bắc Ninh, hoặc tự chỉnh n
 
 - Ảnh hưởng của nóng ẩm dựa trên bảng nhiệt độ cộng điểm sương của [Mark Hadley](https://maximumperformancerunning.blogspot.com/2013/07/temperature-dew-point.html) và nghiên cứu [El Helou 2012](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0037407).
 - Tinh bột theo [PMC4008807](https://pmc.ncbi.nlm.nih.gov/articles/PMC4008807), nước uống theo [PMC11911277](https://pmc.ncbi.nlm.nih.gov/articles/PMC11911277/).
-- Mức chậm đi vì mưa là số tự ước lượng. Cả cung đường được coi như bằng phẳng. Đây là gợi ý, không phải lời khuyên y tế.
+- Mưa không làm kế hoạch chậm đi. Nghiên cứu mới chỉ đo được mưa rất to (40 mm/giờ) ở 5°C làm chạy tốn sức hơn ([2013](https://pubmed.ncbi.nlm.nih.gov/23371827/), [2019](https://pubmed.ncbi.nlm.nih.gov/31694361/)), chưa có con số nào cho trời mát. Trang chỉ nhắc chừa sẵn vài phút khi mưa to.
+- Cung đường coi như phẳng: đo trên mô hình độ cao [Copernicus DEM 30 m](https://registry.opendata.aws/copernicus-dem/), mặt đường cao 3,5 tới 9,5 m, không qua cầu hay hầm nào; lên xuống chỉ làm lệch chừng một giây cả giải.
+- Đây là gợi ý, không phải lời khuyên y tế.
 
-Gói miễn phí của Open-Meteo chỉ cho dùng [phi thương mại](https://open-meteo.com/en/terms). Trang có quảng cáo thì phải mua gói trả phí hoặc đổi nguồn dự báo, sửa ở `src/weather.js`.
+Dự báo lấy từ Open-Meteo, báo trước được khoảng 16 ngày, nhưng gói miễn phí chỉ cho dùng [phi thương mại](https://open-meteo.com/en/terms). Vì vậy hễ có ảnh quảng cáo trong phố hoặc link bán hàng thì trang tự chuyển sang [MET Norway](https://api.met.no/doc/License) (CC BY 4.0), báo trước khoảng 9 ngày. Kiếm tiền kiểu khác, ví dụ gắn AdSense, thì đổi `EARNING` thành `true` trong `src/weather.js`. Trang đông khách thì MET Norway [yêu cầu](https://api.met.no/doc/TermsOfService) gọi qua máy chủ của mình thay vì gọi thẳng từ trình duyệt.
 
 ## Thời điểm
 
@@ -110,7 +112,10 @@ Bỏ ảnh vào `public/quang-cao/` rồi ghi tên file vào `public/quang-cao/d
 ```json
 {
   "rao": ["nha-tai-tro.png"],
-  "nha": ["quan-ca-phe.png", "giay-chay.png"]
+  "nha": [
+    { "anh": "quan-ca-phe.png", "ten": "Quán cà phê A", "link": "https://..." },
+    "giay-chay.png"
+  ]
 }
 ```
 
@@ -119,7 +124,7 @@ Bỏ ảnh vào `public/quang-cao/` rồi ghi tên file vào `public/quang-cao/d
 | `rao` | Bạt trên hàng rào, xen kẽ với tên giải, ở khu xuất phát, đích và các mốc km | 1640 x 328 |
 | `nha` | Biển trên mặt nhà ven đường, ban đêm sáng đèn | 1024 x 256 |
 
-Nhiều ảnh thì chia lần lượt cho các chỗ. Để trống thì rào chỉ có tên giải, nhà không có biển. Biển trong phố không bấm được.
+Nhiều ảnh thì chia lần lượt cho các chỗ. Để trống thì rào chỉ có tên giải, nhà không có biển. Món nào có `link` thì bấm vào biển sẽ hiện nút mở trang đó; chỉ nhận địa chỉ `https://`. Món chỉ có tên file thì để ngắm.
 
 ## Mã nguồn
 

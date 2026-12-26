@@ -138,7 +138,7 @@ export class Lamps {
     })), 13);
   }
 
-  /** Ban ngày thì cất cả đèn; bật tắt làm đổi số đèn trong cảnh nên phải dịch lại shader, xem Game.warm(). */
+  /** Ban ngày thì cất cả đèn; bật tắt làm đổi số đèn trong cảnh nên phải dịch lại shader, xem Game.ready(). */
   show(on) { this.group.visible = on; }
 
   set(on, wet) {

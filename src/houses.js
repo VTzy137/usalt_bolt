@@ -561,8 +561,8 @@ export function roofMaterial(kind) {
 }
 
 /** Biển quảng cáo trên mặt nhà ven đường, trả về các vật liệu để đêm bật sáng. Chưa có ảnh nào thì nhà để trơn, không đề tên quán. */
-export function buildBoards(tiles, data, pictures) {
-  const mats = pictures.map((img) => {
+export function buildBoards(tiles, data, ads) {
+  const mats = ads.map(({ img }) => {
     const map = canvas(1024, 256, (x, w, h) => cover(x, img, 0, 0, w, h));
     return new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 });
   });
@@ -577,6 +577,7 @@ export function buildBoards(tiles, data, pictures) {
     m.quad(at(-w / 2, y), at(w / 2, y), at(w / 2, y + h), at(-w / 2, y + h), [n[0], 0, n[1]]);
     const mesh = new THREE.Mesh(m.geometry(), mats[i % mats.length]);
     mesh.position.set(m.ox, 0, m.oz);
+    mesh.userData.ad = ads[i % mats.length];
     tiles.push({ x: m.ox, z: m.oz, r: 8, g: mesh, far: 240 });
   });
   return mats;

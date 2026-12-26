@@ -177,6 +177,10 @@ export function scatter(tiles, list, geo, mat, { shadow = true, tint = null, siz
     });
     m.computeBoundingSphere();
     m.castShadow = shadow;
+    if (geo.userData.shade) { // tán lá: bóng đổ chỉ cần phần đầu của lưới, đỡ một nửa công vẽ
+      m.onBeforeShadow = () => geo.setDrawRange(0, geo.userData.shade);
+      m.onAfterShadow = () => geo.setDrawRange(0, Infinity);
+    }
     tiles.push({ x: cx, z: cz, r: size * 0.75, g: m, far });
   }
 }

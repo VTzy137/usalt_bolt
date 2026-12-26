@@ -203,14 +203,42 @@ tap('tGel', () => 'gel');
 
 // ---------- chuột: kéo để xoay, lăn để phóng ----------
 let dragX = null;
+let press = null; // chỗ vừa nhấn xuống; nhả ra gần đó là bấm chứ không phải kéo
 const view = $('view');
-view.addEventListener('pointerdown', (e) => { dragX = e.clientX; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointerdown', (e) => {
+  dragX = e.clientX;
+  press = [e.clientX, e.clientY];
+  view.setPointerCapture(e.pointerId);
+});
 view.addEventListener('pointermove', (e) => {
-  if (dragX === null) return;
+  if (dragX === null) {
+    view.style.cursor = game.adAt(e.clientX, e.clientY) ? 'pointer' : '';
+    return;
+  }
   game.drag(e.clientX - dragX);
   dragX = e.clientX;
 });
-for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, () => { dragX = null; });
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, (e) => {
+  dragX = null;
+  if (t === 'pointerup' && press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 8) showAd(e.clientX, e.clientY);
+  press = null;
+});
+// Bấm vào biển quảng cáo thì hiện nút mở trang, không mở thẳng: lỡ tay chạm lúc đang chạy cũng không sao.
+let adTimer = 0;
+function showAd(x, y) {
+  const ad = game.adAt(x, y);
+  const a = $('adLink');
+  clearTimeout(adTimer);
+  a.hidden = !ad;
+  if (!ad) return;
+  a.href = ad.link;
+  a.textContent = `Quảng cáo: ${ad.ten || new URL(ad.link).hostname} ↗`;
+  a.style.left = `${Math.max(150, Math.min(innerWidth - 150, x))}px`;
+  a.style.top = `${Math.max(10, Math.min(innerHeight - 80, y))}px`;
+  adTimer = setTimeout(() => { a.hidden = true; }, 6000);
+}
+$('adLink').addEventListener('click', () => { $('adLink').hidden = true; });
+document.addEventListener('game:state', () => { $('adLink').hidden = true; });
 view.addEventListener('wheel', (e) => game.zoom(e.deltaY), { passive: true });
 view.addEventListener('dblclick', () => { game.orbit = { yaw: 0, zoom: 1 }; });
 

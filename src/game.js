@@ -76,6 +76,9 @@ function racer(info) {
   };
 }
 
+const RAY = new THREE.Raycaster();
+const POINT = new THREE.Vector2();
+
 export class Game {
   constructor(canvas, store) {
     this.store = store;
@@ -120,6 +123,7 @@ export class Game {
     this.hop = null;
     this.screenT = 0;
     this.perf = { t: 0, n: 0, level: 0 };
+    this.warmed = [];
     this.tmp = {};
     this.resize();
   }
@@ -233,8 +237,6 @@ export class Game {
       this.city = await City.load(this.scene);
       this.field = new Field(this.scene);
       this.city.lamps.show(this.store.sky === 'gio');
-      this.renderer.compile(this.city.root, this.camera, this.scene); // dịch sẵn để lần đầu tới mỗi nơi không bị khựng
-      this.city.warm(this.renderer, this.scene, this.camera);
       this.leaveCity();
       if (this.perf.level > 1) this.city.setQuality(0.6);
       this.field.herd.detail = HERD_DETAIL[this.perf.level];
@@ -295,13 +297,13 @@ export class Game {
   }
 
   async start() {
+    if (this.loading) return;
     this.sound.start();
     const base = RACES[this.store.mode];
     const plan = base?.city ? makePlan(this.store.me, this.store.prep) : null;
     const event = base ? tuned(base, plan ? { ...this.store.me, pace: plan.mean } : this.store.me) : FREE;
     this.studio = null;
     if (event.city && !this.city) {
-      if (this.loading) return;
       this.loading = true;
       try {
         await this.loadCity();
@@ -336,6 +338,62 @@ export class Game {
     else this.startRace(event);
     this.relight();
     document.dispatchEvent(new Event('game:state'));
+    if (event.city) await this.ready('Đang dựng phố Bắc Ninh…');
+  }
+
+  /**
+   * Dịch sẵn mọi shader và đưa ảnh vào card đồ họa trong lúc che màn hình, để ra phố không bị khựng.
+   * Shader phụ thuộc số đèn trong cảnh, nên trời tối và trời sáng mỗi kiểu phải làm một lần.
+   */
+  async ready(msg) {
+    const { renderer, scene, camera, city } = this;
+    const seen = (this.warmed[+(this.store.sky === 'gio')] ??= new Set());
+    const cast = this.event.solo ? 'một mình' : 'có đối thủ';
+    if (seen.has(cast)) return;
+    this.loading = true; // lúc này vòng lặp đứng yên, xem frame()
+    this.hud.wait(msg);
+    const undo = [];
+    const set = (o, props) => {
+      undo.push([o, Object.fromEntries(Object.keys(props).map((k) => [k, o[k]]))]);
+      Object.assign(o, props);
+    };
+    try {
+      this.course.sample();
+      this.stadium.root.removeFromParent(); // sân vận động đang cất, khỏi dịch
+      const wait = renderer.compileAsync(scene, camera); // card đồ họa dịch song song, trang không đứng hình
+      scene.add(this.stadium.root);
+      await wait;
+      // Shader bóng đổ và ảnh thì phải vẽ thử mới có: mỗi loại vật liệu một món, vài món một lượt.
+      for (const t of city.tiles) set(t.g, { visible: true });
+      const all = [];
+      (function walk(o) {
+        if (!o.visible && !o.isMesh) {
+          if (o.getObjectByProperty('isLight', true)) return; // bật thêm đèn là phải dịch lại hết
+          set(o, { visible: true });
+        }
+        if (o.isMesh || o.isPoints || o.isLine) all.push(o);
+        o.children.forEach(walk);
+      })(scene);
+      const first = all.filter((o) => {
+        const kind = [[o.material].flat().map((m) => m.uuid), o.isInstancedMesh, !!o.instanceColor, o.castShadow].join();
+        return !seen.has(kind) && seen.add(kind);
+      });
+      for (const o of all) set(o, { visible: false, frustumCulled: false });
+      for (let i = 0; i < first.length; i += 3) {
+        const some = first.slice(i, i + 3);
+        for (const o of some) o.visible = true;
+        renderer.render(scene, camera);
+        for (const o of some) o.visible = false;
+        await new Promise((r) => { setTimeout(r); });
+      }
+      seen.add(cast);
+    } catch (e) {
+      console.error(e); // không dịch sẵn được thì vẫn chạy, chỉ khựng ở vài chỗ
+    } finally {
+      for (const [o, was] of undo.reverse()) Object.assign(o, was);
+      this.loading = false;
+      this.hud.wait('');
+    }
   }
 
   startRace(event) {
@@ -408,11 +466,12 @@ export class Game {
   // ---------- vòng lặp ----------
 
   frame(elapsed) {
+    if (this.loading) return;
     const dt = Math.min(elapsed, 0.25);
     if (!this.paused) {
       // chia nhỏ bước để máy yếu vẫn tính va chạm và thời gian đúng
       const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.2));
-      for (let i = 0; i < n; i++) this.step(dt / n);
+      for (let i = 1; i <= n; i++) this.step(dt / n, i === n);
       this.updateCamera(dt);
       this.updateHud(dt);
     }
@@ -450,8 +509,8 @@ export class Game {
   resize() {
     const w = innerWidth;
     const h = innerHeight;
-    this.renderer.setPixelRatio(this.perf.level ? Math.min(devicePixelRatio, 1.1) * 0.85 : Math.min(devicePixelRatio, 1.75));
-    this.renderer.setSize(w, h, false);
+    // đặt cỡ và độ nét một lần: gọi riêng từng cái thì màn vẽ bị cấp lại hai lượt, khựng nửa giây
+    this.renderer.setDrawingBufferSize(w, h, this.perf.level ? Math.min(devicePixelRatio, 1.1) * 0.85 : Math.min(devicePixelRatio, 1.75));
     if (this.tour.on) this.tour.size();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -496,7 +555,8 @@ export class Game {
     }
   }
 
-  step(dt) {
+  /** last: bước cuối của khung hình này. */
+  step(dt, last = true) {
     this.clock += dt;
     const inp = this.input.read();
     const me = this.player;
@@ -530,7 +590,7 @@ export class Game {
     this.rain.update(dt, this.camLook);
     if (this.way) {
       this.city.update(dt, me, this.excite, this.camSnap || this.tour.v > 30);
-      this.field.draw(this.hop ? 0 : dt, this.camera, me);
+      this.field.draw(this.hop ? 0 : dt, this.camera, me, last);
     }
   }
 
@@ -1229,10 +1289,20 @@ export class Game {
 
   /** Xem đường: đổi qua lại giữa trời đúng giờ chạy và trời sáng cho dễ nhìn. */
   setSky(sky) {
+    if (this.loading) return;
     this.store.sky = sky;
     this.store.save();
     if (this.way) this.city.lamps.show(sky === 'gio');
     this.relight();
+    if (this.way) this.ready(sky === 'gio' ? 'Đang chuyển sang trời đúng giờ chạy…' : 'Đang chuyển sang ban ngày…');
+  }
+
+  /** Quảng cáo có link ở điểm x, y trên màn hình. */
+  adAt(x, y) {
+    if (!this.way || this.loading) return null;
+    POINT.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+    RAY.setFromCamera(POINT, this.camera);
+    return this.city.adAt(RAY);
   }
 
   updateHud(dt) {

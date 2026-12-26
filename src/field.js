@@ -9,6 +9,9 @@ const SLOW = 2.61; // m/s, 42,195 km trong 4 giờ 29
 const FAST = 4.75; // khoảng 2 giờ 28
 const SEE = 150; // mét
 const EDGE = HALF_W - 0.5;
+const VIEW = new THREE.Frustum();
+const LOOK = new THREE.Matrix4();
+const BODY = new THREE.Sphere(new THREE.Vector3(), 2); // rộng hơn người một chút vì camera còn nhích sau khi xếp hình
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (l) => l[(Math.random() * l.length) | 0];
@@ -144,13 +147,19 @@ export class Field {
     return this.runners.map((r) => ({ r, t: this.event.distance / r.v }));
   }
 
-  draw(dt, camera, me) {
+  /** last: bước cuối trước khi vẽ. Một khung hình có thể chia vài bước, chỉ bước cuối mới cần gửi hình cho card đồ họa. */
+  draw(dt, camera, me, last = true) {
     const { way, herd } = this;
+    camera.updateMatrixWorld();
+    VIEW.setFromProjectionMatrix(LOOK.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const put = (r, speed) => {
       r.gait = gaitOf(speed);
       r.phase = (r.phase + (r.gait ? speed * dt : 0.35 * dt) / (herd.stride(r.key, r.gait) * r.size)) % 1;
       r.far = Math.hypot(r.x - camera.position.x, r.z - camera.position.z);
-      if (r.far < SEE) herd.add(r);
+      if (r.far >= SEE || !last) return;
+      BODY.center.set(r.x, 0.9, r.z);
+      r.seen = VIEW.intersectsSphere(BODY);
+      herd.add(r);
     };
     for (const r of this.runners) {
       if (Math.abs(r.p - me.progress) > SEE || r.p > this.event.distance + 14 || (r.p < -31 && !r.corral)) continue; // đợt sau chưa ra tới vạch thì chưa thấy
@@ -173,12 +182,15 @@ export class Field {
         const s = here + (this.scatter ? -30 + Math.random() * 180 : 105 + Math.random() * 45);
         const k = data.opp[Math.round(s / 20)] ?? -1;
         if (k < 0 || !this.split(here, s) || Math.random() > 0.5) continue;
+        // làn bên kia cũng phải liền tới tận sau lưng mình, không thì người đó biến mất giữa đường
+        const mine = data.opp[Math.round(here / 20)] ?? -1;
+        if (mine < 0 || !this.split(k, mine + 40)) continue;
         o.r = k + Math.random() * 20;
         road.at(o.r, o.d, o);
       }
       put(o, o.v);
     }
     this.scatter = false;
-    herd.flush();
+    if (last) herd.flush();
   }
 }

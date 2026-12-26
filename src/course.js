@@ -379,6 +379,14 @@ export class Course {
     h.down = true;
   }
 
+  /** Dựng thử mỗi loại một món để dịch shader trước. Món nào còn ở xa thì lần update kế tiếp tự cất. */
+  sample() {
+    const one = (list) => list.filter((q, i) => list.findIndex((o) => o.kind === q.kind) === i);
+    for (const it of one(this.items)) this.showItem(it, true);
+    for (const h of this.hurdles.slice(0, 1)) this.showHurdle(h, true);
+    for (const t of one(this.far)) if (!t.g) this.raise(t);
+  }
+
   /** back: đang chạy ngược thì nhìn về phía vạch xuất phát. */
   update(dt, progress, back = false) {
     this.t += dt;

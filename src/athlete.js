@@ -59,7 +59,7 @@ export async function loadAthletes(names, onProgress = () => {}) {
 
 // ---------- vật liệu ----------
 
-const FAR = 8; // mét
+const FAR = 4.5; // mét
 const PATTERNS = { split: 0, panel: 1, band: 2, sash: 3, plain: 4 };
 
 const ARM = 'float sArm = length(vec2((fu - 1.16) / 0.47, (fv - 0.80) / 0.30)) - 1.0;';

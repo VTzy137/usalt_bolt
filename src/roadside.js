@@ -45,7 +45,8 @@ function treeGeo({ trunk, r, tall, cards, size, stem = 0.15, big = false }) {
     parts.push(limb([0, trunk * (0.86 + 0.05 * i), 0], [Math.cos(a) * r * 0.62, trunk + tall * (0.36 + 0.1 * (i % 3)), Math.sin(a) * r * 0.62], stem * 0.42));
   }
   const cy = trunk + tall / 2;
-  for (let i = 0; i < cards; i++) {
+  const order = Array.from({ length: cards }, (_, i) => i).sort((a, b) => (a % 2) - (b % 2) || a - b); // số chẵn trước: nửa đầu đã phủ đều cả tán
+  for (const i of order) {
     const y = 1 - (2 * (i + 0.5)) / cards;
     const a = i * 2.39996;
     const q = Math.sqrt(1 - y * y);
@@ -67,7 +68,9 @@ function treeGeo({ trunk, r, tall, cards, size, stem = 0.15, big = false }) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     parts.push(g.toNonIndexed());
   }
-  return mergeGeometries(parts);
+  const geo = mergeGeometries(parts);
+  geo.userData.shade = geo.attributes.position.count - Math.floor(cards / 2) * 6; // xem scatter()
+  return geo;
 }
 
 /** Bụi cắt tròn: lõi lá kín, bên ngoài lởm chởm vài cụm lá cho khỏi nhẵn như quả bóng. */

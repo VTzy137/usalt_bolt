@@ -144,7 +144,7 @@ function tips(me, { start, gels, kmAt, sky, total }) {
   if (start.temp < 12) out.push(`${degrees(start.temp)} lúc xuất phát là lạnh khi đứng chờ. Khoác áo mưa giấy hoặc áo cũ, chạy ấm người rồi bỏ.`);
   else if (start.temp >= 20) out.push('Trời nóng ẩm: uống từ trạm đầu, dội nước lên đầu, gáy. Chóng mặt hoặc nổi gai ốc thì dừng lại và báo y tế.');
   else out.push('Trời mát, hợp chạy. Mặc như lúc tập, ống tay là đủ cho đoạn chờ và mấy km đầu.');
-  if (wet >= 2.5) out.push('Mưa to: bước ngắn ở chỗ cua, tránh vạch sơn và nắp cống. Bôi vaseline ở bàn chân, nách, bẹn; đội mũ lưỡi trai cho đỡ tạt mắt.');
+  if (wet >= 2.5) out.push('Mưa to: bước ngắn ở chỗ cua, tránh vạch sơn và nắp cống. Bôi vaseline ở bàn chân, nách, bẹn; đội mũ lưỡi trai cho đỡ tạt mắt. Kế hoạch không trừ giờ vì mưa, nên chừa sẵn vài phút, nhất là khi trời lạnh.');
   else if (wet >= 0.05) out.push('Có mưa nhẹ: mũ lưỡi trai và vaseline ở chỗ dễ cọ xát. Vạch sơn, nắp cống trơn hơn mặt đường.');
   if (me.gels < gels.length) out.push(`Kế hoạch cần ${gels.length} gói gel, đang mang ${me.gels}.`);
   if (me.shoes === 'strides3') out.push('Goya Strides 3 được hãng ghi hợp cự ly 0 tới 15 km. Định mang chạy 42 km thì thử trước ở bài chạy dài.');

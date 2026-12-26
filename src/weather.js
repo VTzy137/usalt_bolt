@@ -1,5 +1,8 @@
 // Thời tiết sáng ngày chạy: lấy dự báo thật hoặc tự chỉnh, rồi tính ra nhiệt độ, độ ẩm, mưa ở từng giờ.
 
+import { adList } from './ads.js';
+import { PRODUCTS, linkOf } from './products.js';
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const RACE_DAY = '2027-01-10';
@@ -45,26 +48,55 @@ export function weatherAt(prep, hour) {
 export const rainWord = (mm) => (mm < 0.05 ? 'không mưa' : mm < 0.5 ? 'mưa phùn' : mm < 2.5 ? 'mưa nhỏ' : mm < 6 ? 'mưa vừa' : 'mưa to');
 export const degrees = (t) => `${Math.round(t)}°C`;
 
+// Mưa không tính vào đây: nghiên cứu mới chỉ đo được mưa rất to (40 mm/giờ) ở 5°C làm tốn sức hơn, chưa có con số chậm đi nào ở trời mát.
 // Nóng ẩm làm chậm bao nhiêu phần trăm, tra theo tổng nhiệt độ và điểm sương (°F). Bảng của huấn luyện viên Mark Hadley.
 const HEAT = [[100, 0], [110, 0.5], [120, 1], [130, 2], [140, 3], [150, 4.5], [160, 6], [170, 8], [180, 10], [200, 14]];
-const RAIN = [[0.4, 0], [1.2, 0.5], [4, 1.2], [8, 2]]; // ước lượng riêng: đường trơn, giày sũng nước
 const F = (c) => c * 1.8 + 32;
 /** Phần trăm chậm đi so với trời khô mát. */
-export const slowdown = ({ temp, dew, rain }) => lerpRow(HEAT, F(temp) + F(dew)) + lerpRow(RAIN, rain);
+export const slowdown = ({ temp, dew }) => lerpRow(HEAT, F(temp) + F(dew));
+
+// Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại, mà web có quảng cáo hay link bán hàng thì đã là thương mại.
+// Lúc đó chuyển sang MET Norway (giấy phép CC BY 4.0, dùng cho việc gì cũng được), đổi lại chỉ báo trước khoảng 9 ngày.
+// MET Norway cho trang ít khách gọi thẳng từ trình duyệt; đông khách thì họ yêu cầu gọi qua máy chủ của mình.
+const EARNING = false; // kiếm tiền ở chỗ khác trên trang, ví dụ gắn AdSense, thì đổi thành true
+
+export const SOURCES = { om: ['Open-Meteo', 'https://open-meteo.com/'], met: ['MET Norway', 'https://api.met.no/'] };
+
+async function get(url, name) {
+  const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error(`${name} trả về ${res.status}`);
+  return res.json();
+}
+
+async function fromOpenMeteo() {
+  const { hourly: h } = await get(`https://api.open-meteo.com/v1/forecast?${PLACE}&hourly=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m&timezone=Asia%2FBangkok&start_date=${RACE_DAY}&end_date=${RACE_DAY}`, 'Open-Meteo');
+  return h.time.map((t, i) => [+t.slice(11, 13), h.temperature_2m[i], h.relative_humidity_2m[i], h.precipitation[i], h.cloud_cover[i], h.wind_speed_10m[i]])
+    .filter((r) => r[0] >= 3 && r[0] <= 13);
+}
+
+/** Mấy ngày đầu có từng giờ, xa hơn thì 6 tiếng một mốc: giữa hai mốc thì nội suy, mưa cộng dồn thì chia đều cho cả khoảng. */
+export function readMet({ properties: { timeseries } }, day = RACE_DAY) {
+  const start = Date.parse(`${day}T00:00:00+07:00`);
+  const rows = timeseries.map(({ time, data }) => {
+    const d = data.instant.details;
+    const [next, span] = data.next_1_hours ? [data.next_1_hours, 1] : [data.next_6_hours, 6];
+    return [(Date.parse(time) - start) / 3.6e6, d.air_temperature, d.relative_humidity, (next?.details?.precipitation_amount ?? 0) / span, d.cloud_area_fraction, d.wind_speed * 3.6];
+  });
+  if (rows.at(-1)[0] < 9 || rows[0][0] > 3) throw Object.assign(new Error('Dự báo chưa tới ngày chạy'), { far: true });
+  return Array.from({ length: 11 }, (_, i) => i + 3).map((h) => [h, lerpRow(rows, h, 1), lerpRow(rows, h, 2), rows.findLast((r) => r[0] <= h)[3], lerpRow(rows, h, 4), lerpRow(rows, h, 5)]);
+}
 
 /** Dự báo từng giờ cho sáng ngày chạy. Chỉ gửi đi toạ độ thành phố và ngày. */
 export async function fetchForecast() {
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${PLACE}&hourly=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m&timezone=Asia%2FBangkok&start_date=${RACE_DAY}&end_date=${RACE_DAY}`, { referrerPolicy: 'no-referrer' });
-  if (!res.ok) throw new Error(`Open-Meteo trả về ${res.status}`);
-  const { hourly: h } = await res.json();
-  const hours = h.time.map((t, i) => [+t.slice(11, 13), h.temperature_2m[i], h.relative_humidity_2m[i], h.precipitation[i], h.cloud_cover[i], h.wind_speed_10m[i]])
-    .filter((r) => r[0] >= 3 && r[0] <= 13);
-  const cast = cleanCast({ at: Date.now(), hours });
+  const { rao, nha } = await adList();
+  const from = EARNING || rao.length || nha.length || Object.keys(PRODUCTS).some(linkOf) ? 'met' : 'om';
+  const hours = from === 'met' ? readMet(await get('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=21.18&lon=106.07', 'MET Norway')) : await fromOpenMeteo();
+  const cast = cleanCast({ at: Date.now(), from, hours });
   if (!cast) throw new Error('Dự báo thiếu số liệu');
   return cast;
 }
 
 export function cleanCast(c) {
   const ok = Number.isFinite(c?.at) && Array.isArray(c.hours) && c.hours.length > 6 && c.hours.every((r) => Array.isArray(r) && r.length === 6 && r.every(Number.isFinite));
-  return ok ? { at: c.at, hours: c.hours } : null;
+  return ok ? { at: c.at, from: SOURCES[c.from] ? c.from : 'om', hours: c.hours } : null;
 }

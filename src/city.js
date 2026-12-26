@@ -231,7 +231,8 @@ const gala = (s, n, reach = GALA) => s < reach || s > n - reach;
 const dressed = (s, n, len) => gala(s, n) || (s >= 1000 && s % 1000 < len);
 
 const GAPS = 10; // ba trạm cùng thấy một lúc, mỗi trạm ba bàn
-/** banner: có căng bạt không; ad: ảnh quảng cáo in trên tấm bạt thứ hai. */
+const AD = [1374, 2030, 22, 150]; // ô quảng cáo trên tấm ảnh rào 2048 x 192: trái, phải, trên, dưới
+/** banner: có căng bạt không; ad: quảng cáo in trên tấm bạt thứ hai. */
 function fenceMaterial(gaps, banner, ad) {
   const map = !banner ? photo.fence : canvas(3072, 256, (x) => {
     const [w, h] = [2048, 192];
@@ -258,7 +259,7 @@ function fenceMaterial(gaps, banner, ad) {
       }
     };
     cloth(10, 1012, '#b3161c', '#ffe9a8', RACE);
-    cloth(1374, 2030, '#f4ead2', '#b3161c', 'DẤU CHÂN MIỀN QUAN HỌ', ad);
+    cloth(AD[0], AD[1], '#f4ead2', '#b3161c', 'DẤU CHÂN MIỀN QUAN HỌ', ad?.img);
   });
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.ClampToEdgeWrapping;
@@ -277,8 +278,8 @@ diffuseColor.a *= 1.0 + 0.55 * max(0.0, log2(max(step2.x, step2.y))); // ở xa 
 }
 const FENCE_TILE = 14; // mét cho một lần lặp
 
-function buildFences(tiles, data, road, gaps, pictures) {
-  const mats = [fenceMaterial(gaps, false), ...(pictures.length ? pictures : [null]).map((img) => fenceMaterial(gaps, true, img))];
+function buildFences(tiles, data, road, gaps, ads) {
+  const mats = [fenceMaterial(gaps, false), ...(ads.length ? ads : [null]).map((ad) => fenceMaterial(gaps, true, ad))];
   const a = {};
   const b = {};
   for (let from = 0; from < road.n - 1; from += RUN) {
@@ -303,6 +304,7 @@ function buildFences(tiles, data, road, gaps, pictures) {
       mesh.position.set(o.x, 0, o.z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      if (i) mesh.userData = { ad: ads[i - 1], strip: true };
       tiles.push({ x: o.x, z: o.z, r: RUN * 0.6, g: mesh, far: 190 });
     });
   }
@@ -615,21 +617,20 @@ export class City {
     this.gaps.value.forEach((v, i) => (list[i] ? v.set(list[i].x, list[i].z, 1.75) : v.set(0, 0, 0)));
   }
 
-  /** Vẽ thử mỗi loại vật liệu một món ngay lúc chờ, để ảnh và phần đổ bóng cũng nằm sẵn trong máy. */
-  warm(renderer, scene, camera) {
-    const seen = new Set();
-    const tiles = new Set(this.tiles.map((t) => t.g));
-    const before = [];
-    this.root.traverse((o) => {
-      if (!o.isMesh && !tiles.has(o)) return; // đèn thì để yên: đổi số đèn là phải dịch lại hết
-      before.push([o, o.visible, o.frustumCulled]);
-      const kind = o.isMesh && `${o.material.uuid} ${o.isInstancedMesh} ${!!o.instanceColor}`;
-      o.visible = !kind || !seen.has(kind);
-      o.frustumCulled = false;
-      seen.add(kind);
-    });
-    renderer.render(scene, camera);
-    for (const [o, visible, culled] of before) Object.assign(o, { visible, frustumCulled: culled });
+  /** Quảng cáo có link nằm trên tia nhìn này, không có thì null. */
+  adAt(ray) {
+    const linked = this.tiles.filter((t) => t.g.visible && t.g.userData.ad?.link).map((t) => t.g);
+    ray.far = 120;
+    for (const { object, uv, face } of ray.intersectObjects(linked, false)) {
+      if (!object.userData.strip) return object.userData.ad;
+      // tấm rào dài có cả tên giải lẫn song sắt: chỉ tính khi trúng ô quảng cáo; nhìn từ mặt sau thì ảnh lật lại
+      const { normal } = object.geometry.attributes;
+      const front = normal.getX(face.a) * ray.ray.direction.x + normal.getZ(face.a) * ray.ray.direction.z < 0;
+      const u = front ? uv.x : -uv.x;
+      const [x, y] = [(u - Math.floor(u)) * 2048, (1 - uv.y) * 192];
+      if (x > AD[0] && x < AD[1] && y > AD[2] && y < AD[3]) return object.userData.ad;
+    }
+    return null;
   }
 
   /** Máy yếu thì bớt người xem và nhìn gần lại. */

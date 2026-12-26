@@ -286,6 +286,8 @@ kbd {
 #hopMap { width: min(860px, 94vw, 96vh); height: auto; }
 #hop div { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px; padding: 0 14px; text-align: center; font: italic 700 30px/1.1 var(--font); }
 #hop b { font: italic 800 46px/1 var(--font); color: var(--volt); }
+#adLink { position: fixed; z-index: 2; transform: translate(-50%, 14px); max-width: min(320px, calc(100vw - 24px)); padding: 10px 16px; background: var(--paper); color: var(--ink); font: 700 18px/1.2 var(--font); text-decoration: none; }
+#adLink:hover { background: #fff; }
 #wait { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ink); font: italic 700 26px/1 var(--font); }
 
 /* bản đồ lớn */
