@@ -45,6 +45,19 @@ export class Sound {
     lfo.start();
     src.connect(bp).connect(lp).connect(this.crowdGain).connect(this.out);
     src.start();
+
+    // tiếng mưa: cùng nguồn nhiễu, chỉ giữ phần cao
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1900;
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0;
+    src.connect(hp).connect(this.rainGain).connect(this.out);
+  }
+
+  /** mm: lượng mưa mỗi giờ. */
+  rain(mm) {
+    if (this.ctx) this.rainGain.gain.setTargetAtTime(mm < 0.05 ? 0 : Math.min(0.11, 0.012 + mm * 0.014), this.ctx.currentTime, 0.6);
   }
 
   setMuted(m) {

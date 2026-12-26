@@ -7,18 +7,31 @@ import './style.css';
 import { CAST, Game } from './game.js';
 import { loadAthletes } from './athlete.js';
 import { loadCrowd } from './crowd.js';
+import { Editor, PAGES, summary } from './editor.js';
+import { Planner } from './planner.js';
+import { cleanPrep, makePlan, planLine } from './plan.js';
+import { clean, fit, tuned } from './me.js';
+import { prepare } from './mannequin.js';
 import { fmtTime } from './hud.js';
+import { RACES } from './races.js';
 
 const $ = (id) => document.getElementById(id);
-const JERSEYS = ['#f7cf1d', '#ff6a3d', '#2f8fe0', '#e84a78', '#17a38a', '#f6f3ea'];
 
 // ---------- lưu lựa chọn và kỷ lục ----------
 const KEY = 'chay-di-3d';
-const store = { mode: '400', level: 'normal', time: 'day', jersey: JERSEYS[0], muted: false, coins: 0, best: {} };
+const store = { mode: 'bnwalk', level: 'normal', time: 'dawn', sky: 'gio', prep: null, me: null, muted: false, coins: 0, best: {} };
 try {
   Object.assign(store, JSON.parse(localStorage.getItem(KEY)) ?? {});
 } catch { /* dữ liệu hỏng hoặc bị chặn: dùng mặc định */ }
-if (!JERSEYS.includes(store.jersey)) store.jersey = JERSEYS[0];
+if (!RACES[store.mode] && store.mode !== 'free') store.mode = 'bnwalk';
+if (store.sky !== 'ngay') store.sky = 'gio';
+store.prep = cleanPrep(store.prep);
+if (!store.me) { // bản cũ chỉ lưu màu áo; đổi luôn sang chạy sáng sớm như giải thật
+  store.me = { color: store.jersey };
+  store.time = 'dawn';
+}
+delete store.jersey;
+store.me = clean(store.me);
 store.save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(store));
@@ -33,6 +46,7 @@ await Promise.all(['italic 800 40px', '700 40px', 'italic 700 40px'].map((f) => 
 try {
   await Promise.all([
     loadCrowd(),
+    prepare(store.me),
     loadAthletes(CAST, (k) => { $('loading').textContent = `Đang gọi vận động viên ra sân… ${Math.round(k * 100)}%`; }),
   ]);
 } catch (e) {
@@ -40,38 +54,82 @@ try {
   throw e;
 }
 
+fit(store.me);
+
 const game = new Game($('view'), store);
 game.sound.setMuted(store.muted);
 if (import.meta.env.DEV) window.__game = game; // tiện thử nghiệm trong console
 
 // ---------- màn hình chính ----------
-document.querySelector('.swatches').innerHTML = JERSEYS
-  .map((c, i) => `<button type="button" data-v="${c}" style="--c:${c}" aria-label="Màu áo ${i + 1}"></button>`)
-  .join('');
+const editor = new Editor(game, store, () => { refreshMenu(); $('meBtn').focus(); });
+const planner = new Planner(game, store, { changed: refreshMenu, done: (menu) => { if (menu) $('planBtn').focus(); } });
+$('meBtn').onclick = () => editor.open();
+$('meTabs').innerHTML = PAGES.map(([k, t]) => `<button type="button" data-view="${k}">${t}</button>`).join('');
+$('meTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) editor.open(b.dataset.view); });
+$('planBtn').onclick = () => planner.open();
+$('tourPlanBtn').onclick = () => planner.open();
+
+// Bảng chọn đường chạy và bảng hướng dẫn: mở bằng nút, đóng bằng Xong, Esc hoặc bấm ra ngoài.
+let sheet = null;
+function openSheet(id, from) {
+  sheet = { id, from };
+  $(id).hidden = false;
+  $(id).scrollTop = 0;
+  $(id).querySelector('[data-shut]').focus({ preventScroll: true });
+}
+function shutSheet() {
+  if (!sheet) return;
+  $(sheet.id).hidden = true;
+  $(sheet.from).focus();
+  sheet = null;
+}
+$('pickBtn').onclick = () => openSheet('picker', 'pickBtn');
+$('helpBtn').onclick = () => openSheet('help', 'helpBtn');
+for (const id of ['picker', 'help']) $(id).addEventListener('click', (e) => { if (e.target.id === id || e.target.closest('[data-shut]')) shutSheet(); });
+
+const lasts = (s) => (s < 5400 ? `${Math.round(s / 60)} phút` : `${Math.floor(s / 3600)} giờ ${String(Math.round(s / 60) % 60).padStart(2, '0')} phút`);
+const MODES = { bnwalk: 'Xem trước cung Bắc Ninh Legacy 42 km', bn: 'Bắc Ninh Legacy 42 km, bản rút gọn', bnfull: 'Bắc Ninh Legacy đủ 42 km', free: 'Chạy tự do trong sân' };
 
 function refreshMenu() {
-  document.querySelectorAll('.opts').forEach((g) => {
+  document.querySelectorAll('#picker .opts').forEach((g) => {
     g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === store[g.dataset.key])));
   });
   const free = store.mode === 'free';
-  $('fsLevel').hidden = free;
+  const event = free ? null : tuned(RACES[store.mode], store.me);
+  const plan = makePlan(store.me, store.prep);
+  $('meName').textContent = store.me.name || 'Bạn';
+  $('meInfo').textContent = summary(store.me);
+  $('meCard').style.setProperty('--c', store.me.color);
+  $('planInfo').textContent = planLine(plan);
+  $('pickInfo').textContent = MODES[store.mode] ?? `${event.label} trong sân vận động`;
+  $('fsLevel').hidden = free || !!event.solo;
+  $('fsSky').hidden = !event?.city;
+  $('fsTime').hidden = !!event?.city;
+  $('goBtn').textContent = event?.solo ? 'Đi xem đường' : event?.city ? 'Ra phố chạy' : 'Vào sân';
   const best = store.best[`${store.mode}-${store.level}`];
-  const coins = store.coins ? ` Tổng cộng ${store.coins} xu.` : '';
-  $('record').textContent = free
-    ? `Không đối thủ, chạy khắp sân, sút bóng vào khung thành.${coins}`
-    : `${best ? `Kỷ lục ${store.mode} m: ${fmtTime(best)}.` : `Chưa có kỷ lục ${store.mode} m.`}${coins}`;
+  $('record').textContent = best ? `Kỷ lục ${event.label}: ${fmtTime(best, event.long)}.` : '';
+  $('pickNote').textContent = about(event, plan);
+}
+
+/** Vài lời về nội dung đang chọn. */
+function about(event, plan) {
+  if (!event) return 'Không đối thủ, chạy khắp sân, sút bóng vào khung thành.';
+  if (event.solo) return 'Đủ 42 km, có thanh kéo tới bất kỳ chỗ nào, ghi sẵn pace và giờ tới theo kế hoạch của bạn.';
+  const { label, long, distance, cruise, legs, scale } = event;
+  if (legs) return `${legs.length} đoạn đáng xem nhất, chạy theo pace của kế hoạch, mất khoảng ${lasts(distance * plan.mean / 1000)}.`;
+  if (event.city) return `Chạy đủ từng mét theo pace của kế hoạch, mất khoảng ${lasts(plan.total)}; dừng lúc nào cũng được.`;
+  return long && scale > 1 ? `${label} rút gọn, chơi khoảng ${lasts(distance / cruise)}. Đồng hồ và số km vẫn tính như chạy thật.` : `Đua ${label} với bảy đối thủ.`;
 }
 document.addEventListener('game:state', refreshMenu);
 
-document.querySelectorAll('.opts').forEach((g) =>
+document.querySelectorAll('#picker .opts').forEach((g) =>
   g.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     store[g.dataset.key] = b.dataset.v;
     store.save();
     refreshMenu();
-    if (g.dataset.key === 'time') game.stadium.setTime(store.time);
-    if (g.dataset.key === 'jersey') game.recolor();
+    if (g.dataset.key === 'time') game.relight();
   }));
 $('setup').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -96,20 +154,52 @@ $('btnMute').onclick = (e) => { toggleMute(); e.currentTarget.blur(); };
 $('btnCam').onclick = (e) => { game.nextCamera(); e.currentTarget.blur(); };
 $('btnPause').onclick = () => game.setPaused(true);
 
+const ACTS = { KeyF: 'breath', KeyE: 'grab', KeyG: 'gel', KeyH: 'wave', KeyJ: 'J', KeyK: 'K', KeyL: 'L' };
 game.input.onKey = (code) => {
   const playing = game.state !== 'menu';
   if (code === 'KeyM') toggleMute();
+  if (sheet || planner.on || editor.on) {
+    if (code === 'Escape') sheet ? shutSheet() : planner.on ? planner.close() : editor.close();
+    return;
+  }
   if (!playing) {
     if (code === 'Enter' && !document.activeElement?.closest('button')) game.start();
     return;
   }
+  if (game.atlas.on) {
+    game.atlas.key(code);
+    return;
+  }
   if (code === 'Escape' || code === 'KeyP') game.setPaused(!game.paused);
   if (game.paused) return;
+  if (ACTS[code]) game.act(ACTS[code]);
   if (code === 'KeyC') game.nextCamera();
+  if (code === 'KeyV') game.setMap(true);
   if (code === 'KeyQ') game.toggleAuto();
+  if (code === 'KeyX') game.turnBack();
+  if (code === 'KeyT' && game.tour.on) game.setSky(store.sky === 'gio' ? 'ngay' : 'gio');
   if (code === 'KeyR') game.start();
+  if (code === 'KeyN') game.tour.next();
+  if (code === 'KeyB') game.tour.next(-1);
+  if (code === 'Period') game.tour.nudge(200);
+  if (code === 'Comma') game.tour.nudge(-200);
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) game.setPaused(true); });
+
+// Lời nhắc trên màn hình bấm hoặc chạm vào được luôn, không cần nhớ phím.
+const tap = (id, what) => $(id).addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const act = what(e);
+  if (act) game.act(act);
+});
+tap('prompt', () => $('prompt').dataset.act);
+tap('breath', () => 'breath');
+tap('troubleKeys', (e) => e.target.closest('b')?.textContent);
+tap('troublePad', (e) => e.target.closest('button')?.textContent);
+tap('tWave', () => 'wave');
+for (const id of ['wrong', 'tTurn']) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); game.turnBack(); });
+tap('gelBtn', () => 'gel');
+tap('tGel', () => 'gel');
 
 // ---------- chuột: kéo để xoay, lăn để phóng ----------
 let dragX = null;
@@ -129,7 +219,7 @@ if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1) {
   document.body.classList.toggle('touch', matchMedia('(pointer: coarse)').matches || innerWidth < 900);
 }
 game.input.bindTouch({ stick: $('stick'), knob: $('knob'), sprint: $('tSprint'), jump: $('tJump') });
-const syncTouch = () => { $('touch').hidden = !(document.body.classList.contains('touch') && game.state !== 'menu'); };
+const syncTouch = () => { $('touch').hidden = !(document.body.classList.contains('touch') && game.state !== 'menu' && !game.event.solo); };
 document.addEventListener('game:state', syncTouch);
 
 addEventListener('resize', () => game.resize());

@@ -21,7 +21,7 @@ export class Input {
     this.onKey = () => {};
 
     addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input[type=text], input[type=number]')) return; // đang gõ chữ
       const a = MAP[e.code];
       if (this.active && (a || e.code === 'Tab')) e.preventDefault();
       if (e.repeat) return;

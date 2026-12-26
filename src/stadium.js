@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  CURVE, HALF, INNER, LANES, LANE_W, LAP, OUTER, R, STRAIGHT, WALL_D,
-  isCurve, laneD, lengthScale, sample,
+  CURVE, HALF, HOME, INNER, LANES, LANE_W, LAP, OUTER, R, STRAIGHT, WALL_D,
+  isCurve, laneD, lengthScale, sample, sampleStraight,
 } from './track.js';
 import { buildCrowd } from './crowd.js';
 
@@ -259,10 +259,13 @@ function buildGround(scene) {
 
   // Mặt đường chạy: vạch chia làn nằm luôn trong texture nên không bị nháy hình ở xa.
   const width = OUTER - INNER;
-  const trackTex = canvasTex(1024, 1024, (ctx, w, h) => {
+  const rubber = (ctx, w, h) => {
     ctx.fillStyle = '#c2492e';
     ctx.fillRect(0, 0, w, h);
-    speckle(ctx, w, h, 26000, ['rgba(90,20,10,.28)', 'rgba(255,170,130,.18)', 'rgba(140,40,20,.3)'], 2.4);
+    speckle(ctx, w, h, (26000 * w * h) / 1024 ** 2, ['rgba(90,20,10,.28)', 'rgba(255,170,130,.18)', 'rgba(140,40,20,.3)'], 2.4);
+  };
+  const trackTex = canvasTex(1024, 1024, (ctx, w, h) => {
+    rubber(ctx, w, h);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     const lw = (0.055 / width) * h;
     for (let i = 0; i <= LANES; i++) {
@@ -284,6 +287,28 @@ function buildGround(scene) {
   apron.receiveShadow = true;
   scene.add(apron);
 
+  // Đoạn nối của đường 100 m: phần mặt sân lòi ra ngoài khúc cua.
+  // Lấy đúng các đỉnh của mặt đường chạy để hai mảnh khít nhau, không hở nền xanh.
+  const shape = { pos: [], uv: [], idx: [] };
+  sSteps(CURVE + STRAIGHT, HOME).map((s) => sample(s, OUTER)).filter((p) => p.x > -HALF - 20 && p.z > 0).forEach((p, i) => {
+    for (const z of [p.z, R + OUTER]) {
+      shape.pos.push(p.x, 0, z);
+      shape.uv.push((2 * p.x) / width, (2 * z) / width);
+    }
+    const k = i * 2;
+    if (i) shape.idx.push(k - 2, k - 1, k, k, k - 1, k + 1);
+  });
+  const chuteGeo = new THREE.BufferGeometry();
+  chuteGeo.setAttribute('position', new THREE.Float32BufferAttribute(shape.pos, 3));
+  chuteGeo.setAttribute('normal', new THREE.Float32BufferAttribute(shape.pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  chuteGeo.setAttribute('uv', new THREE.Float32BufferAttribute(shape.uv, 2));
+  chuteGeo.setIndex(shape.idx);
+  const chute = new THREE.Mesh(chuteGeo, new THREE.MeshLambertMaterial({
+    map: canvasTex(512, 512, rubber, { repeat: true }), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }));
+  chute.receiveShadow = true;
+  scene.add(chute);
+
   const curb = new THREE.Mesh(
     sweep(chain([INNER + 0.05, 0], [INNER + 0.05, 0.06], [INNER - 0.05, 0.06], [INNER - 0.05, 0]).map(([a, b, c, d]) => [c, d, a, b])),
     new THREE.MeshLambertMaterial({ color: '#f4f1e8', side: THREE.DoubleSide }),
@@ -295,9 +320,9 @@ function buildGround(scene) {
     new THREE.MeshLambertMaterial({
       map, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...extra,
     });
-  const decal = (w, len, mat, s, d) => {
+  const decal = (w, len, mat, s, d, path = sample) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2), mat);
-    const p = sample(s, d);
+    const p = path(s, d);
     m.position.set(p.x, 0.012, p.z);
     m.rotation.y = p.yaw + Math.PI;
     m.receiveShadow = true;
@@ -314,6 +339,18 @@ function buildGround(scene) {
   const mid = (INNER + OUTER) / 2;
   decal(width, 1.3, decalMat(checker), LAP - 0.65, mid);
   decal(width, 0.12, decalMat(null, { color: '#ffffff' }), 200, mid);
+  // Vạch xuất phát và vạch chia làn của đường 100 m, vẽ đè lên khúc cua như sân thật.
+  const lines = canvasTex(1024, 8, (ctx, w, h) => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fff';
+    const lw = (0.055 / width) * w;
+    for (let i = 0; i <= LANES; i++) ctx.fillRect(Math.min(w - lw, Math.max(0, (i / LANES) * w - lw / 2)), 0, lw, h);
+  }, { aniso: 16 });
+  lines.colorSpace = THREE.NoColorSpace;
+  const chuteLen = HOME - (LAP - 100) + 2.5;
+  decal(width, chuteLen, decalMat(null, { alphaMap: lines }), HOME - chuteLen / 2, mid, sampleStraight);
+  decal(width, 0.12, decalMat(null, { color: '#ffffff' }), LAP - 100, mid, sampleStraight);
   const label = (text, size = 190) =>
     canvasTex(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#fff';
@@ -326,6 +363,7 @@ function buildGround(scene) {
     const mat = decalMat(label(String(i + 1)));
     decal(1, 1.7, mat, LAP - 4, laneD(i));
     decal(1, 1.7, mat, 203, laneD(i));
+    decal(1, 1.7, mat, LAP - 97, laneD(i), sampleStraight);
   }
   for (const m of [100, 200, 300]) {
     const mat = decalMat(label(`${m}m`, 110));
@@ -609,29 +647,16 @@ function buildProps(scene) {
 
 // ---------- ánh sáng theo thời điểm ----------
 
-const TIMES = {
-  day: {
-    top: '#2a78cf', hor: '#bfe0f2', cloud: '#ffffff', sun: '#fff1d2', sunI: 3.0, dir: [0.42, 0.78, 0.46],
-    sky: '#d8ecff', gnd: '#8a7560', hemi: 1.7, fog: '#c3dcea', near: 160, far: 520, stars: 0, lamp: '#dfe3df', glow: 0,
-  },
-  sunset: {
-    top: '#41508f', hor: '#ff9d63', cloud: '#ffc9a3', sun: '#ffb87c', sunI: 3.8, dir: [-0.8, 0.42, 0.44],
-    sky: '#e6d3e6', gnd: '#a87a62', hemi: 2.1, fog: '#eba980', near: 130, far: 480, stars: 0.12, lamp: '#fff3d8', glow: 0.35,
-  },
-  night: {
-    top: '#040916', hor: '#16284a', cloud: '#1b2a45', sun: '#e6efff', sunI: 2.5, dir: [0.25, 0.9, 0.36],
-    sky: '#b4c4ea', gnd: '#6a5a58', hemi: 1.7, fog: '#101c33', near: 120, far: 460, stars: 1, lamp: '#ffffff', glow: 0.95,
-  },
-};
-
 export function buildStadium(scene) {
   const anim = [];
   const U = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uWave: { value: 1 } };
   const sky = buildSky(scene);
-  buildGround(scene);
-  const stands = buildStands(scene, anim);
-  const crowd = buildCrowd(scene, U, [[LOWER, 0, LAP], ...LONG_SIDES.map(([a, b]) => [UPPER, a, b])]);
-  const props = buildProps(scene);
+  const root = new THREE.Group(); // ra phố thì ẩn cả sân, chỉ giữ trời và nắng
+  scene.add(root);
+  buildGround(root);
+  const stands = buildStands(root, anim);
+  const crowd = buildCrowd(root, U, [[LOWER, 0, LAP], ...LONG_SIDES.map(([a, b]) => [UPPER, a, b])]);
+  const props = buildProps(root);
 
   const hemi = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
@@ -645,10 +670,11 @@ export function buildStadium(scene) {
   const dir = new THREE.Vector3();
 
   return {
+    root,
     crowd,
     screen: props,
-    setTime(name) {
-      const t = TIMES[name] ?? TIMES.day;
+    /** t: một mục trong TIMES hoặc kết quả của lightAt(), xem times.js. */
+    setTime(t, city = false) {
       sky.uTop.value.set(t.top);
       sky.uHor.value.set(t.hor);
       sky.uCloud.value.set(t.cloud);
@@ -661,8 +687,8 @@ export function buildStadium(scene) {
       hemi.groundColor.set(t.gnd);
       hemi.intensity = t.hemi;
       scene.fog.color.set(t.fog);
-      scene.fog.near = t.near;
-      scene.fog.far = t.far;
+      scene.fog.near = city ? t.near * 0.55 : t.near;
+      scene.fog.far = city ? Math.min(400, t.far) : t.far;
       stands.lampMat.color.set(t.lamp);
       stands.glows.forEach((g) => { g.material.opacity = t.glow; g.visible = t.glow > 0; });
       dir.set(...t.dir).normalize();

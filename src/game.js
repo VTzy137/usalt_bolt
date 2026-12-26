@@ -1,21 +1,28 @@
 import * as THREE from 'three';
 import {
-  CURVE, INNER, LANES, LAP, OUTER, R, WALL_D,
-  angleDiff, isCurve, laneD, paceScale, project, sample,
+  CURVE, HOME, INNER, LANES, LAP, OUTER, R, WALL_D,
+  angleDiff, isCurve, laneD, paceScale, project, sample, sampleStraight,
 } from './track.js';
 import { buildStadium } from './stadium.js';
 import { createAthlete } from './athlete.js';
+import { createMe } from './mannequin.js';
+import { GOALS, feel, heart, kcal, subOf, subText, tuned } from './me.js';
+import { START_HOUR, TIMES, lightAt, veil } from './times.js';
+import { makePlan } from './plan.js';
+import { createRain } from './rain.js';
 import { createEffects } from './effects.js';
 import { Course } from './course.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Hud, drawScreen, fmtTime } from './hud.js';
+import { Interact } from './interact.js';
+import { FREE, RACES, km } from './races.js';
+import { Highlights, RAIL } from './road.js';
+import { Atlas } from './atlas.js';
+import { Tour } from './tour.js';
 
 // ---------- thông số cân bằng game (m, giây) ----------
-const CRUISE = 7.2;
-const SPRINT = 10.2;
-const TIRED = 4.8;
-const BOOST = 3;
+// tốc độ chạy từng cự ly nằm ở races.js
 const DRAIN = 14; // thể lực mất mỗi giây khi tăng tốc
 const REGEN = 6.5; // hồi khi chạy đều
 const REGEN_SLOW = 15; // hồi khi thả chạy
@@ -28,7 +35,15 @@ const LEVELS = {
   normal: { min: 7.4, max: 8.5, miss: 0.07, kick: 1.07 },
   hard: { min: 8.1, max: 9.2, miss: 0.02, kick: 1.1 },
 };
-const PACE = { 200: 1.08, 400: 1.025, 800: 1.015 }; // cự ly ngắn thì ai cũng chạy nhanh hơn
+// cự ly dài: so với tốc độ chạy đều của người chơi
+const LONG_LEVELS = {
+  easy: { min: 0.93, max: 1.03, miss: 0.14, kick: 1.03 },
+  normal: { min: 1.0, max: 1.1, miss: 0.07, kick: 1.05 },
+  hard: { min: 1.06, max: 1.17, miss: 0.02, kick: 1.07 },
+};
+const HOP = 2.4; // giây chuyển cảnh giữa hai đoạn của cung đường rút gọn
+const PLACES = [300, 200, 100, 50, 20, 10, 5, 3, 2, 1]; // đoàn đông thì chỉ báo khi vượt các mốc này
+const DIP_ZONE = 8; // mét cuối cùng, phím nhảy đổi thành đánh ngực
 
 const RIVALS = [
   { key: 'marcus', name: 'Marcus', color: '#d5202f', trim: '#ffffff', shorts: '#15233f', pattern: 'panel', shoes: '#ff5a36' },
@@ -40,7 +55,14 @@ const RIVALS = [
   { key: 'diego', name: 'Diego', color: '#f08a24', trim: '#1b2a5a', shorts: '#1b2a5a', pattern: 'panel', shoes: '#35c4ff' },
 ];
 
-export const CAST = ['player', ...RIVALS.map((r) => r.key)];
+export const CAST = RIVALS.map((r) => r.key);
+
+const HERD_DETAIL = [1, 0.72, 0.5, 0.4]; // theo mức tự hạ chất lượng: tầm vẽ kỹ của đoàn chạy
+// Phòng thay đồ: mỗi trang nhìn gần vào phần đang chỉnh. span: khung hình cao bao nhiêu mét; at: nhìn vào đâu so với chiều cao người.
+const VIEWS = {
+  nguoi: { span: 2.15, at: 0.5, yaw: 0.35 }, mat: { span: 0.56, at: 0.925, yaw: 0.16 }, ao: { span: 1.5, at: 0.62, yaw: 0.35 },
+  giay: { span: 0.66, at: 0.08, yaw: 0.95 }, gel: { span: 1.1, at: 0.56, yaw: 2.7 }, dongho: { span: 0.4, at: 0.47, yaw: 1.25, on: 'watch' }, dua: { span: 1.2, at: 0.62, yaw: 0.15 },
+};
 
 export const CAMERAS = ['Sau lưng', 'Từ xa', 'Góc nhìn thứ nhất', 'Truyền hình', 'Trên cao'];
 
@@ -50,14 +72,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function racer(info) {
   return {
     ...info, runner: null, progress: 0, d: 0, vd: 0, speed: 0, x: 0, z: 0, yaw: 0, y: 0, vy: 0, airborne: false,
-    stun: 0, boost: 0, stamina: 100, tired: false, draft: false, coins: 0, finished: false, time: 0, sprint: false, mode: 'run',
+    turn: 0, back: false, head: 0, stun: 0, boost: 0, stamina: 100, tired: false, draft: false, coins: 0, finished: false, time: 0, sprint: false, mode: 'run',
   };
 }
 
 export class Game {
   constructor(canvas, store) {
     this.store = store;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.scene = new THREE.Scene();
@@ -65,11 +87,17 @@ export class Game {
     this.scene.add(this.camera);
     this.stadium = buildStadium(this.scene);
     this.fx = createEffects(this.scene, this.camera);
+    this.rain = createRain(this.scene);
+    this.plan = null; // kế hoạch chạy 42 km, chỉ có khi ra phố
     this.course = new Course(this.scene);
     this.input = new Input();
     this.sound = new Sound();
     this.hud = new Hud();
     this.ball = this.makeBall();
+    this.event = FREE;
+    this.interact = new Interact(this);
+    this.tour = new Tour(this);
+    this.atlas = new Atlas(this);
 
     this.state = 'menu';
     this.paused = false;
@@ -83,7 +111,13 @@ export class Game {
     this.shake = 0;
     this.clock = 0;
     this.racers = [];
+    this.trash = []; // người cũ vừa thay, dọn sau khi vẽ xong để card đồ họa khỏi phải dịch lại shader
+    this.studio = null; // đang ở phòng thay đồ: { view, yaw, zoom, run }
+    this.lightT = 0;
     this.free = { dist: 0, laps: 0, lapAcc: 0, lapT: 0, best: 0 };
+    this.city = null; // phố Bắc Ninh, chỉ dựng khi chọn chạy ngoài phố
+    this.way = null; // cung đường đang chạy ngoài phố; null là đang ở trong sân
+    this.hop = null;
     this.screenT = 0;
     this.perf = { t: 0, n: 0, level: 0 };
     this.tmp = {};
@@ -120,9 +154,13 @@ export class Game {
   }
 
   setCast(withRivals) {
-    for (const r of this.racers) r.runner.dispose();
-    const me = racer({ name: 'Bạn', color: this.store.jersey, isPlayer: true });
-    me.runner = createAthlete('player', { jersey: me.color, trim: '#17191a', shorts: '#17191a', pattern: 'split', shoes: me.color, number: 4, name: 'Chạy đi' });
+    for (const r of this.racers) {
+      r.runner.root.removeFromParent();
+      this.trash.push(r.runner);
+    }
+    const who = this.store.me;
+    const me = racer({ name: who.name || 'Bạn', color: who.color, isPlayer: true });
+    me.runner = createMe(who, this.way ? 'BẮC NINH LEGACY' : undefined, this.player?.runner.beat);
     this.player = me;
     this.racers = [me];
     if (withRivals) {
@@ -130,24 +168,115 @@ export class Game {
       RIVALS.forEach((info, i) => {
         const r = racer(info);
         r.lane = lanes[i];
-        r.runner = createAthlete(info.key, { ...info, jersey: info.color, number: r.lane + 1 });
+        r.runner = createAthlete(info.key, { ...info, jersey: info.color, number: r.lane + 1, race: this.way ? 'BẮC NINH LEGACY' : undefined });
         this.racers.push(r);
       });
     }
     for (const r of this.racers) this.scene.add(r.runner.root);
   }
 
-  /** Đổi màu áo ngay trên màn hình chính, giữ nguyên chỗ đang chạy. */
-  recolor() {
+  /** Thay đồ, đổi dáng ngay trên màn hình chính, giữ nguyên chỗ đang chạy. */
+  redress() {
     const { progress, d, speed } = this.player;
     this.setCast(false);
     Object.assign(this.player, { progress, d, speed });
     this.placeOnTrack(this.player);
   }
 
+  /** Vào, ra phòng thay đồ; view là trang đang mở. */
+  setStudio(view) {
+    const was = this.studio;
+    this.studio = view ? { zoom: 1, run: was?.run ?? false, view, yaw: VIEWS[view].yaw } : null;
+    if (!view) this.camSnap = true;
+    if (!was || !view) this.relight();
+  }
+
+  /** Giờ trong ngày lúc này, tính từ 3:30 sáng. Xem đường thì là giờ chạy tới chỗ đang đứng nếu theo đúng kế hoạch. */
+  get hour() {
+    if (this.event.solo) return this.plan.hourAt(Math.max(0, this.player.progress));
+    return START_HOUR + (this.time * this.event.scale) / 3600;
+  }
+
+  /** Phòng thay đồ thì đèn rọi từ phía trước mặt, nhìn rõ mặt mũi và màu đồ. */
+  studioLight() {
+    const a = this.player.trackYaw + 0.55;
+    return { ...TIMES.day, dir: [Math.sin(a) * 0.72, 0.62, Math.cos(a) * 0.72], sunI: 2.6, hemi: 2 };
+  }
+
+  relight() {
+    const { time, sky } = this.store;
+    const street = !!this.way;
+    this.live = (street ? sky : time) === 'gio' && this.event.long && this.state !== 'menu';
+    let t = this.studio ? this.studioLight() : street && !this.live ? TIMES.day : this.live ? lightAt(this.hour, street) : TIMES[time] ?? TIMES.dawn;
+    let mm = 0;
+    if (street && this.live) {
+      const { hour } = this;
+      const air = this.plan.sky(hour);
+      mm = air.rain;
+      t = veil(t, air);
+      const soaked = clamp(Math.max(mm, this.plan.sky(hour - 0.5).rain) * 1.6, 0, 1); // tạnh rồi đường còn ướt một lúc
+      this.city.setTime(t, 0.35 + 0.5 * clamp((hour - 4.6) / 1.2, 0, 1), soaked);
+    } else if (street) this.city.setTime(t);
+    this.stadium.setTime(t, street);
+    this.rain.set(mm, new THREE.Color('#c3cfdd').lerp(new THREE.Color('#8f8c88'), t.night));
+    this.sound.rain(mm);
+    this.lightT = 0.4;
+  }
+
+  /** Dựng phố ở lần đầu chọn chạy ngoài phố; tách riêng để ai chỉ chạy trong sân khỏi phải tải. */
+  async loadCity() {
+    if (this.city) return;
+    this.hud.wait('Đang dựng phố Bắc Ninh…');
+    try {
+      const [{ City }, { Field }] = await Promise.all([import('./city.js'), import('./field.js')]);
+      await new Promise((r) => { setTimeout(r, 30); }); // cho trình duyệt kịp hiện dòng chờ
+      this.city = await City.load(this.scene);
+      this.field = new Field(this.scene);
+      this.city.lamps.show(this.store.sky === 'gio');
+      this.renderer.compile(this.city.root, this.camera, this.scene); // dịch sẵn để lần đầu tới mỗi nơi không bị khựng
+      this.city.warm(this.renderer, this.scene, this.camera);
+      this.leaveCity();
+      if (this.perf.level > 1) this.city.setQuality(0.6);
+      this.field.herd.detail = HERD_DETAIL[this.perf.level];
+    } finally {
+      this.hud.wait('');
+    }
+  }
+
+  enterCity(event) {
+    const { road } = this.city;
+    this.way = event.legs ? new Highlights(road, event.legs) : road;
+    this.city.root.visible = true;
+    this.city.lamps.show(this.store.sky === 'gio');
+    this.stadium.root.visible = false;
+    this.city.setGaps([]);
+    this.field.reset(event, this.way, this.city);
+    this.seen = new Set();
+    this.lookT = 0;
+    this.hud.place('');
+    if (event.solo) this.tour.open(event, this.city);
+    this.hud.mapButton(true);
+  }
+
+  leaveCity() {
+    this.way = null;
+    this.tour.close();
+    this.atlas.close();
+    this.hud.mapButton(false);
+    this.endHop();
+    this.stadium.root.visible = true;
+    if (!this.city) return;
+    this.city.root.visible = false;
+    this.city.lamps.show(false);
+    this.field.clear();
+  }
+
   toMenu() {
+    this.leaveCity();
     this.state = 'menu';
     this.paused = false;
+    this.event = FREE;
+    this.interact.reset(null);
     this.input.active = false;
     this.course.clear();
     this.fx.clear();
@@ -156,7 +285,8 @@ export class Game {
     Object.assign(this.player, { progress: 2 * CURVE, d: laneD(3), speed: 4.2 });
     this.s0 = 0;
     this.camSnap = true;
-    this.stadium.setTime(this.store.time);
+    this.studio = null;
+    this.relight();
     this.hud.show('hud', false);
     this.hud.show('pause', false);
     this.hud.show('results', false);
@@ -164,15 +294,34 @@ export class Game {
     document.dispatchEvent(new Event('game:state'));
   }
 
-  start() {
+  async start() {
     this.sound.start();
+    const base = RACES[this.store.mode];
+    const plan = base?.city ? makePlan(this.store.me, this.store.prep) : null;
+    const event = base ? tuned(base, plan ? { ...this.store.me, pace: plan.mean } : this.store.me) : FREE;
+    this.studio = null;
+    if (event.city && !this.city) {
+      if (this.loading) return;
+      this.loading = true;
+      try {
+        await this.loadCity();
+      } catch (e) {
+        console.error(e);
+        this.hud.note('Không tải được bản đồ Bắc Ninh. Kiểm tra mạng rồi thử lại.');
+        return;
+      } finally {
+        this.loading = false;
+      }
+    }
+    this.leaveCity();
+    this.plan = plan;
     this.paused = false;
     this.sound.suspend(false);
     for (const id of ['menu', 'pause', 'results']) this.hud.show(id, false);
     this.hud.show('hud', true);
     this.hud.count('');
     document.activeElement?.blur();
-    this.stadium.setTime(this.store.time);
+    if (event.city) this.enterCity(event);
     this.fx.clear();
     this.input.release();
     this.input.auto = false;
@@ -183,28 +332,33 @@ export class Game {
     this.lastRank = 0;
     this.rankT = 0;
     this.warned = 0;
-    if (this.store.mode === 'free') this.startFree();
-    else this.startRace(Number(this.store.mode));
+    if (event === FREE) this.startFree();
+    else this.startRace(event);
+    this.relight();
     document.dispatchEvent(new Event('game:state'));
   }
 
-  startRace(distance) {
+  startRace(event) {
+    const { distance } = event;
+    this.event = event;
+    this.interact.reset(event);
     this.distance = distance;
-    this.setCast(true);
-    this.course.buildRace(distance);
+    this.split = 0;
+    this.setCast(!event.solo);
+    this.course.buildRace(event, this.way, this.city);
     this.s0 = this.course.s0;
     this.ball.mesh.visible = false;
-    const lv = LEVELS[this.store.level];
+    const lv = this.level;
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     this.racers.forEach((r, i) => {
       r.progress = -0.7;
       r.d = laneD(r.isPlayer ? 3 : r.lane);
-      r.mode = 'marks';
+      r.mode = event.long ? 'run' : 'marks'; // cự ly dài thì đứng xuất phát, không dùng bàn đạp
       if (!r.isPlayer) {
-        r.base = (lv.min + ((lv.max - lv.min) * order[i - 1]) / (RIVALS.length - 1)) * PACE[distance];
+        r.base = (lv.min + ((lv.max - lv.min) * order[i - 1]) / (RIVALS.length - 1)) * (event.long ? event.cruise : event.pace);
         r.wave = Math.random() * 6;
         r.react = 0.12 + Math.random() * 0.25;
-        r.homeD = laneD(clamp(Math.floor(r.lane * 0.55), 0, 4)) + (Math.random() - 0.5) * 0.3;
+        r.homeD = event.straight ? laneD(r.lane) : laneD(clamp(Math.floor(r.lane * 0.55), 0, 4)) + (Math.random() - 0.5) * 0.3;
         r.avoid = 0;
       }
     });
@@ -212,9 +366,31 @@ export class Game {
     this.cd = 3.3;
     this.cdShown = 4;
     this.excite = 0.35;
+    if (!this.way) return;
+    this.order = this.ranking();
+    if (event.solo) {
+      this.cd = 0.01;
+      this.hud.toast('Kéo thanh bên dưới để xem bất kỳ đoạn nào', '', 3);
+    } else this.hud.toast('Nhóm phong trào đã xuất phát trước, đuổi theo nào!', '', 3);
+  }
+
+  get level() {
+    return (this.event.long ? LONG_LEVELS : LEVELS)[this.store.level];
+  }
+
+  /** Đang ở đoạn nối của đường 100 m, tức là chạy thẳng dù nằm cạnh khúc cua. */
+  onChute(r) {
+    return this.event.straight && this.s0 + r.progress < HOME;
+  }
+
+  /** Giờ thi đấu để hiển thị: cự ly dài thì đồng hồ chạy nhanh đúng bằng số lần rút gọn. */
+  raceTime(t) {
+    return fmtTime(t * this.event.scale, this.event.long);
   }
 
   startFree() {
+    this.event = FREE;
+    this.interact.reset(null);
     this.distance = Infinity;
     this.setCast(false);
     this.course.buildFree();
@@ -241,6 +417,7 @@ export class Game {
       this.updateHud(dt);
     }
     this.renderer.render(this.scene, this.camera);
+    while (this.trash.length) this.trash.pop().dispose();
     this.adapt(elapsed);
   }
 
@@ -256,10 +433,18 @@ export class Game {
     if (avg > (p.level < 2 ? 1 / 50 : 1 / 32) && p.level < 3) {
       p.level++;
       if (p.level === 1) this.resize();
+      if (this.field) this.field.herd.detail = HERD_DETAIL[p.level];
       if (p.level === 2) this.stadium.setCrowdDensity(0.5);
-      if (p.level === 3) this.renderer.shadowMap.enabled = false;
-      if (p.level === 3) this.scene.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => { m.needsUpdate = true; }); });
+      if (p.level === 2) this.city?.setQuality(0.6);
+      if (p.level === 3) this.dropShadows();
     }
+  }
+
+  /** Chỉ còn người chạy đổ bóng. Không tắt hẳn bóng đổ, vì tắt thì mọi vật liệu phải dịch lại, khựng vài giây. */
+  dropShadows() {
+    const keep = new Set();
+    for (const r of this.racers) r.runner?.root?.traverse((o) => keep.add(o));
+    this.scene.traverse((o) => { if (o.castShadow && !o.isLight && !keep.has(o)) o.castShadow = false; });
   }
 
   resize() {
@@ -267,8 +452,48 @@ export class Game {
     const h = innerHeight;
     this.renderer.setPixelRatio(this.perf.level ? Math.min(devicePixelRatio, 1.1) * 0.85 : Math.min(devicePixelRatio, 1.75));
     this.renderer.setSize(w, h, false);
+    if (this.tour.on) this.tour.size();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Bản rút gọn: hết một đoạn thì sang đoạn sau, đồng hồ đứng lại trong lúc chuyển cảnh. */
+  startHop() {
+    const { way, city } = this;
+    const from = way.road.at(way.here(this.player.progress), undefined, {});
+    const was = way.now;
+    way.now = way.leg(Math.max(0, this.player.progress)); // chạy ngược thì lùi về đoạn trước
+    const leg = way.legs[way.now];
+    const to = way.road.at(way.here(this.player.progress), undefined, {});
+    const [a, b] = way.now > was ? [way.legs[was].from + way.legs[was].length, leg.from] : [way.legs[was].from, leg.from + leg.length];
+    this.hop = { t: 0, from, to, a, b, title: `Km ${km((this.player.progress * this.event.scale) / 1000)}`, name: leg.name };
+    this.field.hop();
+    for (const r of this.racers) this.placeOnTrack(r);
+    this.camSnap = true;
+    this.orbit = { yaw: 0, zoom: this.orbit.zoom };
+    this.seen.clear();
+    this.hud.place('');
+    this.hud.hop(this.hop, city);
+  }
+
+  endHop() {
+    if (!this.hop) return;
+    this.hop = null;
+    this.hud.hop(null);
+  }
+
+  /** Báo tên địa danh khi chạy tới gần. */
+  lookAround(dt) {
+    if ((this.lookT -= dt) > 0) return;
+    this.lookT = 0.4;
+    const me = this.player;
+    for (const s of this.city.stops) {
+      const far = Math.hypot(s.x - me.x, s.z - me.z);
+      if (far > s.reach * 1.6 && this.seen.delete(s.name)) this.hud.leave(s.name); // quay lại thì báo tiếp
+      if (!s.name || this.seen.has(s.name) || far > s.reach || this.tour.rushing) continue;
+      this.seen.add(s.name);
+      this.hud.place(s.name);
+    }
   }
 
   step(dt) {
@@ -277,27 +502,41 @@ export class Game {
     const me = this.player;
 
     if (this.state === 'menu') {
-      me.progress += 4.2 * dt * paceScale(me.progress, me.d);
+      if (this.studio) me.speed = this.studio.run ? 1000 / this.store.me.pace : 0;
+      else me.speed = 4.2;
+      me.progress += me.speed * dt * paceScale(me.progress, me.d);
       this.placeOnTrack(me);
     } else if (this.state === 'countdown') {
       this.stepCountdown(dt);
     } else if (this.state === 'race' || this.state === 'finish') {
-      this.time += dt;
-      this.stepRace(dt, inp);
+      if (this.hop) {
+        if ((this.hop.t += dt) >= HOP) this.endHop();
+        else this.hud.hop(this.hop, this.city);
+      } else {
+        this.time += dt;
+        this.stepRace(dt, inp);
+      }
     } else if (this.state === 'free') {
       this.time += dt;
       this.stepFree(dt, inp);
     }
 
-    for (const r of this.racers) this.animate(r, dt);
-    const rush = me.boost > 0 ? 1 : me.sprint && me.speed > 8.5 ? 0.45 : 0;
+    if (this.live && (this.lightT -= dt) <= 0) this.relight();
+    if (!this.hop) for (const r of this.racers) this.animate(r, dt);
+    const rush = me.boost > 0 ? 1 : me.sprint && me.speed > this.event.sprint * 0.83 ? 0.45 : 0;
     this.fx.update(dt, this.state === 'menu' ? 0 : rush, me.speed);
-    this.course.update(dt, this.state === 'free' ? 0 : me.progress);
+    if (!this.tour.rushing) this.course.update(dt, this.state === 'free' ? 0 : me.progress, me.back);
     this.stadium.update(dt, me, this.excite);
+    this.rain.update(dt, this.camLook);
+    if (this.way) {
+      this.city.update(dt, me, this.excite, this.camSnap || this.tour.v > 30);
+      this.field.draw(this.hop ? 0 : dt, this.camera, me);
+    }
   }
 
   stepCountdown(dt) {
     this.cd -= dt;
+    if (this.way) this.field.step(dt, this.player);
     const n = Math.ceil(this.cd);
     if (n !== this.cdShown && n >= 1 && n <= 3) {
       this.cdShown = n;
@@ -306,17 +545,20 @@ export class Game {
     }
     for (const r of this.racers) {
       this.placeOnTrack(r);
-      if (this.cd < 1.5) r.mode = 'set';
+      if (this.cd < 1.5 && !this.event.long) r.mode = 'set';
     }
     if (this.cd > 0) return;
-    this.hud.count('Chạy!');
-    this.sound.gun();
-    this.sound.cheer();
+    if (this.way) this.field.go();
+    if (!this.event.solo) {
+      this.hud.count('Chạy!');
+      this.sound.gun();
+      this.sound.cheer();
+    }
     this.excite = 0.8;
     this.state = 'race';
     this.goAt = performance.now();
-    this.startJudged = false;
-    if (document.body.classList.contains('touch')) this.input.auto = true;
+    this.startJudged = !!this.event.solo;
+    if (this.event.long || document.body.classList.contains('touch')) this.input.auto = true;
   }
 
   /** Nhấn chạy sát tiếng súng thì được đà; nhấn quá sớm thì mất đà. */
@@ -336,6 +578,26 @@ export class Game {
 
   // ---------- người chơi ----------
 
+  /** Kế hoạch ở chỗ này nhanh hay chậm hơn mức trung bình. */
+  get tempo() {
+    const { plan, event, player } = this;
+    return plan ? plan.mean / plan.paceAt(Math.max(0, player.progress) * event.scale) : 1;
+  }
+
+  /** Quay đầu chạy ngược hoặc xuôi trở lại. Không cấm, chỉ nhắc. */
+  turnBack() {
+    const p = this.player;
+    if (this.paused || p.airborne || p.finished) return;
+    if (this.state === 'free') p.yaw += Math.PI;
+    if (this.state !== 'race' || this.hop) return;
+    p.back = !p.back;
+    this.tour.halt();
+    if (p.back && !this.event.solo) {
+      this.sound.beep(false);
+      this.hud.toast('Coi chừng người chạy tới!', 'bad', 2);
+    }
+  }
+
   updateEffort(p, inp, dt) {
     p.boost = Math.max(0, p.boost - dt);
     p.stun = Math.max(0, p.stun - dt);
@@ -344,13 +606,19 @@ export class Game {
     let rate = 0.8;
     if (inp.brake) rate = 2.6;
     else if (inp.throttle) {
-      target = p.tired ? TIRED : p.sprint ? SPRINT : CRUISE;
+      target = (p.tired ? this.event.tired : p.sprint ? this.event.sprint : this.event.cruise) * this.tempo;
+      if (!p.sprint && !p.back && this.plan?.walking(p.progress * this.event.scale) && !(this.tour.rate > 1)) target = Math.min(target, 1.6); // kế hoạch cho đi bộ uống nước
       rate = 1.5;
     }
     if (p.draft && target) target *= 1.03;
     if (p.boost > 0 && !inp.brake) {
-      target = Math.max(target, CRUISE) + BOOST;
+      target = Math.max(target, this.event.cruise) + this.event.boost;
       rate = 3.4;
+    }
+    target *= this.interact.paceFactor;
+    if (Math.abs(p.turn - (p.back ? Math.PI : 0)) > 0.3) { // đang xoay người
+      target = Math.min(target, 1.2);
+      rate = 5;
     }
     if (p.stun > 0) {
       target = Math.min(target, 2.5);
@@ -359,9 +627,9 @@ export class Game {
     p.speed = damp(p.speed, target, rate, dt);
     if (p.speed < 0.05 && !target) p.speed = 0;
 
-    if (p.sprint && p.boost <= 0 && p.speed > 4) p.stamina -= DRAIN * (p.draft ? 0.5 : 1) * dt;
-    else p.stamina += (inp.throttle ? REGEN : REGEN_SLOW) * dt;
-    p.stamina = clamp(p.stamina, 0, 100);
+    if (p.sprint && p.boost <= 0 && p.speed > Math.min(4, this.event.cruise * 0.8)) p.stamina -= DRAIN * (p.draft ? 0.5 : 1) * this.interact.drainFactor * feel(this.store.me).drain * (1 + (this.plan?.hard ?? 0) * 0.04) * dt;
+    else p.stamina += (inp.throttle ? REGEN : REGEN_SLOW) * this.interact.regenFactor * dt;
+    p.stamina = this.event.solo ? 100 : clamp(p.stamina, 0, 100); // dạo phố thì khỏi lo mệt
     if (p.stamina <= 0 && !p.tired) {
       p.tired = true;
       this.hud.toast('Hụt hơi! Thả Tăng tốc để hồi sức', 'bad');
@@ -375,7 +643,8 @@ export class Game {
       if (p.stamina > 32) p.tired = false;
     }
 
-    if (inp.jump && !p.airborne && p.stun <= 0) {
+    if (inp.jump && this.state === 'race' && !p.back && this.distance - p.progress < DIP_ZONE) this.interact.dip();
+    else if (inp.jump && !p.airborne && p.stun <= 0) {
       this.launch(p);
       p.stamina = Math.max(0, p.stamina - 3);
       this.sound.jump();
@@ -438,68 +707,86 @@ export class Game {
       me.draft = this.racers.some((r) => {
         const gap = r.progress - me.progress;
         return r !== me && gap > 0.8 && gap < 5.5 && Math.abs(r.d - me.d) < 0.75;
-      }) && me.speed > 5;
+      }) && me.speed > this.event.cruise * 0.7;
       this.updateEffort(me, inp, dt);
-      const steer = inp.steer * (0.9 + Math.min(me.speed, 9) * 0.34);
+      const to = me.back ? Math.PI : 0;
+      me.turn += clamp(to - me.turn, -5.5 * dt, 5.5 * dt);
+      const steer = inp.steer * Math.cos(me.turn) * (0.9 + Math.min(me.speed, 9) * 0.34); // quay lưng lại thì tay phải nằm bên trái đường
       me.vd = damp(me.vd, me.airborne ? steer * 0.6 : steer, 9, dt);
     }
+    this.interact.step(dt, this.state === 'race');
+    const before = me.progress;
     this.advance(me, dt);
+    if (this.tour.on) this.tour.step(dt, before);
     if (!me.finished) this.pickUp(me);
     for (const r of this.racers) if (r !== me) this.stepRival(r, dt);
     this.separate(dt);
+    if (this.way) {
+      this.field.step(dt, me);
+      this.field.separate(this.racers, dt);
+      this.lookAround(dt);
+    }
     for (const r of this.racers) this.placeOnTrack(r);
+    if (this.way?.legs && !me.finished && this.way.leg(Math.max(0, me.progress)) !== this.way.now) this.startHop();
 
     this.order = this.ranking();
     this.commentary(dt);
     if (this.state === 'finish' && (this.endT -= dt) <= 0 && !this.shown) this.showRaceResults();
   }
 
+  /** Được chạy sát mép làn tới đâu. */
+  get rim() { return this.way ? RAIL : 0.35; }
+
   advance(r, dt) {
     const before = r.progress;
-    r.d = clamp(r.d + r.vd * dt, INNER + 0.35, OUTER - 0.35);
-    r.progress += r.speed * dt * paceScale(this.s0 + r.progress, r.d);
+    r.d = clamp(r.d + r.vd * dt, INNER + this.rim, OUTER - this.rim);
+    r.progress += Math.cos(r.turn) * r.speed * dt * (this.way ? this.way.pace(r.progress, r.d) : this.onChute(r) ? 1 : paceScale(this.s0 + r.progress, r.d));
+    if (r.isPlayer) r.progress = Math.max(r.progress, -26); // sau vạch xuất phát là hết đường
     const h = r.finished ? null : this.course.crossed(before, r.progress, r.d);
-    if (h && r.y < CLEAR_H) {
+    if (h && r.y < CLEAR_H && !(this.way && !r.isPlayer && Math.abs(r.progress - this.player.progress) > 60)) {
       this.course.knock(h);
-      r.speed *= 0.35;
+      r.speed *= r.isPlayer ? feel(this.store.me).sure : 0.35;
       r.stun = 0.7;
       r.boost = 0;
       if (r.isPlayer) {
         this.shake = 0.16;
         this.sound.hit();
-        this.hud.toast('Vấp rào! Nhấn Space để nhảy qua', 'bad');
+        this.hud.toast(`${this.way ? 'Vấp cọc tiêu' : 'Vấp rào'}! Nhấn Space để nhảy qua`, 'bad');
       }
     }
-    if (!r.finished && r.progress >= this.distance) {
+    const chest = r.progress + (r.isPlayer ? this.interact.lunge : 0); // tính giờ theo thân người, không theo bàn chân
+    if (!r.finished && chest >= this.distance && !this.event.solo) {
       r.finished = true;
       // nội suy đúng khoảnh khắc chạm vạch
-      r.time = this.time - (dt * (r.progress - this.distance)) / Math.max(1e-6, r.progress - before);
+      r.time = this.time - (dt * (chest - this.distance)) / Math.max(1e-6, chest - (r.chest ?? before));
       if (r.isPlayer) this.playerFinish();
     }
+    r.chest = chest;
   }
 
   stepRival(r, dt) {
     r.stun = Math.max(0, r.stun - dt);
     if (this.time < r.react) return;
-    const lv = LEVELS[this.store.level];
+    const lv = this.level;
     const left = this.distance - r.progress;
     let target = r.base * (1 + 0.045 * Math.sin(this.time * 0.35 + r.wave));
     if (left < 70) target *= lv.kick;
     // dây chun rất nhẹ để cuộc đua không bị xé lẻ quá sớm
-    target *= clamp(1 - (r.progress - this.player.progress) * 0.0014, 0.95, 1.04);
-    r.sprint = target > 8.6;
+    target *= clamp(1 - (r.progress - this.player.progress) * 0.0014, this.event.long ? 0.9 : 0.95, this.event.long ? 1.08 : 1.04);
+    r.sprint = target > this.event.cruise * 1.19;
     if (r.finished) {
       target = 0;
       r.sprint = false;
     }
-    if (r.stun > 0) target = 2.6;
+    if (r.stun > 0) target = Math.min(2.6, target);
     r.speed = damp(r.speed, target, r.stun > 0 ? 4 : r.finished ? 0.6 : 1.4, dt);
 
     // tránh người chạy chậm phía trước, xong thì về làn quen
     r.avoid -= dt;
     if (r.avoid <= 0) {
       r.goalD = r.progress > 25 ? r.homeD : laneD(r.lane);
-      const block = this.racers.find((o) => o !== r && o.progress - r.progress > 0.2 && o.progress - r.progress < 4.2 && Math.abs(o.d - r.d) < 0.85 && o.speed < target + 0.15);
+      const block = this.racers.find((o) => o !== r && o.progress - r.progress > 0.2 && o.progress - r.progress < 4.2 && Math.abs(o.d - r.d) < 0.85 && o.speed < target + 0.15)
+        ?? (this.way && this.field.near.find((o) => o.p - r.progress > 0.2 && o.p - r.progress < 5 && Math.abs(o.d - r.d) < 0.8));
       if (block) {
         const free = (d) => d > INNER + 0.4 && d < OUTER - 0.4 && !this.racers.some((o) => o !== r && Math.abs(o.progress - r.progress - 1) < 3 && Math.abs(o.d - d) < 0.8);
         const side = [block.d + 1.25, block.d - 1.25].find(free);
@@ -530,9 +817,18 @@ export class Game {
         const over = 0.72 - Math.abs(dd);
         if (over <= 0) continue;
         const push = Math.sign(dd || 1) * Math.min(over / 2, 3.5 * dt);
-        a.d = clamp(a.d - push, INNER + 0.35, OUTER - 0.35);
-        b.d = clamp(b.d + push, INNER + 0.35, OUTER - 0.35);
+        a.d = clamp(a.d - push, INNER + this.rim, OUTER - this.rim);
+        b.d = clamp(b.d + push, INNER + this.rim, OUTER - this.rim);
       }
+  }
+
+  /** Hạng của người chơi trong cả đoàn, tính theo vị trí trên đường. */
+  get rank() {
+    return this.order.indexOf(this.player) + 1 + (this.way ? this.field.ahead(this.player) : 0);
+  }
+
+  get total() {
+    return this.racers.length + (this.way ? this.field.runners.length : 0);
   }
 
   ranking() {
@@ -545,23 +841,33 @@ export class Game {
 
   commentary(dt) {
     const me = this.player;
-    const rank = this.order.indexOf(me) + 1;
+    const rank = this.rank;
+    const passed = !this.way || PLACES.some((n) => rank <= n && this.lastRank > n);
     this.rankT -= dt;
-    if (!me.finished && this.time > 5 && this.lastRank && rank < this.lastRank && this.rankT <= 0) {
+    if (!me.finished && !this.event.solo && this.time > 5 && this.lastRank && rank < this.lastRank && this.rankT <= 0 && passed) {
       this.hud.toast(rank === 1 ? 'Bạn đang dẫn đầu!' : `Vượt lên hạng ${rank}`, 'good', 1.2);
       this.rankT = 4;
       this.excite = Math.min(1, this.excite + 0.3);
     }
     if (this.rankT <= 0 || !this.lastRank) this.lastRank = rank;
     const left = this.distance - me.progress;
-    if (this.distance > 400 && !this.warned && left < 400) {
+    const { split, scale, km: total } = this.event;
+    if (split && !me.finished) {
+      const n = Math.floor((me.progress * scale) / 1000 / split);
+      if (n > this.split && n * split < total) {
+        this.split = n;
+        this.hud.toast(`Km ${n * split}: ${this.raceTime(this.time)}`, '', 2);
+        this.sound.beep(true);
+      }
+    }
+    if (!this.way && this.distance > 400 && !this.warned && left < 400) {
       this.warned = 1;
       this.hud.toast('Vòng cuối!', 'good', 2);
       this.sound.beep(true);
     }
-    if (this.warned < 2 && left < 100) {
+    if (this.distance > 100 && this.warned < 2 && left < 100 && !this.event.solo) {
       this.warned = 2;
-      this.hud.toast('100 m cuối, bung hết sức!', 'good', 2);
+      this.hud.toast(this.event.long ? 'Thấy đích rồi, bung hết sức!' : '100 m cuối, bung hết sức!', 'good', 2);
       this.sound.cheer();
     }
     const base = me.finished ? 0.9 : left < 100 ? 0.95 : 0.28 + me.speed * 0.02;
@@ -574,15 +880,22 @@ export class Game {
     this.shown = false;
     this.endT = 3.4;
     this.order = this.ranking();
-    const rank = this.order.indexOf(me) + 1;
+    const rank = this.way ? this.chipRank() : this.rank;
     me.mode = rank <= 3 ? 'win' : 'rest';
     me.tired = false;
     this.input.auto = false;
     this.orbit.yaw = 0;
-    this.hud.toast(rank === 1 ? 'Về nhất!' : `Về đích hạng ${rank}`, 'good', 3);
+    const dipped = this.interact.lunge > 0.1 ? 'Đánh ngực đúng lúc! ' : '';
+    this.hud.toast(dipped + (rank === 1 ? 'Về nhất!' : `Về đích hạng ${rank}`), 'good', 3);
     this.sound.fanfare(rank <= 3);
     this.sound.cheer();
     if (rank <= 3) this.fx.confetti(me.x + 6, 5.5, me.z);
+  }
+
+  /** Thứ hạng theo giờ chip: ai cũng tính giờ từ lúc chính mình qua vạch xuất phát. */
+  chipRank() {
+    const { time } = this.player;
+    return 1 + this.racers.filter((r) => r !== this.player && r.finished && r.time < time).length + this.field.times().filter((x) => x.t < time).length;
   }
 
   showRaceResults() {
@@ -591,20 +904,35 @@ export class Game {
     const me = this.player;
     // ai chưa về tới thì ước lượng theo tốc độ nền
     const rows = this.racers.map((r) => ({
-      r, t: r.finished ? r.time : this.time + (this.distance - r.progress) / Math.max(4, r.base ?? 7),
-    })).sort((a, b) => a.t - b.t);
+      r, t: r.finished ? r.time : this.time + Math.max(0.1, this.distance - r.progress) / Math.max(this.event.tired, r.base ?? 0),
+    }));
+    if (this.way) for (const { t } of this.field.times()) rows.push({ r: { name: 'Người chạy phong trào' }, t });
+    rows.sort((a, b) => a.t - b.t);
     const rank = rows.findIndex((x) => x.r === me) + 1;
-    const key = `${this.distance}-${this.store.level}`;
+    const key = `${this.store.mode}-${this.store.level}`;
     const old = this.store.best[key];
-    const isRecord = !old || me.time < old;
-    if (isRecord) this.store.best[key] = me.time;
+    const mine = me.time * this.event.scale;
+    const isRecord = !old || mine < old;
+    if (isRecord) this.store.best[key] = mine;
+    const { long, km, goal } = this.event;
+    const pace = long ? ` (${fmtTime(mine / km, true)}/km)` : '';
+    const off = long ? Math.round(mine / km - goal) : 0;
+    const late = this.plan ? Math.round(mine - this.plan.total) : 0;
+    const burnt = long ? `${this.plan ? (Math.abs(late) < 5 ? 'Đúng kế hoạch' : `${late < 0 ? 'Sớm' : 'Trễ'} hơn kế hoạch ${fmtTime(Math.abs(late), true)}`) : off ? `${off < 0 ? 'Nhanh' : 'Chậm'} hơn pace mục tiêu ${Math.abs(off)} giây mỗi km` : 'Đúng pace mục tiêu'}, đốt khoảng ${kcal(this.store.me, km * 1000)} kcal.\n` : '';
+    // chạy đúng cự ly đang nhắm tới thì chấm luôn mục tiêu sub
+    const { goal: aim, pace: want } = this.store.me;
+    const sub = long && Math.abs(GOALS[aim].km - km) < 0.01 ? subOf(aim, want) : 0;
+    const miss = mine - sub * 60;
+    const verdict = !sub ? '' : miss < 0 ? `Đạt sub ${subText(sub)}, dư ${fmtTime(-miss, true)}!\n` : `Lỡ sub ${subText(sub)} mất ${fmtTime(miss, true)}.\n`;
     this.store.coins += me.coins;
     this.store.save();
+    // đoàn mấy trăm người thì chỉ liệt kê tốp đầu và quanh mình
+    const list = rows.map((x, i) => ({ pos: i + 1, name: x.r.name, value: this.raceTime(x.t), me: x.r === me })).filter((x) => rows.length < 20 || x.pos <= (rank > 8 ? 4 : 8) || Math.abs(x.pos - rank) < 2);
     this.hud.results({
-      title: rank === 1 ? 'Về nhất!' : `Hạng ${rank}`,
-      sub: `${this.distance} m trong ${fmtTime(me.time)}, nhặt được ${me.coins} xu.\n${
-        isRecord ? (old ? `Kỷ lục mới, nhanh hơn ${(old - me.time).toFixed(1)} giây!` : 'Đã lưu làm kỷ lục đầu tiên.') : `Kỷ lục của bạn: ${fmtTime(old)}.`}`,
-      rows: rows.map((x, i) => ({ pos: i + 1, name: x.r.name, value: fmtTime(x.t), me: x.r === me })),
+      title: rank === 1 ? 'Về nhất!' : `Hạng ${rank}${this.way ? `/${rows.length}` : ''}`,
+      sub: `${this.event.label} trong ${fmtTime(mine, long)}${pace}, kiếm được ${me.coins} xu.\n${verdict}${burnt}${
+        isRecord ? (old ? `Kỷ lục mới, nhanh hơn ${(old - mine).toFixed(long ? 0 : 1)} giây!` : 'Đã lưu làm kỷ lục đầu tiên.') : `Kỷ lục của bạn: ${fmtTime(old, long)}.`}${this.way ? '\nXếp hạng theo giờ chip, tính từ lúc mỗi người qua vạch xuất phát.' : ''}`,
+      rows: list,
     });
     this.input.active = false;
   }
@@ -615,6 +943,7 @@ export class Game {
     const p = this.player;
     const f = this.free;
     this.updateEffort(p, inp, dt);
+    this.interact.step(dt, false);
     const pr = project(p.x, p.z, this.tmp);
     const onTrack = pr.d > INNER - 1 && pr.d < OUTER + 1.5;
     if (Math.abs(inp.steer) > 0.05) {
@@ -736,20 +1065,21 @@ export class Game {
   // ---------- hình ảnh ----------
 
   placeOnTrack(r) {
-    const p = sample(this.s0 + r.progress, r.d, this.tmp);
+    const p = this.way ? this.way.at(r.progress, r.d, this.tmp) : (this.event.straight ? sampleStraight : sample)(this.s0 + r.progress, r.d, this.tmp);
     r.x = p.x;
     r.z = p.z;
     r.trackYaw = p.yaw;
-    r.yaw = p.yaw - Math.atan2(r.vd, Math.max(r.speed, 3));
+    r.head = p.yaw - r.turn;
+    r.yaw = r.head - Math.atan2(r.vd, Math.max(r.speed, 3)) * (Math.cos(r.turn) < 0 ? -1 : 1);
   }
 
   animate(r, dt) {
     const root = r.runner.root;
     root.position.set(r.x, r.y, r.z);
-    const pr = project(r.x, r.z, this.tmp);
+    const pr = this.way ? { d: r.d } : project(r.x, r.z, this.tmp);
     // nghiêng vào phía trong khúc cua; chạy ngược chiều thì phía trong nằm bên kia
-    const way = Math.cos(angleDiff(sample(pr.s, pr.d, {}).yaw, r.yaw));
-    const lean = isCurve(pr.s) && pr.d > INNER - 1 ? way * Math.min(0.16, (r.speed * r.speed) / (R * 11)) : 0;
+    const way = this.way ? 1 : Math.cos(angleDiff(sample(pr.s, pr.d, {}).yaw, r.yaw));
+    const lean = this.way ? clamp((r.speed * r.speed * this.way.bend(r.progress) * Math.cos(r.turn)) / 11, -0.16, 0.16) : isCurve(pr.s) && pr.d > INNER - 1 && !this.onChute(r) ? way * Math.min(0.16, (r.speed * r.speed) / (R * 11)) : 0;
     r.lean = damp(r.lean ?? 0, lean, 4, dt);
     root.rotation.order = 'YXZ';
     root.rotation.y = r.yaw;
@@ -758,19 +1088,20 @@ export class Game {
     const stepped = r.runner.update(dt, {
       speed: r.speed, airborne: r.airborne, air: r.airborne ? clamp((JUMP_V - r.vy) / (2 * JUMP_V), 0, 1) : 0,
       left: r.airborne ? (r.vy + Math.sqrt(r.vy * r.vy + 2 * GRAVITY * r.y)) / GRAVITY : 0, stun: r.stun > 0, sprint: r.sprint, tired: r.tired, mode: r.mode,
-      drive: this.state === 'race' && !r.finished ? clamp(1 - (r.progress + 0.7) / 30, 0, 1) : 0,
+      gesture: r.isPlayer ? this.interact.gesture : null,
+      drive: this.state === 'race' && !r.finished && !this.event.long ? clamp(1 - (r.progress + 0.7) / 30, 0, 1) : 0,
     });
     if (stepped && r.isPlayer && this.state !== 'menu') {
       this.sound.step(r.speed);
       const grass = pr.d < INNER;
-      if (r.speed > 6) this.fx.puff(r.x, r.z, r.boost > 0 ? 4 : 2, grass ? '#a9d182' : '#e3a58c');
+      if (r.speed > 6) this.fx.puff(r.x, r.z, r.boost > 0 ? 4 : 2, this.way ? '#b9b4aa' : grass ? '#a9d182' : '#e3a58c');
     }
   }
 
   updateCamera(dt) {
     const p = this.player;
     const cam = this.camera;
-    const yaw = this.state === 'free' ? p.yaw : p.trackYaw;
+    const yaw = this.state === 'free' ? p.yaw : p.head;
     const pos = new THREE.Vector3();
     const look = new THREE.Vector3();
     let fov = 58;
@@ -780,9 +1111,23 @@ export class Game {
     let firstPerson = false;
 
     if (this.camSnap) this.camYaw = yaw;
-    this.camYaw += angleDiff(yaw, this.camYaw) * (1 - Math.exp(-7 * dt));
+    this.camYaw += angleDiff(yaw, this.camYaw) * (1 - Math.exp(-(7 + this.tour.v * 0.3) * dt)); // tua nhanh thì camera bẻ lái nhanh theo
 
-    if (this.state === 'menu') {
+    const H = p.runner.height;
+    const view = VIEWS[this.studio?.view];
+    const room = tall ? 0.42 : 1; // điện thoại dựng đứng thì bảng chỉnh che phần dưới
+    if (view) {
+      fov = 30;
+      const far = (view.span * this.studio.zoom) / room / (2 * Math.tan((fov * Math.PI) / 360));
+      at(pos, yaw + this.studio.yaw, far, 0, H * view.at + far * 0.05);
+      at(look, yaw, 0, 0, H * view.at);
+      const item = view.on && p.runner.root.getObjectByName(view.on);
+      if (item) { // nhìn thẳng vào món đồ chứ không phải giữa người
+        pos.sub(look);
+        item.getWorldPosition(look);
+        pos.add(look);
+      }
+    } else if (this.state === 'menu') {
       at(pos, yaw, 3.5, -1.15, 1.25);
       at(look, yaw, 0, 0, tall ? 0.45 : 1.02);
       fov = tall ? 62 : 46;
@@ -857,10 +1202,37 @@ export class Game {
     cam.lookAt(this.camLook);
     cam.fov = damp(cam.fov, fov, 4, dt);
     // ở màn hình chính, đẩy nhân vật sang bên phải bảng chọn
-    if (this.state === 'menu' && !tall) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.19, 0, innerWidth, innerHeight);
+    if (view) cam.setViewOffset(innerWidth, innerHeight, tall ? 0 : -Math.min(460, innerWidth * 0.5) / 2, tall ? innerHeight * 0.29 : 0, innerWidth, innerHeight);
+    else if (this.state === 'menu' && !tall) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.19, 0, innerWidth, innerHeight);
+    else if (this.tour.on) cam.setViewOffset(innerWidth, innerHeight, 0, this.tour.tall * 0.42, innerWidth, innerHeight);
     else if (cam.view?.enabled) cam.clearViewOffset();
     cam.updateProjectionMatrix();
     p.runner.setFirstPerson(firstPerson);
+  }
+
+  /** Chỗ đang đứng theo kế hoạch: giờ, đã chạy bao lâu, pace, trời. */
+  get now() {
+    const s = clamp(this.player.progress * this.event.scale, 0, this.event.km * 1000);
+    const { hour, plan } = this;
+    return { hour, spent: plan.timeAt(s), pace: plan.paceAt(s), sky: plan.sky(hour) };
+  }
+
+  /** Đổi mục tiêu, thời tiết hay chiến thuật lúc đang xem đường: tính lại ngay tại chỗ. */
+  replan() {
+    if (!this.way || !this.event.solo) return;
+    const { me, prep } = this.store;
+    this.plan = makePlan(me, prep);
+    Object.assign(this.event, tuned(RACES[this.store.mode], { ...me, pace: this.plan.mean }));
+    this.tour.paint();
+    this.relight();
+  }
+
+  /** Xem đường: đổi qua lại giữa trời đúng giờ chạy và trời sáng cho dễ nhìn. */
+  setSky(sky) {
+    this.store.sky = sky;
+    this.store.save();
+    if (this.way) this.city.lamps.show(sky === 'gio');
+    this.relight();
   }
 
   updateHud(dt) {
@@ -871,15 +1243,22 @@ export class Game {
     const order = race ? (this.order = this.ranking()) : this.racers;
     if (this.state !== 'menu') {
       this.player.auto = this.input.auto;
-      this.hud.update({ race, player: this.player, order, time: this.player.finished ? this.player.time : this.time, distance: this.distance, free: this.free });
-      this.hud.drawMap(this.racers, this.player, this.state === 'free' ? this.ball : null);
+      this.wrist(dt);
+      this.hud.update({ race, player: this.player, order, time: this.player.finished ? this.player.time : this.time, event: this.event, free: this.free, now: this.plan && this.now, burnt: kcal(this.store.me, this.free.dist),
+        rank: race ? this.rank : 1, total: this.total, street: this.way ? this.city.street(this.way.here(this.player.progress)) : '' });
+      this.hud.actions(this.tour.v > 20 ? null : this.interact.view());
+      this.tour.draw();
+      const { player: me } = this;
+      this.hud.wrong(this.state === 'race' && me.back && !me.finished ? (this.event.solo ? 'Đang đi ngược cung đường' : 'Đang chạy ngược chiều!') : '');
+      if (this.way) this.hud.drawCity(this.city, this.racers, this.player, this.field.near);
+      else this.hud.drawMap(this.racers, this.player, this.state === 'free' ? this.ball : null);
     }
-    if (this.screenT <= 0) {
+    if (this.screenT <= 0 && !this.way) {
       this.screenT = 0.25;
       if (race) {
         drawScreen(this.stadium.screen, {
-          heading: `${this.distance} M`, clock: fmtTime(this.time),
-          lines: order.map((r, i) => [`${i + 1}. ${r.name}`, r.finished ? fmtTime(r.time) : `${(r.speed * 3.6).toFixed(0)} km/h`, r.color]),
+          heading: this.event.label.toUpperCase(), clock: this.raceTime(this.time),
+          lines: order.map((r, i) => [`${i + 1}. ${r.name}`, r.finished ? this.raceTime(r.time) : `${(r.speed * 3.6).toFixed(0)} km/h`, r.color]),
         });
       } else if (this.state === 'free') {
         drawScreen(this.stadium.screen, {
@@ -894,18 +1273,51 @@ export class Game {
       } else {
         const b = this.store.best;
         const rec = (d) => Math.min(...['easy', 'normal', 'hard'].map((l) => b[`${d}-${l}`] ?? Infinity));
+        // bảng chỉ đủ năm dòng: ưu tiên cự ly đã có kỷ lục
+        const all = Object.keys(RACES).filter((k) => !RACES[k].city);
+        const rows = [...all].sort((x, y) => Number.isFinite(rec(y)) - Number.isFinite(rec(x))).slice(0, 5).sort((x, y) => all.indexOf(x) - all.indexOf(y));
         drawScreen(this.stadium.screen, {
           heading: 'KỶ LỤC CỦA BẠN', clock: '',
-          lines: [200, 400, 800].map((d, i) => [`${d} m`, Number.isFinite(rec(d)) ? fmtTime(rec(d)) : 'chưa có', ['#d9f53b', '#57c3f0', '#e2593c'][i]]),
+          lines: rows.map((d, i) => [RACES[d].label, Number.isFinite(rec(d)) ? fmtTime(rec(d), RACES[d].long) : 'chưa có', ['#d9f53b', '#57c3f0', '#e2593c', '#f2b632', '#8f5fd6'][i]]),
         });
       }
     }
   }
 
+  /** Đồng hồ đeo tay: mặt đồng hồ trên tay nhân vật và bảng số liệu ở góc màn hình. */
+  wrist(dt) {
+    const { me } = this.store;
+    const { player: p, event } = this;
+    if (me.watch === 'khong') return this.hud.watch(null);
+    if (this.state === 'countdown') Object.assign(this, { paceV: 0, pulse: heart(me, 0.15), wristT: 0 });
+    this.paceV = damp(this.paceV ?? 0, p.speed, 1.6, dt);
+    this.pulse = damp(this.pulse ?? 90, heart(me, p.speed / event.cruise + (100 - p.stamina) * 0.0022), 0.22, dt);
+    if ((this.wristT = (this.wristT ?? 0) - dt) > 0) return;
+    this.wristT = 0.5;
+    const now = this.paceV > 0.8 ? fmtTime(1000 / this.paceV, true) : '--:--';
+    p.runner.gear.pace(now);
+    if (!event.long || event.solo) return this.hud.watch(null);
+    const time = p.finished ? p.time : this.time;
+    const mean = p.progress > 25 ? (time / p.progress) * 1000 : 0; // giây mỗi km
+    const total = mean * event.km;
+    if (this.plan) {
+      const s = clamp(p.progress * event.scale, 0, event.km * 1000);
+      const gap = time * event.scale - this.plan.timeAt(s); // trễ bao nhiêu giây so với kế hoạch
+      return this.hud.watch({
+        now, pulse: Math.round(this.pulse), mean: mean ? fmtTime(mean, true) : '--:--', goal: fmtTime(this.plan.paceAt(s), true),
+        gap: s > 400 ? gap : null, finish: fmtTime(this.plan.total + gap, true), hour: this.hour,
+      });
+    }
+    this.hud.watch({
+      now, pulse: Math.round(this.pulse), mean: mean ? fmtTime(mean, true) : '--:--', goal: fmtTime(event.goal, true),
+      off: mean ? Math.round(mean - event.goal) : null, finish: mean ? fmtTime(total, true) : '--:--', hour: null,
+    });
+  }
+
   // ---------- lệnh từ giao diện ----------
 
   setPaused(on) {
-    if (on === this.paused || !['race', 'free', 'countdown'].includes(this.state)) return;
+    if (this.loading || on === this.paused || !['race', 'free', 'countdown'].includes(this.state)) return;
     this.paused = on;
     this.input.release();
     this.input.active = !on;
@@ -915,10 +1327,32 @@ export class Game {
     else document.activeElement?.blur();
   }
 
+  /** Mở, đóng bản đồ lớn. Đang mở thì cuộc chạy đứng yên. */
+  setMap(on) {
+    if (on === this.atlas.on || (on && (!this.way || this.hop || this.paused || !['race', 'countdown'].includes(this.state)))) return;
+    this.paused = on;
+    this.input.release();
+    this.input.active = !on;
+    this.sound.suspend(on);
+    if (on) this.atlas.open();
+    else {
+      this.atlas.close();
+      document.activeElement?.blur();
+    }
+  }
+
   nextCamera() {
     this.camMode = (this.camMode + 1) % CAMERAS.length;
     this.orbit = { yaw: 0, zoom: 1 };
     this.hud.toast(CAMERAS[this.camMode], '', 1);
+  }
+
+  /** Phím hoặc nút tương tác: 'breath', 'grab', 'gel', 'wave', 'jump', 'J', 'K', 'L'. */
+  act(what) {
+    if (this.paused) return;
+    if (what === 'jump') this.input.press('jump');
+    else this.interact.act(what);
+    this.input.held.delete('jump');
   }
 
   toggleAuto() {
@@ -926,10 +1360,12 @@ export class Game {
   }
 
   drag(dx) {
+    if (this.studio) this.studio.yaw -= dx * 0.009;
     if (this.state === 'race' || this.state === 'free') this.orbit.yaw = clamp(this.orbit.yaw - dx * 0.005, -Math.PI, Math.PI);
   }
 
   zoom(dir) {
+    if (this.studio) this.studio.zoom = clamp(this.studio.zoom * (dir > 0 ? 1.1 : 0.9), 0.55, 1.6);
     this.orbit.zoom = clamp(this.orbit.zoom * (dir > 0 ? 1.1 : 0.9), 0.6, 2);
   }
 }

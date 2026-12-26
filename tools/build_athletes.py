@@ -200,9 +200,7 @@ def coarse(P, N, idx, cell, keep=None):
 
 
 def shape(a):
-    """Thân người theo mô tả a -> đỉnh (tay đã nắm hờ), trọng số 23 xương, vị trí khớp."""
-    V, VT, G, skel, W = load_base()
-    V = V.copy()
+    """Thân người theo mô tả a -> như deform()."""
     s, m, l = a['sex'], a['mus'], a['lean']
     mw = {'maxmuscle': (m - .5) * 2, 'averagemuscle': 2 - 2 * m}
     ww = {'minweight': l, 'averageweight': 1 - l}
@@ -211,8 +209,15 @@ def shape(a):
     T += [(f'macrodetails/height/{s}-young-maxmuscle-{y}-maxheight', a['tall'] * q) for y, q in ww.items()]
     T += [(f'macrodetails/proportions/{s}-young-maxmuscle-{y}-idealproportions', .8 * q) for y, q in ww.items()]
     for k, w in a['face'].items(): T += [(k.replace('{s}', x), w) for x in ('lr' if '{s}' in k else 'l')]
+    return deform([(t, w) for t, w in T if w > 1e-3], a.get('curl', 1))
+
+
+def deform(T, curl=1):
+    """Thân gốc cộng các target [(tên, tỉ lệ)] -> đỉnh (tay đã nắm hờ), trọng số 23 xương, vị trí khớp."""
+    V, VT, G, skel, W = load_base()
+    V = V.copy()
     for t, w in T:
-        if w > 1e-3:
+        if w:
             i, d = read_target(t); V[i] += d * w
 
     joints = {k: V[i].mean(0) for k, i in skel['joints'].items()}
@@ -227,7 +232,7 @@ def shape(a):
             d1, d3 = unit(tail(b[0]) - head(b[0])), unit(tail(b[2]) - head(b[2]))
             ax = np.cross(d1, d3)
             if f == 1: ax, ang = ax, (8, 22, 25)
-            else: ang = [k * a.get('curl', 1) for k in (42, 52, 34)]
+            else: ang = [k * curl for k in (42, 52, 34)]
             R, t = np.eye(3), np.zeros(3)
             for bn, an in zip(b, ang):
                 p = head(bn); r = rot(ax, np.radians(an)); t = R @ (p - r @ p) + t; R = R @ r
@@ -276,10 +281,12 @@ def build(name):
             q = ((P - h) @ d) / (d @ d); mine = (P[:, 0] > 0) == (sd == 'L'); leg = np.where(mine, q, leg)
         return np.stack([u, v, np.tanh(N[:, 2] * 3), leg], 1)
     ia = [BONES.index(b + x) for b in ('arm', 'fore', 'hand') for x in 'LR']; il = [BONES.index(b + x) for b in ('shin', 'foot', 'toe') for x in 'LR']; ih = [BONES.index('head')]
+    hole = (.87, .42, .17) if s == F else (.80, .47, .30)
     def inside(fv, w, pad):
-        """> 0 là nằm trong bộ đồ, giống hệt công thức trong shader (src/athlete.js)."""
+        """> 0 là nằm trong bộ đồ, giống hệt công thức trong shader (src/athlete.js). Áo nữ khoét nách nông hơn."""
         u, v, z = np.abs(fv[:, 0]), fv[:, 1], fv[:, 2]
-        arm = np.hypot((u - 1.16) / .47, (v - .80) / .30) - 1
+        arm = np.hypot((u - 1.16) / hole[1], (v - hole[0]) / hole[2]) - 1
+        if s == F: arm = np.minimum(arm, (1.04 - u) * 2 + 4 * np.maximum(0, .5 - v))
         front = 1 - np.hypot(u / .50, (v - 1.04) / .25); back = 1 - np.hypot(u / .50, (v - 1.06) / .15)
         neck = -(back + (front - back) * np.clip(z * .5 + .5, 0, 1))
         return np.minimum.reduce([arm, neck, (.62 - fv[:, 3]) * 1.2]) - pad
@@ -347,6 +354,9 @@ def build(name):
         k = k * (1 - face)[:, None]
         scalp[hi, :3] = 1 - k * (1 - np.array([.10, .085, .08]))
 
+    # áo lót thể thao của nữ: sơn thẳng lên da, để nhìn từ bên hông hay lúc vung tay cũng kín
+    if s == F: scalp[(fb[:, 1] > .42) & (fb[:, 1] < .76) & ~limb & ~far & (WM[:, ih].sum(1) < .05), :3] = .03
+
     def pack(t, uv, N):
         key, inv = np.unique(t.reshape(-1, 2), axis=0, return_inverse=True)
         return V[key[:, 0]], N[key[:, 0]], uv[key[:, 1]], WM[key[:, 0]], inv.reshape(-1), key[:, 0]
@@ -375,7 +385,7 @@ def build(name):
     group('c', cP, cN, cW, ct.reshape(-1), .028, F=(cF, 'f4'))
     group('e', np.concatenate(EP), np.concatenate(EN), np.concatenate(EW), np.concatenate(EI), .02, ~np.isin(np.concatenate(EK), (1, 4)), U=(np.concatenate(EU), 'f4'), K=(np.concatenate(EK), 'u1'))
     info = dict(name=name, skin=a['skin'], tone=a.get('tone', (1, 1, 1)), hair=a.get('hair'), sex=s, height=a['height'], bones=BONES,
-                parent=[BONES.index(PARENT[b]) if PARENT[b] else -1 for b in BONES], joints=[mm(J[b]).round(5).tolist() for b in BONES], align=align, full=full, data=meta)
+                parent=[BONES.index(PARENT[b]) if PARENT[b] else -1 for b in BONES], joints=[mm(J[b]).round(5).tolist() for b in BONES], align=align, full=full, **(dict(hole=hole) if s == F else {}), data=meta)
     js = json.dumps(info, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
     open(f'{OUT}/{name}.bin', 'wb').write(struct.pack('<I', len(js)) + js + b''.join(blobs))
     return name, info['height'], a['skin'], len(bi) // 3, len(ct), sum(map(len, EI)) // 3, sum(low.values()) // 3, VT[body.reshape(-1, 2)[:, 1]].reshape(-1, 3, 2), align['armL']
@@ -397,7 +407,8 @@ if __name__ == '__main__':
         # --mesh: chỉ dựng lại lưới (nhanh), giữ nguyên texture đã có
         mesh_only = '--mesh' in sys.argv
         at = None if mesh_only else ex.submit(build_atlas); skins = {}
-        for name, h, skin, ns, nc, ne, nl, uvs, al in ex.map(build, ATHLETES):
+        # có ghi tên thì chỉ dựng lại những người đó, ví dụ: --mesh lan amara
+        for name, h, skin, ns, nc, ne, nl, uvs, al in ex.map(build, [n for n in ATHLETES if n in sys.argv[2:]] or ATHLETES):
             skins.setdefault(skin, []).append(uvs); print(f'{name:8s} cao {h:.2f} m  tam giác: da {ns}, đồ {nc}, phụ kiện {ne}; bản rút gọn {nl}')
         if not mesh_only:
             for f in [ex.submit(build_skin, k, np.concatenate(u)) for k, u in skins.items()]: f.result()

@@ -14,6 +14,7 @@ export const INNER = -0.3;
 export const OUTER = INNER + LANES * LANE_W;
 export const CURVE = Math.PI * R;
 export const LAP = 2 * (STRAIGHT + CURVE); // = 400 m
+export const HOME = 2 * CURVE + STRAIGHT; // chỗ bắt đầu đoạn thẳng về đích
 export const WALL_D = 15.5; // mép bảng quảng cáo, giới hạn chạy tự do
 
 export const laneD = (i) => INNER + (i + 0.5) * LANE_W;
@@ -54,6 +55,16 @@ export function sample(s, d = 0, out = {}) {
     out.curved = false;
   }
   out.yaw = yaw + lap * Math.PI * 2;
+  return out;
+}
+
+/**
+ * Đường chạy 100 m: đoạn thẳng về đích chỉ dài 84 m nên được kéo thẳng thêm ra phía sau, không vòng theo khúc cua.
+ * Qua vạch đích thì lại theo đường chạy bình thường.
+ */
+export function sampleStraight(s, d = 0, out = {}) {
+  sample(Math.max(s, HOME), d, out);
+  out.x -= Math.max(0, HOME - s);
   return out;
 }
 

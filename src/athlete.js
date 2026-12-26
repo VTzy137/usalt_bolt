@@ -6,7 +6,7 @@ import { hurdle, legs, smooth } from './gait.js';
 const RAD = Math.PI / 180;
 const BASE = `${import.meta.env.BASE_URL}athletes/`;
 const store = new Map();
-const textures = {};
+export const textures = {};
 
 // ---------- nạp dữ liệu ----------
 
@@ -60,10 +60,24 @@ export async function loadAthletes(names, onProgress = () => {}) {
 // ---------- vật liệu ----------
 
 const FAR = 8; // mét
-const PATTERNS = { split: 0, panel: 1, band: 2, sash: 3 };
+const PATTERNS = { split: 0, panel: 1, band: 2, sash: 3, plain: 4 };
+
+const ARM = 'float sArm = length(vec2((fu - 1.16) / 0.47, (fv - 0.80) / 0.30)) - 1.0;';
+const NECK = `float nF = 1.0 - length(vec2(fu / 0.50, (fv - 1.04) / 0.25));
+        float nB = 1.0 - length(vec2(fu / 0.50, (fv - 1.06) / 0.15));`;
+const LEG = 'float sLeg = (0.62 - vFit.w) * 1.2;';
+const f2 = (x) => x.toFixed(3);
+/** Đường cắt của bộ đồ người chơi chọn: tay dài tới đâu, cổ rộng cỡ nào, ống quần tới đâu. Xem TOPS, PANTS ở mannequin.js. */
+const cutArm = ({ sleeve, hole: [y, w, h] }) => (sleeve ? `float sArm = (${f2(sleeve)} - vLimb.x) * 2.2;`
+  : `float sArm = min(length(vec2((fu - 1.16) / ${f2(w)}, (fv - ${f2(y)}) / ${f2(h)})) - 1.0, (0.12 - vLimb.x) * 2.2);`);
+const cutNeck = ({ neck: [r, f, b] }) => `float nu = fu - 0.5 * max(0.0, fv - 0.96);
+        float nF = 1.0 - length(vec2(nu / ${f2(r)}, min(fv - 1.04, 0.0) / ${f2(f)}));
+        float nB = 1.0 - length(vec2(nu / ${f2(r)}, min(fv - 1.06, 0.0) / ${f2(b)}));`;
+const cutLeg = ({ hem }) => `float sLeg = (${f2(hem)} - vLimb.y) * 1.2;`;
+const limbVertex = (src) => `attribute vec2 aLimb;\nvarying vec2 vLimb;\n${src}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLimb = aLimb;');
 
 /** Bộ đồ chạy: đường may, màu và số áo đều tính theo từng điểm ảnh nên mép luôn sắc nét. */
-function clothMaterial({ jersey, trim, shorts, pattern, bib }) {
+export function clothMaterial({ jersey, trim, shorts, pattern, bib, cut, hole }) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.62, side: THREE.DoubleSide, alphaToCoverage: true });
   const u = {
     uA: { value: new THREE.Color(jersey) }, uB: { value: new THREE.Color(trim) }, uC: { value: new THREE.Color(shorts) },
@@ -75,11 +89,10 @@ function clothMaterial({ jersey, trim, shorts, pattern, bib }) {
     sh.fragmentShader = `varying vec4 vFit;\nuniform vec3 uA, uB, uC;\nuniform sampler2D uBib;\nuniform int uPat;\nfloat aa(float d) { return clamp(d / max(fwidth(d), 1e-5) + 0.5, 0.0, 1.0); }\n${sh.fragmentShader}`
       .replace('#include <map_fragment>', /* glsl */ `
         float fu = abs(vFit.x), fv = vFit.y, fr = clamp(vFit.z * 0.5 + 0.5, 0.0, 1.0);
-        float sArm = length(vec2((fu - 1.16) / 0.47, (fv - 0.80) / 0.30)) - 1.0;
-        float nF = 1.0 - length(vec2(fu / 0.50, (fv - 1.04) / 0.25));
-        float nB = 1.0 - length(vec2(fu / 0.50, (fv - 1.06) / 0.15));
+        ${ARM}
+        ${NECK}
         float sNeck = -mix(nB, nF, fr);
-        float sLeg = (0.62 - vFit.w) * 1.2;
+        ${LEG}
         float seam = min(min(sArm, sNeck), sLeg);
         diffuseColor.a = aa(seam);
         if (diffuseColor.a <= 0.0) discard;
@@ -90,7 +103,7 @@ function clothMaterial({ jersey, trim, shorts, pattern, bib }) {
           dye = mix(dye, mix(uB, vec3(1.0), 0.14), aa(0.018 - abs(edge - 0.07)));
         } else if (uPat == 1) dye = mix(uA, uB, aa(fu - 0.74 + 0.16 * smoothstep(0.75, 0.3, fv)));
         else if (uPat == 2) dye = mix(uA, uB, aa(0.07 - abs(fv - 0.67)));
-        else dye = mix(uA, uB, aa(0.075 - abs(fv - 0.52 - vFit.x * 0.34)));
+        else if (uPat == 3) dye = mix(uA, uB, aa(0.075 - abs(fv - 0.52 - vFit.x * 0.34)));
         float hem = fv - 0.13;
         // sọc bên hông quần
         float side = (uPat == 0 ? -vFit.x : fu) - 0.62;
@@ -105,11 +118,41 @@ function clothMaterial({ jersey, trim, shorts, pattern, bib }) {
         vec4 b = texture2D(uBib, bp);
         if (bp.x > 0.0 && bp.x < 1.0 && bp.y > 0.0 && bp.y < 1.0 && abs(vFit.z) > 0.35) dye = mix(dye, b.rgb, b.a);
         diffuseColor.rgb = dye;`);
+    if (hole) sh.fragmentShader = sh.fragmentShader.replace(ARM, `float sArm = min(length(vec2((fu - 1.16) / ${f2(hole[1])}, (fv - ${f2(hole[0])}) / ${f2(hole[2])})) - 1.0, (1.04 - fu) * 2.0 + 4.0 * max(0.0, 0.5 - fv));`);
+    if (!cut) return;
+    sh.vertexShader = limbVertex(sh.vertexShader);
+    sh.fragmentShader = `varying vec2 vLimb;\n${sh.fragmentShader}`.replace(ARM, cutArm(cut)).replace(NECK, cutNeck(cut)).replace(LEG, cutLeg(cut));
   };
+  if (cut || hole) mat.customProgramCacheKey = () => `cloth ${JSON.stringify(cut ?? hole)}`; // mỗi kiểu may là một shader riêng
   return mat;
 }
 
-function extraMaterial({ hair, shoes }) {
+/** Da của người chơi: chỗ có áo quần che thì cắt bỏ; tất cao và ống tay vẽ thẳng lên da. */
+export function limbSkin(map, me, cut) {
+  const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.52, vertexColors: true, color: me.skin });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uSock = { value: new THREE.Color(me.sockColor) };
+    sh.uniforms.uArm = { value: new THREE.Color(me.armColor) };
+    sh.uniforms.uFrom = { value: new THREE.Vector2(me.arms === 'ong' ? 0.66 : 9, { thap: 1.91, co: 1.74, cao: 1.13 }[me.socks]) };
+    sh.vertexShader = limbVertex(`attribute vec4 aFit;\nvarying vec4 vFit;\n${sh.vertexShader}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvFit = aFit;');
+    sh.fragmentShader = `varying vec4 vFit;\nvarying vec2 vLimb;\nuniform vec3 uSock, uArm;\nuniform vec2 uFrom;\n${sh.fragmentShader}`.replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+      float fu = abs(vFit.x), fv = vFit.y, fr = clamp(vFit.z * 0.5 + 0.5, 0.0, 1.0);
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2))), diffuseColor.rgb, 0.86);
+      ${cutArm(cut)}
+      ${cutNeck(cut)}
+      ${cutLeg(cut)}
+      if (fv < (fu > 0.43 ? 1.16 : 1.07) && min(min(sArm, -mix(nB, nF, fr)), sLeg) > 0.10 + 0.15 * smoothstep(0.78, 0.88, fv)) discard;
+      ${cut.bra ? 'if (fv > 0.44 && fv < 0.75 && vLimb.x < 0.12) diffuseColor.rgb = vec3(0.018, 0.02, 0.022); // áo lót thể thao' : ''}
+      vec2 on = clamp((vec2(vLimb.x, vLimb.y) - uFrom) / max(fwidth(vLimb), 1e-5) + 0.5, 0.0, 1.0);
+      on.x *= clamp((1.94 - vLimb.x) / max(fwidth(vLimb.x), 1e-5) + 0.5, 0.0, 1.0);
+      vec2 hem = 1.0 - 0.3 * smoothstep(0.035, 0.02, abs(vLimb - uFrom - 0.02));
+      diffuseColor.rgb = mix(mix(diffuseColor.rgb, uArm * hem.x, on.x), uSock * hem.y, on.y);`);
+  };
+  mat.customProgramCacheKey = () => `skin ${JSON.stringify(cut)}`;
+  return mat;
+}
+
+export function extraMaterial({ hair, shoes, brow = 1 }) {
   const mat = new THREE.MeshStandardMaterial({ map: textures.parts, roughness: 0.55, alphaTest: 0.38, side: THREE.DoubleSide, alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uHair = { value: new THREE.Color(hair) };
@@ -118,14 +161,18 @@ function extraMaterial({ hair, shoes }) {
     sh.fragmentShader = `varying float vKind;\nuniform vec3 uHair, uShoe;\n${sh.fragmentShader}`.replace('#include <map_fragment>', /* glsl */ `#include <map_fragment>
       if (vKind > 3.5) diffuseColor.rgb = vec3(0.82);
       else if (vKind > 2.5) diffuseColor.rgb *= uHair * 5.0;
-      else if (vKind > 1.5) diffuseColor.rgb *= 0.35;
+      else if (vKind > 1.5) diffuseColor *= vec4(vec3(0.35), ${brow.toFixed(1)});
       else if (vKind > 0.5) diffuseColor.rgb = diffuseColor.r * uShoe;
       else diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.4, 0.4, 0.2))), diffuseColor.rgb, 0.45) * 0.85;`);
   };
+  if (brow !== 1) mat.customProgramCacheKey = () => `extra ${brow}`;
   return mat;
 }
 
-function bibTexture(number, name) {
+export const modelData = (key) => store.get(key);
+export const skinMaterial = (info) => new THREE.MeshStandardMaterial({ map: textures[info.skin], roughness: 0.52, vertexColors: true, color: new THREE.Color(...info.tone) });
+
+export function bibTexture(number, name, race = 'SVĐ 3D RUN') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 384;
@@ -139,12 +186,12 @@ function bibTexture(number, name) {
   x.fillStyle = '#ffffff';
   x.textAlign = 'center';
   x.font = 'italic 700 34px "Barlow Condensed", sans-serif';
-  x.fillText('SVĐ 3D RUN', 256, 66);
+  x.fillText(race, 256, 66, 470);
   x.fillStyle = '#14201d';
   x.font = '700 128px "Barlow Condensed", sans-serif';
   x.fillText(name.toUpperCase(), 256, 204, 470);
   x.font = 'italic 800 150px "Barlow Condensed", sans-serif';
-  x.fillText(number, 256, 338);
+  x.fillText(number, 256, 338, 470);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -162,8 +209,9 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const KEYS = ['yaw', 'list', 'tilt', 'lean', 'twist', 'bend', 'head', 'look', 'drop',
   ...['L', 'R'].flatMap((s) => ['hip', 'abd', 'knee', 'ank', 'arm', 'armOut', 'armIn', 'elb', 'clav'].map((k) => k + s))];
 
+/** key: tên một vận động viên dựng sẵn, hoặc dữ liệu người chơi tự chỉnh do mannequin() trả về. */
 export function createAthlete(key, look) {
-  const data = store.get(key);
+  const data = typeof key === 'string' ? store.get(key) : key;
   const { info } = data;
   const root = new THREE.Group();
   const bones = info.bones.map((n) => Object.assign(new THREE.Bone(), { name: n }));
@@ -178,14 +226,16 @@ export function createAthlete(key, look) {
   const inverse = info.bones.map((n) => new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z));
   const skeleton = new THREE.Skeleton(bones, inverse);
 
-  const bib = bibTexture(String(look.number), look.name);
-  const cloth = clothMaterial({ ...look, bib });
-  const mats = [
-    new THREE.MeshStandardMaterial({ map: textures[info.skin], roughness: 0.52, vertexColors: true, color: new THREE.Color(...info.tone) }),
-    cloth,
+  const bib = data.bib ?? bibTexture(String(look.number), look.name, look.race);
+  const mats = data.mats ?? [
+    skinMaterial(info),
+    clothMaterial({ ...look, bib, hole: info.hole }),
     extraMaterial({ hair: look.hair ?? '#1a1411', shoes: look.shoes }),
   ];
-  [data.skin, data.cloth, data.extra].forEach((g, i) => {
+  const geos = data.geos ?? [data.skin, data.cloth, data.extra];
+  data.gear?.wear(B);
+  const far = data.geos ? 18 : FAR; // người của người chơi thì giữ lưới kỹ lâu hơn
+  geos.forEach((g, i) => {
     const m = new THREE.SkinnedMesh(g, mats[i]);
     m.bind(skeleton, new THREE.Matrix4());
     m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7);
@@ -195,7 +245,7 @@ export function createAthlete(key, look) {
     const high = () => g.setDrawRange(0, full);
     m.onBeforeShadow = low;
     m.onAfterShadow = high;
-    m.onBeforeRender = (_, __, camera) => { if (camera.position.distanceToSquared(root.position) > FAR * FAR) low(); };
+    m.onBeforeRender = (_, __, camera) => { if (camera.position.distanceToSquared(root.position) > far * far) low(); };
     m.onAfterRender = high;
     m.castShadow = true;
     m.receiveShadow = i < 2;
@@ -216,8 +266,8 @@ export function createAthlete(key, look) {
   };
   const { ik, pace, stepper } = legs({ thigh, shin, ankleH, ball, hipX });
 
-  let phase = Math.random();
-  let clock = Math.random() * 10;
+  let phase = look.beat?.phase ?? Math.random();
+  let clock = look.beat?.clock ?? Math.random() * 10;
   let state = '';
   let fade = 1;
   let held = 0; // số giây đã ở tư thế hiện tại
@@ -358,6 +408,32 @@ export function createAthlete(key, look) {
     return over;
   }
 
+  /** Động tác tay và thân chồng lên dáng chạy; chân vẫn chạy bình thường. Tay phải ở phía khán đài và bàn nước. */
+  function gesture(p, { kind, t, dur }) {
+    const w = smooth(clamp01(Math.min(t / 0.14, kind === 'dip' ? 1 : (dur - t) / 0.18)));
+    const swing = Math.sin(t * 13);
+    const to = {
+      wave: { armR: 168, armOutR: 4 + 16 * swing, armInR: 0, elbR: 26 - 14 * swing, clavR: 0, head: p.head - 5 },
+      grab: { armR: 46, armOutR: 46, armInR: 0, elbR: 12, clavR: 0, twist: p.twist * 0.4 - 7 },
+      drink: { armR: 60, armOutR: 10, armInR: 34, elbR: 132, clavR: 0, head: p.head - 13 },
+      dip: { armL: -58, armR: -58, armOutL: 16, armOutR: 16, elbL: 24, elbR: 24, lean: p.lean + 34, bend: p.bend + 8, head: p.head - 14 },
+    }[kind];
+    for (const k in to) p[k] += (to[k] - p[k]) * w;
+  }
+
+  // Cốc nước hoặc gói gel cầm trong tay phải.
+  const palm = J.handR.clone().sub(J.foreR).normalize().multiplyScalar(0.085);
+  const held3d = {
+    water: new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.027, 0.095, 12), new THREE.MeshStandardMaterial({ color: '#f4fbff', roughness: 0.5 })),
+    gel: new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.014), new THREE.MeshStandardMaterial({ color: '#ffb02e', roughness: 0.4 })),
+    fruit: new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 12, 1.7).translate(-0.05, -0.05, 0), new THREE.MeshStandardMaterial({ color: '#f5d33b', roughness: 0.6 })),
+  };
+  for (const m of Object.values(held3d)) {
+    m.position.copy(palm);
+    m.visible = false;
+    B.handR.add(m);
+  }
+
   const q1 = new THREE.Quaternion();
   const q2 = new THREE.Quaternion();
   const legQ = new THREE.Quaternion();
@@ -422,6 +498,9 @@ export function createAthlete(key, look) {
     },
     eye: J.head.y + (info.height - J.head.y) * 0.55,
     height: info.height,
+    gear: data.gear ?? null,
+    /** Nhịp chân, nhịp thở lúc này; thay đồ xong thì chạy tiếp từ đúng nhịp đó. */
+    get beat() { return { phase, clock }; },
     /** Trả về true đúng lúc một bàn chân chạm đất. */
     update(dt, st) {
       clock += dt;
@@ -474,16 +553,42 @@ export function createAthlete(key, look) {
         for (const k of KEYS) p[k] += off[k] * w;
       }
       Object.assign(cur, p);
+      if (st.gesture) gesture(p, st.gesture);
+      for (const k in held3d) held3d[k].visible = st.gesture?.item === k && (st.gesture.kind === 'drink' || st.gesture.t > 0.2);
       apply(p);
       return step;
     },
+    /** Ghi ma trận xương của một vòng bước chạy ở từng tốc độ, để herd.js vẽ cả đoàn người một lượt. */
+    record(speeds, frames) {
+      const out = new Float32Array(speeds.length * frames * bones.length * 12);
+      const m = new THREE.Matrix4();
+      let k = 0;
+      for (const speed of speeds)
+        for (let i = 0; i < frames; i++) {
+          phase = i / frames;
+          clock = phase * Math.PI;
+          apply(pose({ mode: 'run', speed }));
+          root.updateMatrixWorld(true);
+          bones.forEach((b, j) => {
+            const e = m.multiplyMatrices(b.matrixWorld, inverse[j]).elements;
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[k++] = e[c * 4 + r];
+          });
+        }
+      return out;
+    },
+    stride: (v) => pace(v, 0),
     setFirstPerson(on) {
       B.head.scale.setScalar(on ? 0.001 : 1);
     },
     dispose() {
       root.removeFromParent();
       mats.forEach((m) => m.dispose());
+      for (const m of Object.values(held3d)) { m.geometry.dispose(); m.material.dispose(); }
       bib.dispose();
+      if (data.geos) { // lưới may riêng cho người này
+        geos.forEach((g) => g.dispose());
+        data.gear.dispose();
+      }
       skeleton.dispose();
     },
   };

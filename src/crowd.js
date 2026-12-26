@@ -28,7 +28,9 @@ const PANTS = ['#2f4460', '#2f4460', '#3d5a7e', '#22262c', '#22262c', '#6b6a63',
 
 const pick = (list) => list[(Math.random() * list.length) | 0];
 
+const mats = new WeakMap();
 function material(U) {
+  if (mats.has(U)) return mats.get(U);
   const mat = new THREE.MeshLambertMaterial({ alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, { uPeople: { value: tex.people }, uMask: { value: tex.mask } });
@@ -83,7 +85,47 @@ function material(U) {
         vec2 dye = texture2D(uMask, vCell).rg;
         diffuseColor = vec4(person.rgb * mix(vec3(1.0), vShirt, dye.r) * mix(vec3(1.0), vPants, dye.g) * 1.4, cover);`);
   };
+  mats.set(U, mat);
   return mat;
+}
+
+const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+const buf = { aPos: 4, aSeed: 4, aDir: 2, aShirt: 3, aPants: 3 };
+
+/**
+ * Một khối khán giả, một lệnh vẽ. Mỗi người: vị trí x y z, hướng nhìn dx dz, turn = góc quanh sân (để làm sóng người),
+ * keen = dễ đứng dậy tới đâu (0 dễ nhất; âm là luôn đứng), fan = màu áo cổ động, club = cả nhóm mặc cùng màu.
+ */
+export function crowdMesh(list, U) {
+  // Xáo trộn để khi giảm chất lượng (vẽ ít người hơn) khán giả thưa đều.
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = quad.index;
+  g.setAttribute('position', quad.attributes.position);
+  for (const [k, n] of Object.entries(buf)) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(list.length * n), n));
+  const put = (k, i, ...x) => g.attributes[k].array.set(x, i * buf[k]);
+  const col = new THREE.Color();
+  const v = new THREE.Vector3();
+  const box = new THREE.Box3();
+  list.forEach(({ x, y, z, dx, dz, turn, keen = Math.random(), fan, club }, i) => {
+    put('aPos', i, x, y, z, 0.94 + Math.random() * 0.1);
+    put('aDir', i, dx, dz);
+    put('aSeed', i, Math.random(), turn, keen, Math.random() * 0.9999);
+    col.set(Math.random() < (club === true ? 0.55 : club || 0.08) ? fan : Math.random() < 0.8 ? pick(PLAIN) : pick(BRIGHT));
+    put('aShirt', i, col.r, col.g, col.b);
+    col.set(pick(PANTS));
+    put('aPants', i, col.r, col.g, col.b);
+    box.expandByPoint(v.set(x, y + 1, z));
+  });
+  g.instanceCount = list.length;
+  g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  g.boundingSphere.radius += 2;
+  const mesh = new THREE.Mesh(g, material(U));
+  mesh.userData.full = list.length;
+  return mesh;
 }
 
 /** stands: danh sách [khán đài, từ s, đến s]. Trả về các khối khán giả, mỗi khối một lệnh vẽ. */
@@ -108,42 +150,13 @@ export function buildCrowd(scene, U, stands) {
     }
   }
 
-  const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-  const mat = material(U);
-  const col = new THREE.Color();
-  const box = new THREE.Box3();
-  const v = new THREE.Vector3();
   return chunks.map((list) => {
-    // Xáo trộn để khi giảm chất lượng (vẽ ít người hơn) khán giả thưa đều.
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = (Math.random() * (i + 1)) | 0;
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = quad.index;
-    g.setAttribute('position', quad.attributes.position);
-    const buf = { aPos: 4, aSeed: 4, aDir: 2, aShirt: 3, aPants: 3 };
-    for (const [k, n] of Object.entries(buf)) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(list.length * n), n));
-    const put = (k, i, ...x) => g.attributes[k].array.set(x, i * buf[k]);
-    box.makeEmpty();
-    list.forEach(([s, d, y, fan, club], i) => {
+    const mesh = crowdMesh(list.map(([s, d, y, fan, club]) => {
       const p = sample(s + (Math.random() - 0.5) * 0.12, d);
       const f = sample(s, d - 1);
       const n = Math.hypot(f.x - p.x, f.z - p.z);
-      put('aPos', i, p.x, y, p.z, 0.94 + Math.random() * 0.1);
-      put('aDir', i, (f.x - p.x) / n, (f.z - p.z) / n);
-      put('aSeed', i, Math.random(), (s / LAP) * Math.PI * 2, Math.random(), Math.random() * 0.9999);
-      col.set(Math.random() < (club ? 0.55 : 0.08) ? fan : Math.random() < 0.8 ? pick(PLAIN) : pick(BRIGHT));
-      put('aShirt', i, col.r, col.g, col.b);
-      col.set(pick(PANTS));
-      put('aPants', i, col.r, col.g, col.b);
-      box.expandByPoint(v.set(p.x, y + 1, p.z));
-    });
-    g.instanceCount = list.length;
-    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    g.boundingSphere.radius += 2;
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.userData.full = list.length;
+      return { x: p.x, y, z: p.z, dx: (f.x - p.x) / n, dz: (f.z - p.z) / n, turn: (s / LAP) * Math.PI * 2, fan, club };
+    }), U);
     scene.add(mesh);
     return mesh;
   });
