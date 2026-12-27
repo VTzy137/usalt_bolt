@@ -6,8 +6,8 @@ import { lightAt } from './times.js';
 const W = 1000;
 
 /** Màu trời lúc `hour`, làm tối bớt để chữ và đường vẽ nổi lên trên. */
-function tint(hour) {
-  const t = lightAt(hour, true);
+function tint(hour, solar) {
+  const t = lightAt(hour, true, solar);
   const c = new THREE.Color(t.hor).lerp(new THREE.Color(t.top), 0.4);
   const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   return `#${c.multiplyScalar(Math.min(1, 0.13 / Math.max(l, 0.001))).getHexString()}`;
@@ -15,7 +15,7 @@ function tint(hour) {
 
 /** Chuỗi SVG kéo giãn theo khung chứa; end: mét cuối; h: chiều cao vẽ; foot: chừa bao nhiêu ở dưới cho chữ. id khác nhau nếu trang có hai dải. */
 export function strip(plan, end, h, id, foot = 0) {
-  const stops = Array.from({ length: 22 }, (_, i) => `<stop offset="${((i / 21) * 100).toFixed(1)}%" stop-color="${tint(plan.hourAt((end * i) / 21))}"/>`).join('');
+  const stops = Array.from({ length: 22 }, (_, i) => `<stop offset="${((i / 21) * 100).toFixed(1)}%" stop-color="${tint(plan.hourAt((end * i) / 21), plan.solar)}"/>`).join('');
   const pts = Array.from({ length: 141 }, (_, i) => [(W * i) / 140, plan.paceAt(Math.min(end - 1, (end * i) / 140))]);
   const all = pts.map((p) => p[1]);
   const mid = (Math.min(...all) + Math.max(...all)) / 2;

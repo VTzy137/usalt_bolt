@@ -1,5 +1,11 @@
 // Toàn bộ âm thanh được tổng hợp bằng WebAudio, không cần file nào.
 
+const FOOTFALL = {
+  asphalt: [290, 2200, 0.11],
+  track: [250, 1260, 0.085],
+  grass: [185, 740, 0.06],
+};
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -89,7 +95,7 @@ export class Sound {
     o.stop(t + dur + 0.02);
   }
 
-  burst(dur, { freq = 900, q = 0.8, vol = 0.3, type = 'bandpass', at = 0 } = {}) {
+  burst(dur, { freq = 900, q = 0.8, vol = 0.3, type = 'bandpass', at = 0, pan = 0 } = {}) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + at;
     const s = this.ctx.createBufferSource();
@@ -101,13 +107,24 @@ export class Sound {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(f).connect(g).connect(this.out);
+    s.connect(f).connect(g);
+    if (pan && this.ctx.createStereoPanner) {
+      const stereo = this.ctx.createStereoPanner();
+      stereo.pan.value = pan;
+      g.connect(stereo).connect(this.out);
+    } else g.connect(this.out);
     s.start(t, Math.random() * 2);
     s.stop(t + dur + 0.02);
   }
 
-  step(speed) {
-    this.burst(0.07, { freq: 260 + Math.random() * 90, q: 0.9, vol: 0.12 + Math.min(speed, 12) * 0.02 });
+  step(speed, surface, wet = 0, pan = 0, landing = false) {
+    if (!this.ctx || this.muted) return;
+    const [sole, grit, gain] = FOOTFALL[surface];
+    const impact = 0.58 + Math.min(speed, 11) * 0.08 + (landing ? 0.65 : 0);
+    const variation = 0.88 + Math.random() * 0.24;
+    this.burst(landing ? 0.10 : 0.065, { freq: sole * variation, q: 0.82, vol: gain * impact, pan });
+    this.burst(0.037, { freq: grit * variation, q: 0.65, vol: gain * 0.42 * impact, pan, at: 0.008 });
+    if (wet > 0.13) this.burst(0.11, { freq: 3200 * variation, q: 0.64, vol: 0.065 * wet * impact, pan, at: 0.013 });
   }
   breath() { this.burst(0.32, { freq: 1500, q: 1.4, vol: 0.05 }); }
   coin() { this.tone(1180, 0.09, { type: 'triangle', vol: 0.12 }); this.tone(1760, 0.18, { type: 'triangle', vol: 0.12, at: 0.06 }); }

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CELL, Mesher, bar, dashes, flat, pick, polygon, ribbon, rgb, rnd, scatter, speck } from './mesher.js';
 import { buildBoards, buildHouses, facades, roofMaterial, shopTexture } from './houses.js';
-import { buildLights, buildPoles, buildSpans, buildTrees, buildWalls } from './roadside.js';
+import { buildLakeDetails, buildLights, buildPoles, buildSpans, buildTrees, buildWalls } from './roadside.js';
+import { buildLakeRailings, granitePaving } from './lakeside.js';
 import { HALF_W, MID, Road, unpack } from './road.js';
 import { FONT, canvas, clothMaterial, nationalFlag, paintGeo } from './kit.js';
 import { buildArch, buildMarks } from './landmarks.js';
@@ -12,6 +13,7 @@ import { ISLE, buildMedians } from './median.js';
 import { buildBikes, buildCars } from './vehicles.js';
 import { loadPhotos, photo } from './photo.js';
 import { cover, loadAds } from './ads.js';
+import { locateLandmarks } from './navigation.js';
 
 // Phố Bắc Ninh quanh cung đường marathon, đúng tỉ lệ 1:1.
 // Đường, nhà, hồ lấy từ bản đồ mở; hàng cây, dải phân cách, bãi đất hai bên ghi tay theo ảnh vệ tinh (tools/build_bacninh.py,
@@ -26,41 +28,81 @@ const RACE = 'BẮC NINH LEGACY MARATHON';
 // nên mỗi điểm chỉ phải tô một lần dù có bốn năm lớp chồng nhau.
 const ONCE = { stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp };
 const TOP = 9;
-const TAR = rgb('#9b9a99'); // nhựa đường đã bạc màu
+const TAR = rgb('#858483');
+const SIDEWALK = rgb('#afa7a1');
+const ASPHALT_TILE = 3.2;
+const PAVER_TILE = 1.4;
 
 /**
  * Mặt đất bỏ qua đèn đường thật (đã có vệt sáng vẽ sẵn trong lamps.js) cho nhẹ máy.
  * Trời mưa thì sẫm lại và ánh lên màu trời khi nhìn chếch.
  * Ảnh lát được nhân với chính nó phóng to nhiều lần, để nhìn xa không lộ ra từng ô giống nhau.
  */
-function ground(mat, U, soak) {
+function ground(mat, U, soak, asphalt = false, water = false) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.fragmentShader = `uniform float uWet;\nuniform vec3 uSheen;\n${sh.fragmentShader}`
+    sh.fragmentShader = `uniform float uWet, uSunGlint, uFlow;\nuniform vec3 uSheen, uSkyTop, uSunDir;\n${sh.fragmentShader}`
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('NUM_POINT_LIGHTS', '0'))
       .replace('#include <map_fragment>', `#include <map_fragment>
+      float film = uWet;
       #ifdef USE_MAP
-        ${soak > 0.3 ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72), 0.35);' : ''}
-        diffuseColor.rgb *= (${soak > 0.3 ? '0.82 + 0.25' : '0.46 + 0.75'} * texture2D(map, vMapUv.yx * 0.083).g) * (${soak > 0.3 ? '0.82 + 0.25' : '0.64 + 0.5'} * texture2D(map, vMapUv * 0.0191 + 0.37).g);
+        float grain = texture2D(map, vMapUv.yx * 0.083).g;
+        float broad = texture2D(map, vMapUv * 0.0191 + 0.37).g;
+        ${asphalt ? `
+          // Giữ hạt đá ở cự ly gần, làm dịu các vệt loang lớn trong ảnh vật liệu.
+          vec3 localMean = texture2D(map, vMapUv, 5.0).rgb;
+          vec3 aggregate = 0.72 * diffuseColor.rgb / max(localMean, vec3(0.30));
+          diffuseColor.rgb = mix(vec3(0.72), aggregate, 0.52) * (0.95 + 0.07 * broad);
+          if (uWet > 0.0) {
+            // Chỗ nhựa thấp đọng trước, lớp nước dày dần và phủ các mảng khô khi mưa kéo dài.
+            float basin = texture2D(map, vMapUv * vec2(0.37, 0.74) + 0.27).g * 0.58 + grain * 0.42;
+            film = uWet * mix(0.29, 1.0, smoothstep(0.42, 0.76, basin + uWet * 0.18));
+          }
+        ` : 'diffuseColor.rgb *= (0.83 + 0.23 * grain) * (0.90 + 0.14 * broad);'}
       #endif`)
-      .replace('#include <opaque_fragment>', `float slant = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 4.0);
-      outgoingLight = outgoingLight * (1.0 - uWet * ${soak.toFixed(2)}) + uSheen * slant * uWet * ${(soak * 1.7).toFixed(2)};
+      .replace('#include <opaque_fragment>', `${water ? `
+        vec2 waveUv = vMapUv * vec2(0.7, 2.5);
+        float ripples = texture2D(map, waveUv + vec2(0.012, -0.017) * uFlow).g;
+        float crossWave = texture2D(map, waveUv.yx * 0.36 + vec2(-0.013, 0.006) * uFlow).g;
+        vec3 eye = normalize(vViewPosition);
+        float surface = pow(1.0 - max(0.0, dot(eye, normal)), 3.0);
+        outgoingLight = mix(outgoingLight, uSheen * 0.68, surface * 0.62);
+        outgoingLight *= 0.78 + 0.17 * ripples + 0.12 * crossWave;
+      ` : ''}if (film > 0.0) {
+        vec3 toEye = normalize(vViewPosition);
+        float cosEye = clamp(dot(toEye, normal), 0.0, 1.0);
+        float fresnel = 0.025 + 0.975 * pow(1.0 - cosEye, 5.0);
+        vec3 reflectedSky = mix(uSheen, uSkyTop, pow(cosEye, 0.48));
+        ${asphalt ? `
+          vec3 sunRay = transformDirection(uSunDir, viewMatrix);
+          float alignment = max(0.0, dot(reflect(-toEye, normal), sunRay));
+          reflectedSky += vec3(1.0, 0.80, 0.60) * pow(alignment, mix(24.0, 110.0, film)) * uSunGlint;
+        ` : ''}
+        outgoingLight = outgoingLight * (1.0 - film * ${soak.toFixed(2)}) + reflectedSky * fresnel * film * ${(soak * 2.7).toFixed(2)};
+      }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `ground${soak}`;
+  mat.customProgramCacheKey = () => `ground${soak}-${asphalt}-${water}`;
   return mat;
 }
 
 function buildFlats(tiles, data, road, U) {
+  const mapped = !road;
   const layers = {};
   const layer = (name, order, map, extra = {}) => {
-    const mat = ground(new THREE.MeshLambertMaterial({ map, vertexColors: true, ...ONCE, ...extra }), U, ['green', 'land', 'lawn', 'median', 'water'].includes(name) ? 0.12 : 0.38);
+    const asphalt = name === 'road' || name === 'route';
+    const soak = asphalt ? 0.52 : ['green', 'land', 'lawn', 'median', 'water'].includes(name) ? 0.12 : 0.26;
+    const mat = ground(new THREE.MeshLambertMaterial({ map, vertexColors: true, ...ONCE, ...extra }), U, soak, asphalt, mapped && name === 'water');
     layers[name] = { cells: new Map(), order: TOP - order, mat };
   };
   layer('green', 1, photo.grass);
   layer('water', 2, canvas(256, 256, (x, w, h) => { x.fillStyle = '#f4f7f8'; x.fillRect(0, 0, w, h); speck(x, w, h, 900, ['rgba(255,255,255,.35)', 'rgba(30,60,80,.10)'], 6); }, true));
   layer('land', 1.5, photo.soil);
   layer('pave', 2.3, photo.pave);
+  if (data.shorePaving?.length) {
+    layer('shore4', 2.55, granitePaving(false));
+    layer('shore5', 2.55, granitePaving(true));
+  }
   layer('lawn', 2.6, photo.grass);
   layer('walk', 3, photo.walk);
   layer('lane', 4, photo.beton);
@@ -86,8 +128,12 @@ function buildFlats(tiles, data, road, U) {
   }
   for (const w of data.water) {
     const p = unpack(w);
-    polygon(at('water', p[0]), p, 14, rgb('#5f97a8'));
-    ribbon(at('walk', p[0]), [...p, p[0]], 1.1, 1.8, rgb('#d5cfc2'));
+    polygon(at('water', p[0]), p, mapped ? 19 : 14, rgb(mapped ? '#698782' : '#5f97a8'));
+    if (!mapped) ribbon(at('walk', p[0]), [...p, p[0]], 1.1, 1.8, rgb('#d5cfc2'));
+  }
+  for (const w of data.islands ?? []) {
+    const p = unpack(w);
+    polygon(at('lawn', p[0]), p, 8, rgb('#9f9b7f'));
   }
   // đất hai bên đường: cỏ, ruộng, bãi hoang, đất trống, sân lát, vỉa hè gạch, sân thể thao, cát, ao
   const LAND = [null, ['land', 4, '#8a9a62'], ['land', 7, '#a3a95a'], ['land', 6, '#87905a'], ['land', 7, '#b39f7c'], ['pave', 3, '#cfc6b6'], ['pave', 2.4, '#b98d7a'], ['pave', 9, '#4f86a8'], ['land', 8, '#d8c69c'], ['water', 14, '#6d9382'], ['lawn', 4, '#8a9a62']];
@@ -96,6 +142,30 @@ function buildFlats(tiles, data, road, U) {
     const [name, tile, color] = LAND[l[0]];
     polygon(at(name, p[0]), p, tile, rgb(color));
   }
+  const stone = rgb('#e3e0db');
+  for (const row of data.shorePaving ?? []) {
+    const points = unpack(row, 1);
+    let u = 0;
+    for (let i = 2; i + 1 < points.length; i += 2) {
+      const [a, b, c, d] = points.slice(i - 2, i + 2);
+      const length = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const width = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(d[0] - c[0], d[1] - c[1])) * 0.5;
+      const m = at(`shore${row[0]}`, a);
+      const xyz = ([x, z]) => [x, 0, z];
+      if (length < 0.04) {
+        if (Math.hypot(d[0] - b[0], d[1] - b[1]) < 0.04) continue;
+        // Tam giác nhỏ giữa hai mép hè tại chỗ kè gấp.
+        const landA = xyz(b), landB = xyz(d);
+        const side = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+        const [left, right] = side >= 0 ? [landA, landB] : [landB, landA];
+        m.tri(xyz(a), right, left, [0, 1, 0], stone);
+        continue;
+      }
+      const next = u + length / 3.2;
+      m.quad(xyz(a), xyz(c), xyz(d), xyz(b), [0, 1, 0], [u, 0, next, width / 3.2], stone);
+      u = next;
+    }
+  }
   for (const l of data.medians) if (l[0] === ISLE) {
     const p = unpack(l, 1);
     polygon(at('median', p[0]), p, 4, rgb('#7c8f55'));
@@ -103,12 +173,12 @@ function buildFlats(tiles, data, road, U) {
   }
   for (const l of data.fill) { // mặt nhựa giữa hai lượt đường, dải phân cách nằm trên đó
     const p = unpack(l, 1);
-    ribbon(at('road', mid(p)), p, l[0] / 10, 5, TAR);
+    ribbon(at('road', mid(p)), p, l[0] / 10, ASPHALT_TILE, TAR);
   }
   // trên phần đường chạy thì bỏ vạch sơn cũ cho đỡ rối, chỉ giữ vạch dẫn màu xanh
   const taken = new Set();
   const spot = (x, z, c) => `${Math.round(x / c)},${Math.round(z / c)}`;
-  for (let s = 0; s < road.n; s += 2) for (const d of [-5, -3.3, -1.6, 0, 1.6, 3.3, 5]) {
+  for (let s = 0; s < (road?.n ?? 0); s += 2) for (const d of [-5, -3.3, -1.6, 0, 1.6, 3.3, 5]) {
     const p = road.at(s, MID + d, tmp);
     taken.add(spot(p.x, p.z, 3));
   }
@@ -121,39 +191,40 @@ function buildFlats(tiles, data, road, U) {
     }
   }
   const open = (x, z) => !taken.has(spot(x, z, 3));
-  const white = rgb('#fffdf6');
-  const yellow = rgb('#e3b53a');
+  const white = rgb('#e5e2d9');
+  const yellow = rgb('#d5af51');
   for (const r of data.roads) {
     const w = r[0] / 10;
     const p = unpack(r, 2);
+    if (p.length < 2) continue;
     if (r[1] >= 2) {
-      ribbon(at('walk', mid(p)), p, w / 2 + 4.4, 1.8, rgb('#c4a99b'));
-      ribbon(at('road', mid(p)), p, w / 2, 5, TAR);
+      if (!mapped || r[1] === 3) ribbon(at('walk', mid(p)), p, w / 2 + (mapped ? 1.65 : 4.4), PAVER_TILE, SIDEWALK);
+      ribbon(at('road', mid(p)), p, w / 2, ASPHALT_TILE, TAR);
       if (r[1] === 2 && w > 20) dashes(at('paint', mid(p)), p, yellow, 0.12, 6, 0, open);
       else if (w >= 11) dashes(at('paint', mid(p)), p, white, 0.12, 3, 5, open);
     } else {
-      if (w > 6) ribbon(at('walk', mid(p)), p, w / 2 + 1.2, 1.8, rgb('#c4bdb0'));
-      ribbon(at('lane', mid(p)), p, w / 2, 5, rgb(r[1] ? '#8b8984' : '#a19d95'));
+      if (!mapped && w > 6) ribbon(at('walk', mid(p)), p, w / 2 + 1.2, PAVER_TILE, SIDEWALK);
+      ribbon(at('lane', mid(p)), p, w / 2, 2.8, rgb(r[1] ? '#888681' : '#a19d95'));
     }
   }
-  for (let from = 0; from < road.n - 1; from += 120) {
+  for (let from = 0; from < (road?.n ?? 0) - 1; from += 120) {
     const line = [];
     for (let s = from; s <= Math.min(road.n - 1, from + 120); s += 2) line.push([road.x[s], road.z[s]]);
     if (line.length < 2) continue;
-    ribbon(at('walk', mid(line)), line, HALF_W + 3.8, 1.8, rgb('#c4a99b'));
-    ribbon(at('route', mid(line)), line, HALF_W + 0.3, 5, TAR);
+    ribbon(at('walk', mid(line)), line, HALF_W + 3.8, PAVER_TILE, SIDEWALK);
+    ribbon(at('route', mid(line)), line, HALF_W + 0.3, ASPHALT_TILE, TAR);
   }
 
   // vạch dẫn màu xanh dọc cung đường và vạch qua đường ở ngã rẽ
   const drawn = new Set();
-  for (let s = 6; s < road.n - 6; s += 9) {
+  for (let s = 6; s < (road?.n ?? 0) - 6; s += 9) {
     const p = road.at(s, MID, tmp);
     const near = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => `${Math.round(p.x / 5) + i},${Math.round(p.z / 5) + j}`));
     if (near.some((k) => drawn.has(k))) continue; // chỗ cung đường đi qua hai lần
     drawn.add(near[4]);
-    stripe(at('paint', [p.x, p.z]), road, s, 3.2, 0, 0.13, rgb('#2f8fe0'));
+    stripe(at('paint', [p.x, p.z]), road, s, 2.6, 0, 0.10, rgb('#506b7a'));
   }
-  for (const z of data.zebra) for (const o of [-9, 9]) {
+  for (const z of data.zebra ?? []) for (const o of [-9, 9]) {
     const p = road.at(z + o, MID, tmp);
     const m = at('paint', [p.x, p.z]);
     for (let d = -4.5; d <= 4.6; d += 1) stripe(m, road, z + o - 1.4, 2.8, d, 0.42, white);
@@ -172,8 +243,8 @@ function buildFlats(tiles, data, road, U) {
 
   // nền: chỗ đông nhà là đất phố, chỗ trống là ruộng
   const { x, z, step, nx, nz } = data.ground;
-  const field = new THREE.Color('#93a95b');
-  const town = new THREE.Color('#9f9c86');
+  const field = new THREE.Color(mapped ? '#a7a17d' : '#93a95b');
+  const town = new THREE.Color(mapped ? '#b6a99b' : '#9f9c86');
   const v = (i, j) => Number(data.ground.data[Math.min(nz - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))]);
   const c = new THREE.Color();
   const tint = [];
@@ -313,9 +384,10 @@ function buildFences(tiles, data, road, gaps, ads) {
 // ---------- cả thành phố ----------
 
 export class City {
-  static async load(scene) {
-    const [res, ads] = await Promise.all([fetch(`${import.meta.env.BASE_URL}bacninh.json`), loadAds(), loadPhotos()]);
-    if (!res.ok) throw new Error('Không tải được bản đồ Bắc Ninh');
+  static async load(scene, map) {
+    const file = map === 'hotay' ? 'hotay/map.json' : 'bacninh.json';
+    const [res, ads] = await Promise.all([fetch(`${import.meta.env.BASE_URL}${file}`), map === 'hotay' ? {} : loadAds(), loadPhotos()]);
+    if (!res.ok) throw new Error('Không tải được bản đồ');
     return new City(scene, await res.json(), ads);
   }
 
@@ -324,13 +396,19 @@ export class City {
     this.root = new THREE.Group();
     this.scene = scene;
     scene.add(this.root);
-    this.road = new Road(data.route, data.length);
+    this.road = data.route ? new Road(data.route, data.length) : null;
+    if (this.road) Object.assign(this, locateLandmarks(this.road, data.marks));
+    this.routes = new Map();
     this.tiles = [];
     this.U = { uTime: { value: 0 }, uExcite: { value: 0.4 }, uWave: { value: 0 } };
     this.sight = 0;
     const { road, tiles } = this;
 
-    this.wet = { uWet: { value: 0 }, uSheen: { value: new THREE.Color() } };
+    this.wet = {
+      uWet: { value: 0 }, uSheen: { value: new THREE.Color() }, uSkyTop: { value: new THREE.Color() },
+      uSunDir: { value: new THREE.Vector3() }, uSunGlint: { value: 0 },
+      uFlow: this.U.uTime,
+    };
     buildFlats(tiles, data, road, this.wet);
     this.fronts = facades();
     this.shop = new THREE.MeshLambertMaterial({ map: shopTexture(false), emissiveMap: shopTexture(true), emissive: '#ffffff', emissiveIntensity: 0 });
@@ -338,65 +416,112 @@ export class City {
       plain: new THREE.MeshLambertMaterial({ color: new THREE.Color(1.22, 1.22, 1.22), map: photo.wall, vertexColors: true, side: THREE.DoubleSide }), roof: roofMaterial('tile'), tin: roofMaterial('tin'), shop: this.shop,
       ...Object.fromEntries(this.fronts.map((m, i) => [`f${i}`, m])),
     });
-    this.boards = buildBoards(tiles, data, ads.nha);
-    buildTrees(tiles, data, this.sightlines());
+    this.boards = buildBoards(tiles, data, ads.nha ?? []);
+    buildTrees(tiles, data, road ? this.sightlines() : () => false);
     buildMedians(tiles, data);
     buildWalls(tiles, data);
+    if (data.lotus) {
+      buildLakeRailings(tiles, data.walls);
+      buildLakeDetails(tiles, data);
+    }
     buildPoles(tiles, data);
     buildLights(tiles, data);
-    buildSpans(tiles, data, road);
+    if (road) buildSpans(tiles, data, road);
     this.buildStreet(homes);
     this.gaps = { value: Array.from({ length: GAPS }, () => new THREE.Vector3(0, 0, 0)) };
-    buildFences(tiles, data, road, this.gaps, ads.rao);
-    this.buildCrowd();
-    // Xuất phát và về đích cùng một chỗ, chạy ngược chiều nhau: một cổng hai mặt.
-    const p = road.at(0, MID, {});
-    const arch = buildArch('XUẤT PHÁT', 'VỀ ĐÍCH', HALF_W * 2 + 2.6, ['#b3161c', '#ffe08a']);
-    arch.position.set(p.x, 0, p.z);
-    arch.rotation.y = p.yaw;
-    tiles.push({ x: p.x, z: p.z, r: 10, g: arch });
+    if (road) {
+      buildFences(tiles, data, road, this.gaps, ads.rao);
+      this.buildCrowd();
+      const arch = this.arch(0, 'XUẤT PHÁT', 'VỀ ĐÍCH');
+      tiles.push({ x: arch.position.x, z: arch.position.z, r: 10, g: arch });
+    }
     this.marks = buildMarks(data.marks, this.U.uTime);
     for (const m of this.marks) tiles.push({ x: m.position.x, z: m.position.z, r: 60, g: m });
-    // chỗ trên cung đường gần từng công trình nhất
-    this.stops = this.marks.map((m) => {
-      let s = 0;
-      let best = Infinity;
-      for (let i = 0; i < road.n; i += 5) {
-        const l = Math.hypot(road.x[i] - m.position.x, road.z[i] - m.position.z);
-        if (l < best - 6) [s, best] = [i, l];
-      }
-      return { s, reach: Math.max(85, best + 40), name: m.userData.name, x: m.position.x, z: m.position.z };
-    }).sort((a, b) => a.s - b.s);
-    // cung đường đi rồi về nên phần lớn địa danh gặp hai lần: ghi lại từng lần chạy ngang
-    this.passes = this.stops.flatMap(({ x, z, name, reach }) => {
-      const out = [];
-      if (!name) return out;
-      const far = (s) => Math.hypot(road.x[s] - x, road.z[s] - z);
-      for (let s = 0; s < road.n; s += 5) {
-        const l = far(s);
-        if (l > reach) continue;
-        const last = out.at(-1);
-        if (last && s - last.s < 420) { if (l < last.l - 1) Object.assign(last, { s, l }); } else out.push({ s, l, name });
-      }
-      return out;
-    }).sort((a, b) => a.s - b.s);
     for (const t of tiles) {
       t.g.visible = false;
       this.root.add(t.g);
     }
+    if (road) {
+      this.chart = this.drawChart();
+      this.baseCourse = { road, chart: this.chart, stops: this.stops, passes: this.passes };
+    }
+  }
+
+  arch(s, front, back, colors = ['#b3161c', '#ffe08a']) {
+    const p = this.road.at(s);
+    const arch = buildArch(front, back, HALF_W * 2 * this.road.lateral(s) + 2.6, colors, this.data.origin ? 'TÂY HỒ HALF MARATHON' : undefined);
+    arch.position.set(p.x, 0, p.z);
+    arch.rotation.y = p.yaw;
+    return arch;
+  }
+
+  /** Thay cung đường, dùng lại cùng hồ, phố, nhà và địa danh. */
+  async selectRoute(event) {
+    const { routeId: id, map, colors } = event;
+    if (id === this.routeId) return;
+    if (!id) {
+      Object.assign(this, this.baseCourse, { route: null, routeId: undefined });
+      return;
+    }
+    let route = this.routes.get(id);
+    if (!route) {
+      const res = await fetch(`${import.meta.env.BASE_URL}${map}/${id}.json`);
+      if (!res.ok) throw new Error('Không tải được cung đường');
+      route = await res.json();
+      route.road = new Road(route.route, route.length, route.widths);
+      const landmarks = locateLandmarks(route.road, this.data.marks);
+      route.passes = landmarks.passes.filter((p) => p.dist < (p.id === 'hotay-wheel' ? 320 : 235));
+      route.stops = landmarks.stops;
+      this.routes.set(id, route);
+    }
+    this.gate?.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      if (mesh.material.map) {
+        mesh.material.map.dispose();
+        mesh.material.dispose();
+      }
+    });
+    this.gate?.removeFromParent();
+    Object.assign(this, { routeId: id, route, road: route.road, passes: route.passes, stops: route.stops });
+    if (!this.baseCourse) {
+      this.gate = this.arch(0, 'XUẤT PHÁT', 'VỀ ĐÍCH', colors);
+      this.root.add(this.gate);
+    }
     this.chart = this.drawChart();
+  }
+
+  /** Nhả bộ đệm đồ họa của phố đang cất. Giữ dữ liệu để mở lại nhanh. */
+  suspendGpu() {
+    const meshes = new Set();
+    const materials = new Set();
+    const textures = new Set();
+    const shared = new Set(Object.values(photo));
+    for (const root of [this.root, this.lamps.group]) root.traverse((o) => {
+      if (o.geometry) meshes.add(o.geometry);
+      if (o.material) for (const material of [o.material].flat()) materials.add(material);
+    });
+    for (const material of materials) {
+      for (const value of Object.values(material)) if (value?.isTexture && !shared.has(value)) textures.add(value);
+      for (const { value } of Object.values(material.uniforms ?? {})) if (value?.isTexture && !shared.has(value)) textures.add(value);
+      material.dispose();
+    }
+    for (const mesh of meshes) mesh.dispose();
+    for (const texture of textures) texture.dispose();
   }
 
   /** Cây nào đứng giữa đường chạy và một công trình thì bỏ, để người chạy nhìn thấy công trình. */
   sightlines() {
-    const { road, data } = this;
+    const { road, passes } = this;
     const rays = [];
-    for (const [id, , x, z] of data.marks) {
-      if (!id) continue;
-      const far = [];
-      for (let s = 0; s < road.n; s += 8) far.push([Math.hypot(road.x[s] - x, road.z[s] - z), s]);
-      const least = Math.min(...far.map((f) => f[0]));
-      for (const [l, s] of far) if (l < least + 8) rays.push([road.x[s], road.z[s], x - road.x[s], z - road.z[s], l]);
+    for (const { id, x, z, s, dist } of passes) {
+      if (!id || dist < 5) continue;
+      for (const offset of [-16, 0, 16]) {
+        const a = road.at(s + offset);
+        const dx = x - a.x;
+        const dz = z - a.z;
+        rays.push([a.x, a.z, dx, dz, Math.hypot(dx, dz)]);
+      }
     }
     return (x, z) => rays.some(([a, b, dx, dz, l]) => {
       const t = ((x - a) * dx + (z - b) * dz) / (l * l);
@@ -420,6 +545,8 @@ export class City {
     this.lampMat = new THREE.MeshBasicMaterial({ color: '#dfe3df', toneMapped: false });
     scatter(tiles, lamps, new THREE.BoxGeometry(0.22, 0.03, 0.6).translate(0, 8.06, 2.3), this.lampMat, { shadow: false });
     this.lamps = new Lamps(this.scene, lamps);
+    this.streetSigns(solid);
+    if (!road) return;
     const phuon = (bg, fg) => canvas(128, 384, (x, w, h) => {
       x.fillStyle = bg;
       x.fillRect(0, 0, w, h);
@@ -468,7 +595,32 @@ export class City {
     buildCars(tiles, data);
     buildBikes(tiles, homes.doors, road);
 
-    // biển tên phố, chung một tấm ảnh
+    // dây cờ đuôi nheo căng ngang phố: khu xuất phát, còn lại lác đác
+    const colors = ['#d8201c', '#f2c81e', '#1f6fd0', '#1f8a4a', '#ffffff', '#e8447a'].map(rgb);
+    for (let s = 20; s < road.n - 20; s += 40) {
+      if (this.edge(s, 0) > 8 || this.edge(s, 1) > 8 || this.edge(s, 0) < 5 || (!gala(s, road.n, 200) && rnd() > 0.05)) continue;
+      const a = road.at(s, MID - HALF_W - 2.6, {});
+      const b = road.at(s, MID + HALF_W + 2.6, {});
+      const m = new Mesher(a.x, a.z);
+      const f = [Math.sin(a.yaw), 0, Math.cos(a.yaw)];
+      const at = (t, y) => [a.x + (b.x - a.x) * t, 6.6 - Math.sin(t * Math.PI) * 0.9 + y, a.z + (b.z - a.z) * t];
+      const N = 26;
+      for (let i = 0; i < N; i++) {
+        const t = (i + 0.5) / N;
+        m.tri(at(t - 0.014, 0), at(t + 0.014, 0), at(t, -0.42), f, colors[i % colors.length]);
+      }
+      m.quad(at(0, 0), at(0.5, 0), at(0.5, 0.02), at(0, 0.02), f);
+      m.quad(at(0.5, 0), at(1, 0), at(1, 0.02), at(0.5, 0.02), f);
+      const mesh = new THREE.Mesh(m.geometry(), (this.buntMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+      mesh.position.set(a.x, 0, a.z);
+      tiles.push({ x: a.x, z: a.z, r: 10, g: mesh, far: 220 });
+    }
+  }
+
+  /** Biển tên phố, chung một tấm ảnh. */
+  streetSigns(solid) {
+    const { data, tiles } = this;
+    if (!data.signs.length) return;
     const names = [...new Set(data.signs.map((s) => s[3]))];
     const plate = canvas(1024, 2048, (x) => {
       names.forEach((n, i) => {
@@ -501,30 +653,11 @@ export class City {
     this.root.add(new THREE.Mesh(plates.geometry(), new THREE.MeshLambertMaterial({ map: plate })));
     scatter(tiles, posts, mergeGeometries(Array.from({ length: 8 }, (_, i) => paintGeo(new THREE.CylinderGeometry(0.045, 0.045, 0.39, 8).translate(0, 0.195 + i * 0.39, 0), i % 2 ? '#f2f0ea' : '#c4262a'))), solid);
 
-    // dây cờ đuôi nheo căng ngang phố: khu xuất phát, còn lại lác đác
-    const colors = ['#d8201c', '#f2c81e', '#1f6fd0', '#1f8a4a', '#ffffff', '#e8447a'].map(rgb);
-    for (let s = 20; s < road.n - 20; s += 40) {
-      if (this.edge(s, 0) > 8 || this.edge(s, 1) > 8 || this.edge(s, 0) < 5 || (!gala(s, road.n, 200) && rnd() > 0.05)) continue;
-      const a = road.at(s, MID - HALF_W - 2.6, {});
-      const b = road.at(s, MID + HALF_W + 2.6, {});
-      const m = new Mesher(a.x, a.z);
-      const f = [Math.sin(a.yaw), 0, Math.cos(a.yaw)];
-      const at = (t, y) => [a.x + (b.x - a.x) * t, 6.6 - Math.sin(t * Math.PI) * 0.9 + y, a.z + (b.z - a.z) * t];
-      const N = 26;
-      for (let i = 0; i < N; i++) {
-        const t = (i + 0.5) / N;
-        m.tri(at(t - 0.014, 0), at(t + 0.014, 0), at(t, -0.42), f, colors[i % colors.length]);
-      }
-      m.quad(at(0, 0), at(0.5, 0), at(0.5, 0.02), at(0, 0.02), f);
-      m.quad(at(0.5, 0), at(1, 0), at(1, 0.02), at(0.5, 0.02), f);
-      const mesh = new THREE.Mesh(m.geometry(), (this.buntMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-      mesh.position.set(a.x, 0, a.z);
-      tiles.push({ x: a.x, z: a.z, r: 10, g: mesh, far: 220 });
-    }
   }
 
   /** Từ giữa làn chạy tới mép đường, side 0 là bên phải. */
   edge(s, side) {
+    if (this.route) return this.road.lateral(s) * HALF_W;
     const row = this.data.edges[side];
     return (row.charCodeAt(Math.min(row.length - 1, Math.max(0, Math.round(s / 4)))) - 48) / 2;
   }
@@ -559,6 +692,7 @@ export class City {
       tiles.push({ x: p.x, z: p.z, r, g: crowdMesh(list, this.U), far });
     };
     const signs = [[], []];
+    const supports = [];
     this.turns = this.corners();
     for (const { s, turn } of this.turns) {
       const side = turn > 0 ? 0 : 1; // đứng phía ngoài khúc rẽ, ngay trước mặt người chạy tới
@@ -569,16 +703,21 @@ export class City {
       road.at(s + 4, MID + (side ? -1 : 1) * (HALF_W + 1.5), p);
       const { x, z } = p;
       road.at(s - 14, MID, p);
-      signs[side].push([x, 0, z, Math.atan2(p.x - x, p.z - z)]);
+      const front = [x, 0, z, Math.atan2(p.x - x, p.z - z)];
+      signs[side].push(front);
+      supports.push(front);
+      // Mặt ngược chiều cần nhìn từ sau khúc cua và chỉ hướng trái/phải ngược lại.
+      road.at(s + 14, MID, p);
+      signs[1 - side].push([x, 0, z, Math.atan2(p.x - x, p.z - z)]);
     }
     // bảng mũi tên ở khúc rẽ, quay mặt về phía người đang chạy tới
     const board = new THREE.PlaneGeometry(1.7, 0.62).translate(0, 1.75, 0.03);
     const legs = mergeGeometries([-0.7, 0.7].map((x) => paintGeo(new THREE.CylinderGeometry(0.03, 0.03, 2.05, 6).translate(x, 1.02, 0), '#d9d9d4')));
     signs.forEach((list, right) => {
       if (!list.length) return;
-      scatter(tiles, list, board, new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.22, side: THREE.DoubleSide, ...arrows(!!right) }), { far: 260 });
-      scatter(tiles, list, legs, new THREE.MeshLambertMaterial({ vertexColors: true }), { far: 200 });
+      scatter(tiles, list, board, new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.22, ...arrows(!!right) }), { far: 260 });
     });
+    scatter(tiles, supports, legs, new THREE.MeshLambertMaterial({ vertexColors: true }), { far: 200 });
     for (const s of [0, road.n - 1]) {
       const list = [];
       for (let i = 0; i < 16; i++) {
@@ -598,14 +737,17 @@ export class City {
     for (const m of this.boards) m.emissiveIntensity = night * 0.8 * lit;
     this.lampMat.color.set(night > 0.2 ? '#fff0cf' : '#dfe3df');
     // trời hửng thì vệt đèn chìm dần vào ánh sáng chung
-    this.lamps.set(night > 0.2 ? Math.min(1, 0.9 / Math.max(0.6, t.hemi + t.sunI * 0.4)) : 0, wet);
+    this.lamps.set(night * Math.min(1, 0.9 / Math.max(0.6, t.hemi + t.sunI * 0.4)), wet);
     this.wet.uWet.value = wet;
-    this.wet.uSheen.value.set(t.hor).lerp(new THREE.Color(t.top), 0.35);
+    this.wet.uSheen.value.set(t.hor);
+    this.wet.uSkyTop.value.set(t.top);
+    this.wet.uSunDir.value.set(...t.dir);
+    this.wet.uSunGlint.value = t.sunI * 0.25;
   }
 
   street(s) {
     let name = '';
-    for (const [from, n] of this.data.streets) {
+    for (const [from, n] of this.route?.streets ?? this.data.streets) {
       if (from > s) break;
       name = n;
     }
@@ -665,6 +807,7 @@ export class City {
     g.fillRect(0, 0, c.width, c.height);
     for (const v of this.data.green) { line(unpack(v, 1)); g.fillStyle = v[0] === 1 ? '#cfe0b4' : '#e6e6bd'; g.fill(); }
     for (const v of this.data.water) { line(unpack(v)); g.fillStyle = '#a9d3e0'; g.fill(); }
+    for (const v of this.data.islands ?? []) { line(unpack(v)); g.fillStyle = '#d6d5bc'; g.fill(); }
     g.lineCap = g.lineJoin = 'round';
     for (const pass of [0, 1]) for (const r of this.data.roads) {
       if ((r[1] >= 2) !== !!pass) continue;

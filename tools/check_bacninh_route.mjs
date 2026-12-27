@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MID, Road, unpack } from '../src/road.js';
+import { guideAt, locateLandmarks } from '../src/navigation.js';
+import { RACES } from '../src/races.js';
+
+const data = JSON.parse(readFileSync(new URL('../public/bacninh.json', import.meta.url)));
+const road = new Road(data.route, data.length);
+
+// Đối chiếu các địa danh đã định vị trên cung mô phỏng, theo cửa sổ km và khoảng cách nhìn ngang.
+const references = [
+  ['Hồ Đôi', 0, 0.2, 120], ['Tượng đài Lý Thái Tổ', 1.8, 2.1, 55],
+  ['Trung tâm Văn hóa Kinh Bắc', 27, 27.3, 180], ['Ngã 6', 6.1, 6.4, 75],
+  ['Hồ Văn Miếu', 9.2, 9.5, 180], ['Lầu Sao Khuê', 11.6, 11.9, 55],
+  ['Điểm quay đầu Nguyễn Văn Cừ', 15.3, 15.7, 25], ['Đền thờ Đức Vua Bà', 31.2, 31.7, 65],
+  ['Nhà hát Dân ca Quan họ', 31.9, 32.3, 215], ['Đền Cùng - Giếng Ngọc', 32, 32.35, 55],
+];
+const { stops, passes } = locateLandmarks(road, data.marks);
+for (const [name, from, to, viewDistance] of references) {
+  assert.ok(passes.some((p) => p.name === name && p.s >= from * 1000 && p.s <= to * 1000 && p.dist < viewDistance), name);
+}
+assert.equal(new Set(passes.map((p) => p.name)).size, stops.length);
+console.log(`Đợt 1: ${references.length} địa danh chính, ${stops.length} địa danh và ${passes.length} lượt đi ngang.`);
+
+// Cột km thật phải trả về đúng tọa độ trên cung xem đường.
+const kilometrePosts = Array.from({ length: Math.floor(road.length / 1000) }, (_, i) => (i + 1) * 1000);
+for (const s of kilometrePosts) {
+  assert.equal(road.progressAt(s), s);
+  assert.deepEqual(road.place(s, MID), road.at(s, MID));
+}
+for (const [km, close] of RACES.bnwalk.cots) {
+  const p = road.progressAt(km * 1000);
+  assert.notEqual(p, null);
+  const marker = { ...road.at(p + 0.5, MID), p, kind: 'cut', name: 'Chốt cắt giờ', close };
+  const a = road.at(p - 30, MID);
+  const b = road.at(p + 30, MID);
+  assert.ok(guideAt([marker], { ...a, head: a.yaw, progress: p - 30, back: false })?.detail.endsWith(close));
+  assert.ok(guideAt([marker], { ...b, head: b.yaw + Math.PI, progress: p + 30, back: true })?.detail.endsWith(close));
+}
+assert.equal(RACES.bnwalk.followPlan, true);
+assert.deepEqual(Object.values(RACES).filter((r) => r.km === 42.195), [RACES.bnwalk]);
+console.log(`Đợt 2: ${kilometrePosts.length} cột km, ${RACES.bnwalk.stations.length} trạm và ${RACES.bnwalk.cots.length} chốt.`);
+
+// Kiểm tra mọi mét theo hai mép và tim đường.
+const packed = unpack(data.route);
+assert.equal(packed.length, Math.ceil(road.length / 3) + 1);
+let longestStep = 0;
+for (let s = 0; s <= road.length; s++) {
+  const a = road.at(s);
+  assert.ok([a.x, a.z, a.yaw, road.bend(s)].every(Number.isFinite), `Tọa độ ở mét ${s}`);
+  for (const side of [-4.8, 4.8]) assert.ok(Math.abs(Math.hypot(road.at(s, MID + side).x - a.x, road.at(s, MID + side).z - a.z) - 4.8) < 1e-6);
+  if (s) longestStep = Math.max(longestStep, Math.hypot(road.x[s] - road.x[s - 1], road.z[s] - road.z[s - 1]));
+}
+assert.ok(longestStep < 1.5, `Bước lưới dài ${longestStep} m`);
+console.log(`Đợt 3: quét từng mét trên ${road.length} m. Bước lưới lớn nhất ${longestStep.toFixed(2)} m.`);
+
+const half = JSON.parse(readFileSync(new URL('../public/bacninh/hm.json', import.meta.url)));
+const halfRoad = new Road(half.route, half.length);
+const [turn, kind] = half.features[0];
+assert.equal(half.distance, RACES.bnhm.distance);
+assert.equal(kind, 'turn');
+assert.ok(turn > 10000 && turn < 10900);
+assert.equal(half.streets.findLast(([s]) => s <= turn)[1], 'Huyền Quang');
+assert.ok(Math.abs(halfRoad.yaw[turn + 12] - halfRoad.yaw[turn - 12]) > 2.7);
+assert.equal(half.stations.length, 14);
+assert.equal(half.stations.at(-1), 21.1);
+assert.equal(half.services.filter(([, label]) => label.includes('WC')).length, 8);
+assert.ok(!half.streets.some(([, name]) => ['Nguyễn Văn Cừ', 'Lạc Long Quân', 'Vua Bà'].includes(name)));
+assert.ok(Math.hypot(halfRoad.x[0] - road.x[0], halfRoad.z[0] - road.z[0]) < 0.1);
+assert.ok(Math.abs(halfRoad.yaw[0] - road.yaw[0]) < 0.02);
+assert.ok(Math.hypot(halfRoad.x[half.length] - road.x[road.length], halfRoad.z[half.length] - road.z[road.length]) < 0.1);
+let halfStep = 0;
+for (let s = 1; s <= halfRoad.length; s++) {
+  halfStep = Math.max(halfStep, Math.hypot(halfRoad.x[s] - halfRoad.x[s - 1], halfRoad.z[s] - halfRoad.z[s - 1]));
+}
+assert.ok(halfStep < 1.3);
+const visits = locateLandmarks(halfRoad, data.marks).passes;
+assert.ok(visits.filter((p) => p.name === 'Tượng đài Lý Thái Tổ' && p.dist < 40).length >= 4);
+assert.ok(visits.some((p) => p.name === 'Hồ Văn Miếu' && p.s > 8000 && p.s < 9400));
+console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, hai lượt qua Tượng đài và Hồ Văn Miếu.`);

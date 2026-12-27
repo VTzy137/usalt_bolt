@@ -24,11 +24,12 @@ export class Atlas {
     $('atlasOut').onclick = () => this.zoom(1 / 1.6);
     $('atlasMe').onclick = () => this.focus();
     $('atlasAll').onclick = () => this.fit();
+    $('atlasLake').onclick = () => this.fit(this.worldBox);
     $('atlasPick').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       game.setMap(false);
-      game.tour.glide(+b.dataset.s + 45); // glide dừng trước chỗ được chỉ 45 m để nhìn thấy nó
+      game.tour.glide(+b.dataset.s, 0);
     });
     cv.addEventListener('pointerdown', (e) => {
       cv.setPointerCapture(e.pointerId);
@@ -47,30 +48,37 @@ export class Atlas {
   open() {
     const { game } = this;
     const { city, way, event, player } = game;
-    if (this.city !== city) this.trace(city);
+    if (this.city !== city || this.road !== city.road) this.trace(city);
     this.on = true;
     this.picked = null;
     this.hand.clear();
     const s = clamp(way.here(player.progress), 0, city.road.n - 1);
     const at = (k) => way.real((k * 1000) / event.scale);
-    Object.assign(this, { way, s, stations: event.stations.map(at), cots: (event.cots ?? []).map(([k, t]) => [at(k), t]) });
+    const cots = (event.cots ?? []).filter(([k]) => way.progressAt(k * 1000) !== null).map(([k, t]) => [k * 1000, t]);
+    Object.assign(this, { way, s, stations: event.stations.map(at), cots });
+    this.aid = event.aid ?? {};
+    this.turns = (event.features ?? []).filter(([, kind]) => kind === 'turn').map(([s]) => s);
     // bản rút gọn chỉ chạy vài đoạn, còn lại vẽ mờ
     const legs = way.legs?.map((g) => [g.from, g.from + g.length]) ?? [[0, city.road.n - 1]];
     this.faint = way.legs ? [[0, city.road.n - 1]] : [];
     const now = way.now ?? 0;
     this.done = [...legs.slice(0, now), [legs[now][0], s]];
     this.rest = [[s, legs[now][1]], ...legs.slice(now + 1)];
-    const next = way.legs ? null : city.passes.find((p) => p.s > s + 20);
+    const next = way.legs ? null : player.back ? city.passes.findLast((p) => p.s < s - 20) : city.passes.find((p) => p.s > s + 20);
+    const left = next ? Math.abs(next.s - s) : 0;
     $('atlasKm').textContent = `Km ${km(s / 1000, 2)}`;
     $('atlasAt').textContent = [
       city.street(s),
       way.legs && `đoạn ${now + 1}/${legs.length}`,
-      next && `${next.name} còn ${next.s - s > 950 ? `${km((next.s - s) / 1000)} km` : `${Math.ceil((next.s - s) / 50) * 50} m`}`,
+      next && `${next.name} còn ${left > 950 ? `${km(left / 1000)} km` : `${Math.ceil(left / 50) * 50} m`}`,
     ].filter(Boolean).join(' · ');
     $('atlasTip').hidden = false;
     $('atlasTip').textContent = event.solo ? 'Bấm vào cung đường để tới chỗ đó' : 'Bấm vào cung đường để xem là km thứ mấy';
     $('atlasPick').hidden = true;
     $('atlasCot').hidden = !this.cots.length;
+    $('atlasTurn').hidden = !this.turns.length;
+    $('atlasSource').hidden = !event.map;
+    $('atlasLake').hidden = event.map !== 'hotay';
     $('atlas').hidden = false;
     this.view = null;
     this.size();
@@ -104,8 +112,8 @@ export class Atlas {
   }
 
   /** Vừa khít cả cung đường, chừa chỗ cho khung chữ ở trên và dưới. */
-  fit() {
-    const [x0, z0, x1, z1] = this.box;
+  fit(bounds = this.box) {
+    const [x0, z0, x1, z1] = bounds;
     const wide = this.W > 760 || this.W > innerHeight; // màn hẹp thì dãy nút phóng to nằm ngang, ngay dưới khung trên
     const [top, foot, side] = [$('atlasTop').offsetHeight + (wide ? 34 : $('atlasZoom').offsetHeight + 44), $('atlasFoot').offsetHeight + 34, wide ? 120 : 34];
     const k = Math.min((this.W - side * 2) / (x1 - x0), Math.max(80, this.H - top - foot) / (z1 - z0));
@@ -132,7 +140,7 @@ export class Atlas {
 
   shift(dx, dy) {
     const v = this.view;
-    const [x0, z0, x1, z1] = this.box;
+    const [x0, z0, x1, z1] = this.worldBox;
     v.x = clamp(v.x - dx / v.k, x0 - 200, x1 + 200);
     v.z = clamp(v.z - dy / v.k, z0 - 200, z1 + 200);
     if (this.due) return;
@@ -197,8 +205,11 @@ export class Atlas {
     this.park = new Path2D();
     this.field = new Path2D();
     for (const v of data.green) add(v[0] === 1 ? this.park : this.field, unpack(v, 1), true);
+    this.road = road;
     this.water = new Path2D();
     for (const v of data.water) add(this.water, unpack(v), true);
+    this.islands = new Path2D();
+    for (const v of data.islands ?? []) add(this.islands, unpack(v), true);
     this.roads = new Map(); // cấp đường và bề rộng -> nét
     for (const r of data.roads) {
       const id = `${r[1] >= 2 ? 1 : 0}|${Math.max(4, Math.round(r[0] / 40) * 4)}`;
@@ -218,6 +229,8 @@ export class Atlas {
     for (let s = 0; s < road.n; s += 20) {
       this.box = [Math.min(this.box[0], road.x[s]), Math.min(this.box[1], road.z[s]), Math.max(this.box[2], road.x[s]), Math.max(this.box[3], road.z[s])];
     }
+    const { x, z, step, nx, nz } = data.ground;
+    this.worldBox = data.origin ? [x, z, x + step * nx, z + step * nz] : this.box;
   }
 
   /** Nét của mấy đoạn trên cung đường. Nhìn từ xa thì chiều đi, chiều về dính làm một nên đẩy mỗi chiều sang bên phải một chút. */
@@ -252,6 +265,7 @@ export class Atlas {
     fill(this.field, '#e9e8c6');
     fill(this.park, '#cfe0b4');
     fill(this.water, '#a9d3e0');
+    fill(this.islands, '#e9e5d7');
     c.lineCap = c.lineJoin = 'round';
     for (const big of ['0', '1']) for (const [id, p] of this.roads) {
       const [kind, w] = id.split('|');
@@ -301,7 +315,8 @@ export class Atlas {
       }
     }
 
-    const [mx, my, yaw] = spot(this.s);
+    const { player } = this.game;
+    const [mx, my] = [X(player.x), Y(player.z)];
     taken.push([mx - 20, my - 20, mx + 20, my + 20]);
     const small = W < 700;
     c.font = `700 ${small ? 15 : 17}px ${FONT}`;
@@ -325,6 +340,7 @@ export class Atlas {
     }
 
     // trạm nước
+    c.font = `700 14px ${FONT}`;
     for (const s of this.stations) {
       const p = spot(s, 10);
       if (!seen(p)) continue;
@@ -334,6 +350,19 @@ export class Atlas {
       c.fill();
       c.strokeStyle = '#fff';
       c.lineWidth = 1.5;
+      c.stroke();
+      const code = this.aid[s / 1000];
+      if (code && k > 0.24 && free(p[0], p[1] - 13, c.measureText(code).width, 12)) word(code, p[0], p[1] - 13, '#075b9a');
+    }
+    for (const s of this.turns) {
+      const p = spot(s);
+      if (!seen(p)) continue;
+      c.beginPath();
+      c.arc(p[0], p[1], 6, 0, 7);
+      c.fillStyle = '#db681c';
+      c.fill();
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2;
       c.stroke();
     }
     // số km: chiều đi và chiều về nằm hai bên đường
@@ -384,7 +413,7 @@ export class Atlas {
     if (k > 0.24) count(1);
 
     c.font = `600 ${small ? 14 : 15}px ${FONT}`;
-    const { streets } = city.data;
+    const streets = city.route?.streets ?? city.data.streets;
     streets.forEach(([from, name], i) => {
       const to = streets[i + 1]?.[0] ?? road.n;
       const tw = c.measureText(name).width;
@@ -415,7 +444,7 @@ export class Atlas {
     c.fill();
     c.save();
     c.translate(mx, my);
-    c.rotate(Math.PI - yaw);
+    c.rotate(Math.PI - player.head);
     c.beginPath();
     c.moveTo(0, -15);
     c.lineTo(11, 12);

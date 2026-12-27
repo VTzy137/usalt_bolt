@@ -37,7 +37,7 @@ export function createRain(scene) {
         p -= fall * seed.w * mix(0.08, 0.62, uHeavy);
         float keep = step(fract(seed.x * 7.13 + seed.z * 3.7), uAmount);
         vec4 v = viewMatrix * vec4(p, 1.0);
-        vA = keep * mix(0.55, 0.6, uHeavy) * smoothstep(0.6, 2.2, -v.z) * smoothstep(14.0, 6.0, -v.z) * (1.0 - seed.w * 0.7);
+        vA = keep * mix(0.29, 0.49, uHeavy) * smoothstep(0.6, 2.2, -v.z) * (1.0 - smoothstep(6.0, 14.0, -v.z)) * (1.0 - seed.w * 0.8);
         gl_Position = keep < 0.5 || p.y < 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * v;
       }`,
     fragmentShader: /* glsl */ `
@@ -59,7 +59,7 @@ export function createRain(scene) {
     ...glow, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16,
     vertexShader: /* glsl */ `
       attribute vec3 seed;
-      uniform float uTime, uAmount;
+      uniform float uTime, uAmount, uHeavy;
       uniform vec3 uFocus;
       varying vec2 vUv;
       varying float vA;
@@ -69,8 +69,9 @@ export function createRain(scene) {
         vec2 at = fract(seed.xy + floor(t) * vec2(0.618, 0.382)) * ${PATCH.toFixed(1)};
         at = mod(at - uFocus.xz, ${PATCH.toFixed(1)}) - ${(PATCH / 2).toFixed(1)} + uFocus.xz;
         vUv = uv * 2.0 - 1.0;
-        vA = step(seed.x, uAmount) * (1.0 - k) * 0.7;
-        vec3 p = vec3(at.x + position.x * (0.05 + 0.2 * k), 0.05, at.y + position.z * (0.05 + 0.2 * k));
+        float size = mix(0.045, 0.13, uHeavy) * (0.4 + k);
+        vA = step(seed.x, uAmount) * (1.0 - k) * mix(0.05, 0.25, uHeavy);
+        vec3 p = vec3(at.x + position.x * size, 0.023, at.y + position.z * size);
         gl_Position = vA < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -79,7 +80,7 @@ export function createRain(scene) {
       varying float vA;
       void main() {
         float d = length(vUv);
-        gl_FragColor = vec4(uColor, vA * smoothstep(0.62, 0.8, d) * smoothstep(1.0, 0.86, d));
+        gl_FragColor = vec4(uColor, vA * smoothstep(0.62, 0.8, d) * (1.0 - smoothstep(0.86, 1.0, d)));
         #include <colorspace_fragment>
       }`,
   }));
@@ -96,7 +97,7 @@ export function createRain(scene) {
     /** mm: lượng mưa mỗi giờ; light: màu hạt mưa theo độ sáng của trời. */
     set(mm, light) {
       group.visible = mm >= 0.05;
-      uniforms.uAmount.value = Math.min(1, 0.22 + mm * 0.13);
+      uniforms.uAmount.value = Math.min(1, 0.06 + Math.sqrt(mm) * 0.33);
       uniforms.uHeavy.value = Math.min(1, mm / 4);
       uniforms.uColor.value.copy(light);
       rings.visible = mm > 0.3;

@@ -1,7 +1,7 @@
 // Thời tiết sáng ngày chạy: lấy dự báo thật hoặc tự chỉnh, rồi tính ra nhiệt độ, độ ẩm, mưa ở từng giờ.
 
 import { adList } from './ads.js';
-import { PRODUCTS, linkOf } from './products.js';
+import { PRODUCTS, SHOP_ITEMS, linkOf } from './products.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -89,7 +89,7 @@ export function readMet({ properties: { timeseries } }, day = RACE_DAY) {
 /** Dự báo từng giờ cho sáng ngày chạy. Chỉ gửi đi toạ độ thành phố và ngày. */
 export async function fetchForecast() {
   const { rao, nha } = await adList();
-  const from = EARNING || rao.length || nha.length || Object.keys(PRODUCTS).some(linkOf) ? 'met' : 'om';
+  const from = EARNING || rao.length || nha.length || SHOP_ITEMS.length || Object.keys(PRODUCTS).some(linkOf) ? 'met' : 'om';
   const hours = from === 'met' ? readMet(await get('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=21.18&lon=106.07', 'MET Norway')) : await fromOpenMeteo();
   const cast = cleanCast({ at: Date.now(), from, hours });
   if (!cast) throw new Error('Dự báo thiếu số liệu');

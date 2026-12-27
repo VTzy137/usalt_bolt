@@ -117,6 +117,11 @@ function buildSky(scene) {
     uSun: { value: new THREE.Color() },
     uDir: { value: new THREE.Vector3(0, 1, 0) },
     uCloud: { value: new THREE.Color() },
+    uCover: { value: 0 },
+    uStreet: { value: false },
+    uDisk: { value: 0 },
+    uHalo: { value: 0 },
+    uDawnTint: { value: 0 },
     uStars: { value: 0 },
     uTime: { value: 0 },
   };
@@ -136,6 +141,8 @@ function buildSky(scene) {
       varying vec3 vDir;
       uniform vec3 uTop, uHor, uSun, uDir, uCloud;
       uniform float uStars, uTime;
+      uniform bool uStreet;
+      uniform float uCover, uDisk, uHalo, uDawnTint;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -152,16 +159,30 @@ function buildSky(scene) {
         vec3 dir = normalize(vDir);
         float h = max(dir.y, 0.0);
         vec3 col = mix(uHor, uTop, pow(h, 0.55));
-        float sd = max(dot(dir, normalize(uDir)), 0.0);
-        col += uSun * (pow(sd, 900.0) * 3.0 + pow(sd, 12.0) * 0.18);
+        float sd = max(dot(dir, uDir), 0.0);
+        if (uStreet) {
+          // Bình minh chỉ sáng về phía mặt trời. Quầng vẫn thấy khi đĩa còn dưới chân trời.
+          vec3 horizonSun = normalize(vec3(uDir.x, 0.0, uDir.z));
+          float east = pow(max(dot(dir, horizonSun), 0.0), 3.4) * exp(-h * 5.6);
+          col += vec3(0.50, 0.17, 0.046) * east * uDawnTint;
+          float disk = 1.0 - smoothstep(0.0038, 0.0060, length(dir - uDir));
+          col += uSun * (disk * 8.0 * uDisk + (pow(sd, 38.0) * 0.33 + pow(sd, 5.0) * 0.075) * uHalo);
+        } else {
+          col += uSun * (pow(sd, 900.0) * 3.0 + pow(sd, 12.0) * 0.18);
+        }
         if (dir.y > 0.02) {
-          vec2 uv = dir.xz / (dir.y + 0.18) * 1.3 + uTime * 0.006;
-          float c = smoothstep(0.52, 0.86, fbm(uv)) * smoothstep(0.02, 0.3, dir.y);
-          col = mix(col, uCloud, c * 0.75);
+          vec2 uv = dir.xz / (dir.y + 0.18) * 1.3 + vec2(0.006, 0.002) * uTime;
+          float clouds = fbm(uv);
+          float c = smoothstep(0.52, 0.86, clouds) * smoothstep(0.02, 0.3, dir.y);
+          if (uStreet) {
+            float threshold = mix(0.69, 0.19, uCover);
+            c = smoothstep(threshold, threshold + 0.17, clouds) * smoothstep(0.02, 0.16, dir.y);
+          }
+          col = mix(col, uCloud, c * 0.87);
           vec2 g = dir.xz / (dir.y + 0.4) * 110.0;
           vec2 cell = floor(g);
-          float star = step(0.993, hash(cell)) * smoothstep(0.32, 0.0, length(fract(g) - 0.5));
-          col += uStars * star * (0.3 + hash(cell + 3.0)) * smoothstep(0.05, 0.4, dir.y);
+          float star = step(0.993, hash(cell)) * (1.0 - smoothstep(0.0, 0.32, length(fract(g) - 0.5)));
+          col += uStars * star * (0.3 + hash(cell + 3.0)) * smoothstep(0.05, 0.4, dir.y) * (1.0 - c);
         }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -679,10 +700,16 @@ export function buildStadium(scene) {
       sky.uHor.value.set(t.hor);
       sky.uCloud.value.set(t.cloud);
       sky.uSun.value.set(t.sun);
-      sky.uDir.value.set(...t.dir);
+      sky.uDir.value.set(...(t.skyDir ?? t.dir)).normalize();
       sky.uStars.value = t.stars;
+      sky.uStreet.value = city;
+      sky.uCover.value = t.cloudCover ?? 0.2;
+      sky.uDisk.value = t.disk ?? 0;
+      sky.uHalo.value = t.halo ?? 0;
+      sky.uDawnTint.value = t.dawnTint ?? 0;
       sun.color.set(t.sun);
       sun.intensity = t.sunI;
+      sun.shadow.autoUpdate = t.sunI > 0;
       hemi.color.set(t.sky);
       hemi.groundColor.set(t.gnd);
       hemi.intensity = t.hemi;

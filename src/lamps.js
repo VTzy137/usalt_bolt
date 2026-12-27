@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { photo } from './photo.js';
 
 // Đèn đường ngoài phố lúc trời tối. Cả thành phố có mấy trăm cột đèn mà mỗi đèn thật lại tốn sức máy, nên chia ra:
 //   mấy đèn gần người chạy nhất là đèn thật, rọi lên người, cây, rào, nhà;
@@ -85,11 +86,12 @@ export class Lamps {
     // bóng đèn kéo dài trên đường ướt: nằm giữa chân đèn và mắt nhìn, đúng chỗ tia sáng phản chiếu
     this.streak = add(new THREE.Mesh(place(flat), new THREE.ShaderMaterial({
       ...glow, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12,
-      uniforms: { ...uniforms, uMap: { value: soft([[0, 1], [0.3, 0.5], [0.7, 0.1], [1, 0]]) } },
+      uniforms: { ...uniforms, uRoad: { value: photo.road }, uMap: { value: soft([[0, 1], [0.3, 0.5], [0.7, 0.1], [1, 0]]) } },
       vertexShader: /* glsl */ `
         attribute vec2 head;
         uniform float uOn, uWet;
         varying vec2 vUv;
+        varying vec2 vGround;
         varying float vA;
         ${FADE}
         void main() {
@@ -100,16 +102,22 @@ export class Lamps {
           vec2 c = head + to * ${HEAD.toFixed(1)} / (${HEAD.toFixed(1)} + cameraPosition.y);
           float reach = min(far * 0.55, 26.0);
           vec2 q = c + f * position.z * reach + vec2(-f.y, f.x) * position.x * (0.8 + far * 0.012);
+          vGround = q;
           vA = uOn * uWet * fade(vec3(head.x, 0.0, head.y));
           gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(q.x, 0.045, q.y, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
+        uniform sampler2D uMap, uRoad;
+        uniform float uWet;
         uniform vec3 uColor;
         varying vec2 vUv;
+        varying vec2 vGround;
         varying float vA;
         void main() {
-          gl_FragColor = vec4(uColor * 0.95 * vA * texture2D(uMap, vUv).a, 1.0);
+          float coarse = texture2D(uRoad, vGround * vec2(0.074, 0.148) + 0.27).g;
+          float broad = texture2D(uRoad, vGround.yx * 0.0166).g;
+          float film = mix(0.14, 1.0, smoothstep(0.42, 0.76, coarse * 0.58 + broad * 0.42 + uWet * 0.18));
+          gl_FragColor = vec4(uColor * 0.77 * vA * film * texture2D(uMap, vUv).a, 1.0);
         }`,
     })), 12);
 

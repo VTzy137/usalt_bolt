@@ -19,33 +19,10 @@ export const RACES = {
   // fuel: năng lượng ban đầu đủ cho bao nhiêu phần quãng đường nếu chạy đều; gel: mỗi gói gel hồi bao nhiêu
   '10k': long('10 km', 10, 5, { cruise: 5.4, sprint: 7, tired: 3.9, stations: [2.5, 5, 7.5], split: 1, troubles: 1, fuel: 0.95, gel: 30 }),
   hm: long('Bán marathon', 21.0975, 8, { cruise: 5.2, sprint: 6.7, tired: 3.8, stations: [5, 10, 15, 20], split: 5, troubles: 2, fuel: 0.8, gel: 28 }),
-  fm: long('Marathon', 42.195, 14, { cruise: 5, sprint: 6.4, tired: 3.6, stations: [5, 10, 15, 20, 25, 30, 35, 40], split: 5, troubles: 3, fuel: 0.68, gel: 19 }),
 };
 
 // ---------- cung Bắc Ninh Legacy Marathon ----------
-// Bản rút gọn chỉ chạy những đoạn đáng xem, đúng tỉ lệ thật, cộng lại dài bằng cự ly rút gọn; giữa hai đoạn thì chuyển cảnh.
-// Mỗi đoạn: [từ mét thứ mấy trên cung đường thật, dài bao nhiêu mét, tên]. Số âm là tính ngược từ vạch đích.
-const LEGS = [
-  [0, 120, 'Xuất phát, đường Lý Thái Tông'],
-  [1840, 230, 'Tượng đài Lý Thái Tổ'],
-  [6130, 240, 'Ngã 6'],
-  [9300, 225, 'Hồ Văn Miếu'],
-  [11640, 215, 'Lầu Sao Khuê'],
-  [15390, 190, 'Điểm quay đầu Nguyễn Văn Cừ'],
-  [18130, 185, 'Đường Lê Thái Tổ'],
-  [19990, 235, 'Đường Lý Thái Tổ'],
-  [24610, 190, 'Ngã 6, đường Trần Hưng Đạo'],
-  [27040, 170, 'Trung tâm Văn hóa Kinh Bắc'],
-  [29300, 170, 'Đường Âu Cơ'],
-  [31880, 255, 'Giếng Ngọc, đất Quan họ'],
-  [37540, 275, 'Đường Kinh Dương Vương'],
-  [40130, 155, 'Tượng đài Lý Thái Tổ'],
-];
 const KM = 42.195;
-const BN_SCALE = 14;
-const last = (KM * 1000) / BN_SCALE - LEGS.reduce((a, l) => a + l[1], 0);
-LEGS.push([-last, last, 'Về đích, đường Lý Thái Tông']);
-const every = (step, to) => Array.from({ length: Math.floor(to / step) }, (_, i) => (i + 1) * step);
 
 // Dạo phố thì đặt trạm nước đúng chỗ in trên bản đồ của giải; cots: chốt cắt giờ [km, giờ đóng].
 const WATER = [1, 3, 4.5, 6, 7.5, 9, 10.3, 12.3, 14.6, 16.8, 18.8, 20.8, 22.3, 23.7, 25.3, 27.5, 28.5, 30, 31.5, 33.5, 35, 36.5, 37.5, 38, 39.5, 41.5];
@@ -53,13 +30,34 @@ const COTS = [[18.5, '6:30'], [20.7, '6:55'], [26.7, '7:50'], [34, '8:45'], [37,
 
 // field: số người trong đoàn; gelEvery: bao nhiêu km có một bàn gel; sip: thể lực mỗi cốc nước hồi lại
 const city = {
-  city: true, cruise: 5, sprint: 6.4, tired: 3.6, split: 5, troubles: 3, gelEvery: 4.5, sip: 14, fuel: 0.58, gel: 15,
+  city: true, cruise: 5, sprint: 6.4, tired: 3.6, split: 5, troubles: 3, gelEvery: 4.5, sip: 14, fuel: 0.58, gel: 15, cots: COTS,
 };
-Object.assign(RACES, {
-  bn: long('Bắc Ninh Legacy 42K rút gọn', KM, BN_SCALE, { ...city, legs: LEGS, stations: every(1.5, 41), field: 400 }),
-  bnfull: long('Bắc Ninh Legacy 42K', KM, 1, { ...city, stations: every(1.5, 42), field: 1200 }),
-  bnwalk: { ...long('Dạo phố Bắc Ninh', KM, 1, { ...city, sprint: 8, split: 0, troubles: 0, stations: WATER, gelEvery: 99, cots: COTS, field: 700 }), solo: true },
+RACES.bnwalk = long('Bắc Ninh Legacy 42 km', KM, 1, {
+  ...city, solo: true, followPlan: true, sprint: 8, split: 0, troubles: 0, stations: WATER, gelEvery: 99, field: 700,
 });
+
+const bacNinhHalf = long('Bắc Ninh Legacy 21 km', 21.0975, 1, {
+  ...city, map: 'bacninh', routeId: 'hm', startHour: 5, start: '05:00', close: '08:30',
+  limit: '3 giờ 30 phút', split: 1, cots: [], stations: [], troubles: 0, field: 650, fuel: 0.89, gelEvery: Infinity,
+});
+RACES.bnhm = bacNinhHalf;
+RACES.bnhmwalk = { ...bacNinhHalf, solo: true, split: 0, field: 260 };
+
+// Cùng một bản đồ, mỗi cự ly nạp tim đường và các trạm của riêng nó.
+for (const [id, distance, startHour, start, close, limit, cots, colors] of [
+  ['5k', 5, 6.25, '06:15', '07:35', '1 giờ 20 phút', [], ['#086342', '#fbc24a']],
+  ['15k', 15, 5, '05:00', '07:30', '2 giờ 30 phút', [[11, '06:50']], ['#07558c', '#ffffff']],
+  ['hm', 21.0975, 3, '03:00', '06:50', '3 giờ 30 phút', [[17, '06:00']], ['#a12324', '#fbc24a']],
+]) {
+  const label = `Tây Hồ ${String(distance).replace('.', ',')} km`;
+  const event = long(label, distance, 1, {
+    ...city, map: 'hotay', routeId: id, bib: 'TÂY HỒ HALF MARATHON',
+    solar: [21.056, 105.822, 102], startHour, start, close, limit, cots, colors,
+    stations: [], gelEvery: Infinity, troubles: 0, split: 1, field: distance > 15 ? 600 : 420, fuel: distance < 10 ? 1.3 : 0.92,
+  });
+  RACES[`hotay-${id}`] = event;
+  RACES[`hotay-${id}-walk`] = { ...event, solo: true, split: 0, field: 230 };
+}
 
 export const FREE = { ...short(400, 1), label: 'Chạy tự do', distance: Infinity };
 

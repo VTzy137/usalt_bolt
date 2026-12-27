@@ -57,17 +57,18 @@
           </div>
         </div>
       </div>
-      <button type="button" id="wrong" hidden><span id="wrongText"></span> <b>Quay đầu</b></button>
+      <div id="wrong" role="status" hidden></div>
       <div id="tour" hidden>
         <div class="tour-row">
-          <button type="button" id="tourPlay">Dừng</button>
+          <button type="button" id="tourPlay">Tạm dừng</button>
+          <span id="tourControl" role="status" hidden></span>
           <div id="tourRate" role="group" aria-label="Tốc độ xem">
             <button type="button" data-x="1" title="Tốc độ chạy thật">1×</button>
             <button type="button" data-x="4" title="Cả cung đường mất khoảng 35 phút">4×</button>
             <button type="button" data-x="12" title="Cả cung đường mất khoảng 12 phút">12×</button>
           </div>
-          <button type="button" id="tourTurn" title="Quay đầu, chạy ngược hoặc xuôi (X)">Quay đầu</button>
           <span id="tourAt"></span>
+          <select id="tourStops" aria-label="Đi tới địa danh"><option value="">Địa danh</option></select>
           <button type="button" id="tourSky" title="Đổi giữa trời đúng giờ chạy và ban ngày (T)"></button>
           <button type="button" id="tourPlanBtn">Kế hoạch</button>
           <a id="tourReal" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps" title="Mở Google Street View ở đúng chỗ này">Xem ảnh thật</a>
@@ -95,7 +96,7 @@
         <div class="bar"><i id="troubleTime"></i></div>
         <div id="troublePad"><button type="button" tabindex="-1">J</button><button type="button" tabindex="-1">K</button><button type="button" tabindex="-1">L</button></div>
       </div>
-      <div id="place" role="status"></div>
+      <div id="place" hidden><strong id="placeName" role="status"></strong><small id="placeDetail"></small></div>
       <div id="toast" role="status"></div>
       <div id="count"></div>
     </div>
@@ -110,7 +111,7 @@
 
     <!-- Điều khiển cảm ứng -->
     <div id="touch" hidden>
-      <div id="stick"><i id="knob"></i></div>
+      <div id="stick" aria-label="Cần lái hướng chạy"><i id="knob"></i></div>
       <button id="tJump">Nhảy</button>
       <button id="tSprint">Tăng tốc</button>
       <button id="tWave">Vẫy</button>
@@ -127,6 +128,7 @@
         <button type="button" id="atlasOut" title="Thu nhỏ (−)" aria-label="Thu nhỏ">−</button>
         <button type="button" id="atlasMe">Chỗ mình</button>
         <button type="button" id="atlasAll">Cả cung</button>
+        <button type="button" id="atlasLake" hidden>Cả hồ</button>
       </div>
       <div id="atlasFoot">
         <p id="atlasTip"></p>
@@ -136,7 +138,12 @@
           <li><i style="--c: #93a19b"></i>đã qua</li>
           <li><i class="dot" style="--c: #1f7fd0"></i>trạm nước, hoa quả</li>
           <li id="atlasCot"><i class="box" style="--c: #e07b16"></i>giờ đóng chốt</li>
+          <li id="atlasTurn" hidden><i class="dot" style="--c: #db681c"></i>quay đầu</li>
         </ul>
+        <div id="atlasSource" hidden>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+          · <a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps Foundation</a>
+        </div>
       </div>
     </section>
 
@@ -154,12 +161,68 @@
             <nav id="meTabs" aria-label="Chỉnh từng phần"></nav>
           </section>
           <button type="button" id="planBtn" class="line"><b>Kế hoạch 42 km</b><span id="planInfo"></span><em>Xem</em></button>
+          <button type="button" id="trainingBtn" class="line"><b>Giáo án trước giải</b><span>4, 8, 12 hoặc 16 tuần</span><em>Lập lịch</em></button>
           <button type="button" id="pickBtn" class="line"><b>Đường chạy</b><span id="pickInfo"></span><em>Đổi</em></button>
-          <div class="start"><button type="submit" class="go" id="goBtn">Bắt đầu</button><button type="button" id="helpBtn">Hướng dẫn</button></div>
+          <div class="start"><button type="submit" class="go" id="goBtn">Bắt đầu</button><button type="button" id="shopBtn">Sản phẩm</button><button type="button" id="helpBtn">Hướng dẫn</button></div>
           <p id="record"></p>
         </form>
       </div>
     </main>
+
+    <section id="training" class="screen center" role="dialog" aria-modal="true" aria-labelledby="trainingTitle" hidden>
+      <div class="card wide">
+        <header>
+          <h2 id="trainingTitle">Giáo án trước giải</h2>
+          <button type="button" data-shut>Đóng</button>
+        </header>
+        <form id="trainingForm">
+          <div class="training-inputs">
+            <label>Cự ly
+              <select name="distance">
+                <option value="5k">5 km</option>
+                <option value="10k">10 km</option>
+                <option value="hm">Bán marathon</option>
+                <option value="fm">Marathon</option>
+              </select>
+            </label>
+            <label>Ngày giải <input type="date" name="date" required /></label>
+            <label>Số tuần trước giải
+              <select name="weeks">
+                <option value="4">4 tuần</option>
+                <option value="8">8 tuần</option>
+                <option value="12">12 tuần</option>
+                <option value="16">16 tuần</option>
+              </select>
+            </label>
+            <label>Số buổi chạy trong tuần
+              <select name="days">
+                <option value="3">3 buổi</option>
+                <option value="4">4 buổi</option>
+                <option value="5">5 buổi</option>
+              </select>
+            </label>
+            <label>Trung bình gần đây (km/tuần) <input type="number" name="weekly" min="0" max="200" step="0.5" inputmode="decimal" placeholder="Ví dụ 40" required /></label>
+            <label>Buổi dài nhất gần đây (km) <input type="number" name="long" min="0" max="60" step="0.5" inputmode="decimal" placeholder="Ví dụ 18" required /></label>
+          </div>
+          <button type="submit" class="go">Lập giáo án</button>
+        </form>
+        <p id="trainingSummary" class="note" tabindex="-1" role="status"></p>
+        <div id="trainingResult" hidden></div>
+        <details class="training-sources">
+          <summary>Cách dùng lịch</summary>
+          <p>Điền khối lượng bạn đã duy trì trong vài tuần gần đây. Các khung ngắn dành cho giai đoạn chuẩn bị cuối, và lịch sẽ giảm tải trước giải nếu nền phù hợp. Chọn ngày giải khác nếu cần thêm thời gian xây nền.</p>
+          <p><a href="https://www.baa.org/races/boston-marathon/info-for-athletes/boston-marathon-training/" target="_blank" rel="noopener">Nguyên tắc xây nền của B.A.A.</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/37163550/" target="_blank" rel="noopener">Nghiên cứu giảm tải</a> · <a href="https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/" target="_blank" rel="noopener">Đi bộ xen chạy của NHS</a></p>
+        </details>
+      </div>
+    </section>
+
+    <section id="shop" class="screen center" role="dialog" aria-labelledby="shopTitle" hidden>
+      <div class="card wide">
+        <h2 id="shopTitle">Sản phẩm trên Shopee</h2>
+        <ul id="shopItems"></ul>
+        <button type="button" class="go" data-shut>Đóng</button>
+      </div>
+    </section>
 
     <!-- Chọn đường chạy -->
     <section id="picker" class="screen center" role="dialog" aria-label="Chọn đường chạy" hidden>
@@ -168,15 +231,30 @@
         <fieldset>
           <legend>Cung đường Bắc Ninh Legacy Marathon</legend>
           <div class="opts" data-key="mode">
-            <button type="button" data-v="bnwalk" title="Kéo tới đâu xem tới đó, có pace và giờ tới theo kế hoạch">Xem trước đường</button>
-            <button type="button" data-v="bn" title="Các đoạn đáng xem nhất, khoảng 17 phút">42K rút gọn</button>
-            <button type="button" data-v="bnfull" title="Đủ 42,2 km, chạy theo giờ thật">42K đủ</button>
+            <button type="button" data-v="bnwalk" title="Tự chạy theo pace kế hoạch, có thể kéo tới địa danh cần xem">Xem 42 km</button>
+          </div>
+          <div class="opts" data-key="mode">
+            <button type="button" data-v="bnhmwalk">Xem 21 km</button>
+            <button type="button" data-v="bnhm">Đua 21 km</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Tây Hồ Half Marathon · 12/04/2026</legend>
+          <div class="opts" data-key="mode" aria-label="Xem trước cung Tây Hồ">
+            <button type="button" data-v="hotay-5k-walk">Xem 5 km</button>
+            <button type="button" data-v="hotay-15k-walk">Xem 15 km</button>
+            <button type="button" data-v="hotay-hm-walk">Xem 21,0975 km</button>
+          </div>
+          <div class="opts" data-key="mode" aria-label="Đua trên cung Tây Hồ">
+            <button type="button" data-v="hotay-5k">Đua 5 km</button>
+            <button type="button" data-v="hotay-15k">Đua 15 km</button>
+            <button type="button" data-v="hotay-hm">Đua 21,0975 km</button>
           </div>
         </fieldset>
         <fieldset id="fsSky">
           <legend>Trời</legend>
           <div class="opts" data-key="sky">
-            <button type="button" data-v="gio">Đúng giờ và thời tiết ngày chạy</button>
+            <button type="button" data-v="gio" id="skyRace">Đúng giờ và thời tiết ngày chạy</button>
             <button type="button" data-v="ngay">Ban ngày cho dễ nhìn</button>
           </div>
         </fieldset>
@@ -189,7 +267,6 @@
               <button type="button" data-v="800">800 m</button>
               <button type="button" data-v="10k">10K</button>
               <button type="button" data-v="hm" title="Bán marathon, 21,1 km">HM</button>
-              <button type="button" data-v="fm" title="Marathon, 42,2 km">FM</button>
               <button type="button" data-v="free">Tự do</button>
             </div>
         </fieldset>
@@ -227,17 +304,17 @@
           <div><dt>Nhảy</dt><dd>qua rào, chướng ngại</dd></div>
           <div><dt>Gel</dt><dd>ăn gel mang theo</dd></div>
           <div><dt>Vẫy</dt><dd>vẫy tay chào</dd></div>
-          <div><dt>Quay đầu</dt><dd>chạy ngược đường, bấm lần nữa để chạy xuôi</dd></div>
+          <div><dt>Ngoài phố</dt><dd>giữ cần sang trái hoặc phải để xoay hướng chạy 360°</dd></div>
           <div><dt>Bản đồ nhỏ</dt><dd>chạm để phóng to</dd></div>
           <div><dt>Lời nhắc</dt><dd>hiện giữa màn hình, chạm thẳng vào để thở, lấy nước, xử lý sự cố</dd></div>
         </dl>
         <dl class="keys with-kbd">
           <div><dt><kbd>W</kbd></dt><dd>chạy</dd></div>
-          <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>sang trái, phải</dd></div>
+          <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>xoay hướng 360° ngoài phố, đổi làn khi đua trong sân</dd></div>
           <div><dt><kbd>Shift</kbd></dt><dd>tăng tốc, tốn thể lực</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>nhảy</dd></div>
           <div><dt><kbd>S</kbd></dt><dd>giảm tốc</dd></div>
-          <div><dt><kbd>X</kbd></dt><dd>quay đầu, chạy ngược đường</dd></div>
+          <div><dt><kbd>X</kbd></dt><dd>quay đầu khi chạy trong sân</dd></div>
           <div><dt><kbd>F</kbd></dt><dd>thở theo nhịp</dd></div>
           <div><dt><kbd>E</kbd></dt><dd>lấy nước, hoa quả, gel ở trạm</dd></div>
           <div><dt><kbd>G</kbd></dt><dd>ăn gel mang theo</dd></div>

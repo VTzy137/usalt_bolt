@@ -18,11 +18,11 @@ Cho người cùng mạng Wi-Fi/LAN vào chơi: `npm run share`, rồi gửi h�
 | Phím | Tác dụng |
 | --- | --- |
 | `W` / `↑` | Chạy |
-| `A` `D` / `←` `→` | Sang trái, sang phải |
+| `A` `D` / `←` `→` | Giữ để xoay hướng chạy 360° ngoài phố, đổi làn khi đua trong sân |
 | `Shift` | Tăng tốc (tốn thể lực) |
 | `Space` | Nhảy qua rào; sát vạch đích thì đánh ngực về đích |
 | `F` | Thở theo nhịp: bấm khi vòng tròn khép lại |
-| `X` | Quay đầu chạy ngược đường, bấm lần nữa để chạy xuôi (chỉ bị nhắc, không bị chặn) |
+| `X` | Quay đầu khi chạy trong sân |
 | `E` | Lấy nước, hoa quả, gel ở trạm tiếp sức (chạy sát mép đường) |
 | `G` | Ăn một gói gel mang theo |
 | `H` | Vẫy tay chào |
@@ -37,7 +37,7 @@ Cho người cùng mạng Wi-Fi/LAN vào chơi: `npm run share`, rồi gửi h�
 | `R` / `M` / `Esc` | Chạy lại / tắt tiếng / tạm dừng |
 | Kéo chuột, lăn chuột | Xoay, phóng camera (nhấp đúp để về mặc định) |
 
-Trên điện thoại có cần điều khiển ảo và nút Tăng tốc, Nhảy, Vẫy, Gel, Quay đầu. Các lời nhắc hiện trên màn hình đều chạm vào được.
+Trên điện thoại, giữ cần điều khiển sang trái hoặc phải để xoay hướng khi chạy ngoài phố. Các lời nhắc hiện trên màn hình đều chạm vào được.
 
 ## Nhân vật
 
@@ -61,7 +61,11 @@ Lựa chọn cũng ảnh hưởng lúc chạy. Cự ly dài thì tốc độ ch�
 
 Goya Strides 3, Goya Plus và Huawei Watch Fit 4 được dựng lại theo ảnh sản phẩm; tên và nhãn hiệu thuộc về các hãng, game không phải sản phẩm của họ. Trong game hai đôi Goya được tính như giày tập êm vì chưa có số đo để so.
 
-Muốn gắn link bán hàng thì mở `src/products.js`, dán địa chỉ `https://...` vào `link` của món đó (có sẵn chỗ cho hai đôi giày, đồng hồ và gel). Có link thì nút "Xem ..." hiện ngay dưới món đó trong phòng chỉnh nhân vật, để trống thì không hiện gì.
+[Google Sheets sản phẩm](https://docs.google.com/spreadsheets/d/11TbCgjlqv8fiNZj0B3jNtn1Z2aUlAvoUlfzyCrkaAuU/edit) là nơi lấy và yêu cầu link Shopee. Đọc `Tong_Hop` theo nhóm Chạy bộ & Marathon hoặc cột Dự án / Kênh áp dụng ghi Web Chạy bộ. Với món còn thiếu, ghi tên, tiêu chí chọn và từ khóa trong `Can_Them_Chay_Bo`. Điền link tìm được vào cột **Link Shopee** của yêu cầu tương ứng.
+
+`src/products.js` lưu bản dùng trong game. Khi cập nhật, lấy đúng URL Shopee và tên sản phẩm từ bảng rồi ghép với mã trang bị tương ứng. Các mẫu có link hiện nút mở đúng sản phẩm trong phần chỉnh trang bị. Link cũ chờ xác minh tên nằm trong tab `Link_Cu_San_Co`.
+
+Nút **Sản phẩm** ở màn hình chính mở danh sách `SHOP_ITEMS` trong cùng file. Các mục có `equipment` khớp với mã trang bị cũng hiện link ngay dưới món tương ứng trong phòng chỉnh nhân vật.
 
 ## Kế hoạch chạy và thời tiết
 
@@ -81,29 +85,52 @@ Cung đường Bắc Ninh có hai cách xem: đúng giờ và thời tiết ngà
 
 Sân vận động chọn được sáng sớm, theo giờ giải, ban ngày, hoàng hôn, ban đêm.
 
+## Giáo án trước giải
+
+Mở **Giáo án trước giải** ở màn hình chính. Chọn cự ly, ngày giải, 4, 8, 12 hoặc 16 tuần, số buổi chạy mỗi tuần, tổng km gần đây và buổi dài nhất. Lịch hiện ngày và nội dung từng buổi, tổng km, buổi dài và các tuần giảm tải. Với nền còn thấp, phần này hiện lịch xây nền theo khối lượng đã nhập. Pace mục tiêu tham khảo lấy từ hồ sơ người chạy.
+
 ## Cự ly
 
-100 m, 200 m, 400 m, 800 m, 10 km, bán marathon (21,1 km), marathon (42,2 km) và chạy tự do.
+Trong sân có 100 m, 200 m, 400 m, 800 m, 10 km, bán marathon (21,1 km) và chạy tự do. Cung marathon Bắc Ninh nằm trong **Xem 42 km**.
 
-Ba cự ly dài được rút gọn để chơi trong khoảng 6 tới 10 phút, pace mục tiêu nào cũng vậy; đồng hồ và số km vẫn tính như chạy thật. Muốn đổi thì sửa `scale` trong `src/races.js`. Chạy dài có thêm thanh năng lượng: cạn là "đụng tường", chạy chậm hẳn cho tới khi ăn gel.
+10 km và bán marathon trong sân được rút gọn để người chạy xem một lượt ngắn. Đồng hồ và số km dùng cùng hệ số trong `src/races.js`. Chế độ đua đường dài có thêm thanh năng lượng.
 
 ## Cung đường Bắc Ninh Legacy Marathon
 
 | Chế độ | Nội dung |
 | --- | --- |
-| 42K rút gọn | 15 đoạn đáng xem nhất, đúng tỉ lệ thật, khoảng 17 phút với pace 5:30. Giữa hai đoạn có bản đồ báo đang ở đâu |
-| 42K đủ | Chạy trọn 42,2 km theo đúng pace mục tiêu: pace 5:30 thì gần 4 tiếng |
-| Xem trước đường | Kéo tới đâu xem tới đó, không tính giờ, có pace và giờ tới theo kế hoạch |
+| Xem 42 km | Tự chạy từ vạch xuất phát theo từng đoạn pace trong kế hoạch, kể cả đoạn đi bộ qua trạm. Có thể kéo đến bất cứ km nào |
+| Xem 21 km / Đua 21 km | Xuất phát 05:00 ở Lý Thái Tông – Hồ Đôi, vòng sau Tượng đài Lý Thái Tổ, quay đầu ở Huyền Quang tại nút Văn Miếu rồi về Hồ Đôi. Giới hạn 3 giờ 30 phút, đóng cự ly 08:30 |
 
-Thanh kéo khi xem đường: chấm vàng là địa danh, vạch xanh là trạm nước, vạch đỏ là chốt cắt giờ. Bấm 1×, 4×, 12× để tự chạy dọc cung đường nhanh hay chậm. Nút "Xem ảnh thật" mở Google Street View ở đúng chỗ và đúng hướng đang nhìn. Cờ và băng rôn chỉ có ở gần vạch xuất phát, đích và thưa thớt ở các mốc km. Người điều hướng chỉ đứng ở trạm nước và chỗ rẽ, thêm một nhóm nhỏ ở vạch xuất phát và đích.
+Trên thanh xem đường, chấm vàng là địa danh, vạch xanh là trạm nước và vạch đỏ là chốt giờ. Chọn 1× để xem đúng tốc độ theo pace, hoặc 4× và 12× để xem nhanh. Nút **Xem ảnh thật** mở Google Street View ở chỗ đang đứng. Cờ và băng rôn tập trung ở vạch xuất phát, đích và vài mốc km.
+
+Trong **Xem 42 km**, bấm phím di chuyển hoặc dùng cần lái để chuyển sang điều khiển tay. Bấm **Tự chạy** hoặc `Q` để tiếp tục theo kế hoạch. Ngoài phố, giữ `A`/`D` để xoay người và kéo chuột để đổi góc nhìn. Chọn **Địa danh** để tới từng lượt đi ngang.
+
+Biển km, địa danh, trạm và chốt giờ trong phố đọc được từ cả hai hướng. Tọa độ tuyến và giờ chốt đang dùng là dữ liệu tham khảo của bản mô phỏng.
 
 Bấm vào bản đồ nhỏ ở góc (hoặc phím `V`) để mở bản đồ lớn cả cung đường: mình đang ở đâu, đoạn nào đã qua, trạm nước, chốt cắt giờ, địa danh. Lăn chuột hoặc chụm hai ngón để phóng, kéo để dời. Bấm vào cung đường để biết đó là km thứ mấy; khi xem đường thì tới thẳng chỗ đó được. Mở bản đồ thì cuộc chạy tạm dừng.
 
-Hai chế độ đua có trạm nước mỗi 1,5 km, có cả hoa quả; phần xem đường đặt trạm theo bản đồ của giải. Hai bên đường có rào. Người chạy phong trào giữ tốc độ từ sub 4:30 trở lên; họ xuất phát trước để lúc nào phía trước cũng có người mà đuổi. Bảng kết quả xếp theo giờ chip, tính từ lúc từng người qua vạch xuất phát.
+Trạm tiếp sức đặt theo từng sơ đồ cự ly. Chế độ đua 21 km xếp hạng theo giờ chip, tính từ lúc từng người qua vạch xuất phát.
 
 Đường, hồ và mặt bằng nhà lấy từ bản đồ thật, chỉ dựng nhà nằm sát đường chạy và vài tòa cao nhìn thấy từ xa. Chiều cao nhà đo từ ảnh vệ tinh năm 2023, màu mái theo ảnh chụp từ trên cao. Chừng sáu chục tòa lớn được ghi riêng số tầng, màu tường, kiểu mái theo ảnh. Nhà ống hai bên thì màu tường và cửa sổ chỉ là ước đoán, và không nhà nào đề tên quán. Dải phân cách có ba cỡ (hẹp có lan can, vừa trồng cây, rộng có thảm cỏ), bề rộng đo từ ảnh vệ tinh; xe, dải phân cách, hàng rào cây là vài mẫu làm kỹ rồi lặp lại khắp cung đường.
 
 Công trình tiêu biểu dựng đúng vị trí, hướng và hình khối theo ảnh chụp, không có chi tiết nhỏ. Cổng Đền Cùng đặt theo ảnh từ trên cao nên có thể lệch vài mét. Ban tổ chức không công bố file GPS nên lộ trình được dò theo tên phố trên bản đồ của giải.
+
+## Cung đường Tây Hồ Half Marathon 2026
+
+Trong **Đường chạy**, chọn **Xem** hoặc **Đua** 5 km, 15 km hay 21,0975 km. Trong phần xem trước, kéo thanh hoặc chọn địa danh để đến đoạn cần xem. Phím `V` mở bản đồ lớn. **Cả cung** hiện lộ trình đang chọn và **Cả hồ** hiện toàn bộ khu vực.
+
+| Cự ly | Xuất phát | Đóng đường | Giới hạn | Chốt trên đường |
+| --- | --- | --- | --- | --- |
+| 5 km | 06:15 | 07:35 | 1 giờ 20 phút | — |
+| 15 km | 05:00 | 07:30 | 2 giờ 30 phút | Km 11 lúc 06:50 |
+| 21,0975 km | 03:00 | 06:50 | 3 giờ 30 phút | Km 17 lúc 06:00 |
+
+Hai hồ, phố và cây đã được ghi nhận trong [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL) nằm trong `public/hotay/map.json`. Mặt bằng nhà kết hợp OpenStreetMap và [Overture Maps Foundation, bản 2026-12-16.0, gồm dữ liệu Google Open Buildings và Microsoft Global ML Building Footprints](https://docs.overturemaps.org/attribution/#buildings). Lan can, hè đá và hàng cây Thanh Niên được bổ sung ở những đoạn có ảnh đối chiếu. Mô hình các địa danh, kích thước cây, chiều cao nhà thiếu dữ liệu và một phần vỉa hè là ước lượng. [Ảnh đối chiếu lan can ven hồ](https://vnexpress.net/ha-noi-chinh-trang-ven-ho-tay-4533815.html) · [Ảnh đường Thanh Niên](https://vietnam.vnanet.vn/vietnamese/long-form/duong-thanh-nien-trong-nhip-song-thu-do-483439.html).
+
+Các tệp `5k.json`, `15k.json` và `hm.json` lưu tim đường, bề rộng, tên phố, trạm và các điểm quay đầu riêng cho từng cung. Cung 5 km quay đầu hai lần ở Quảng Bá. Tim đường được dựng theo sơ đồ người dùng cung cấp và mạng đường OpenStreetMap. Trò chơi dùng chiều dài cự ly của giải cho đồng hồ và mốc km. Vị trí cổng, trạm và mốc là xấp xỉ. Cung Hồ Tây dùng ánh sáng theo giờ chạy ngày 12/04/2026. [Thông tin giải](https://sovhtt.hanoi.gov.vn/giai-chay-tay-ho-half-marathon-chinh-thuc-tro-lai/).
+
+Khi thêm giải mới trên cùng khu vực, đặt tệp tuyến mới dưới `public/hotay/`, khai báo thông số trong `src/races.js` và thêm lựa chọn trong `index.html`. Để tạo lại dữ liệu, cài NumPy và DuckDB rồi chạy `python3 tools/build_hotay.py <thư mục lưu dữ liệu> --download --overture`. Chạy `node tools/check_hotay_routes.mjs` để kiểm tra.
 
 ## Gắn quảng cáo
 
@@ -153,7 +180,8 @@ Nhiều ảnh thì chia lần lượt cho các chỗ. Để trống thì rào ch
 | `src/interact.js` | Thở theo nhịp, trạm tiếp sức, sự cố, vẫy tay, đánh ngực |
 | `src/course.js` | Xu, nước, tia sét, rào, bàn tiếp sức |
 | `src/game.js` | Luật chơi, đối thủ, camera. Các hằng số cân bằng nằm ở đầu file |
-| `src/road.js` | Hình học đường chạy trên phố, chuyển đoạn trong bản rút gọn |
+| `src/road.js` | Hình học đường chạy trên phố |
+| `src/training.js` | Lịch tập từng tuần tính theo ngày giải và nền chạy hiện tại |
 | `src/city.js`, `src/landmarks.js` | Mặt đất, cờ, rào, khán giả, bản đồ nhỏ; các công trình Bắc Ninh |
 | `src/houses.js`, `src/roadside.js` | Nhà cửa, chỗ gắn biển; cây, tường, cột điện, cầu vượt |
 | `src/tour.js` | Thanh kéo khi xem đường |
@@ -186,3 +214,13 @@ python tools/build_bacninh.py <thư mục chứa dữ liệu bản đồ>
 ```
 
 Lệnh đầu tải mái nhà, chiều cao nhà và xếp nhóm màu mái từ ảnh Esri World Imagery (chỉ giữ số thứ tự nhóm màu, không lưu ảnh), chỉ cần chạy một lần. Lệnh sau tự tải thêm khoảng 18 MB từ Overpass nếu thư mục chưa có. Thêm `--preview xem.png` để xuất ảnh xem trước.
+
+Sau khi dựng bản đồ, đối chiếu lại các điểm cây với ảnh Esri World Imagery. Ảnh chỉ nằm trong thư mục đệm cục bộ. Dữ liệu trò chơi lưu vị trí và nhóm hình dáng, với kích thước tán ước lượng từ ảnh nhìn từ trên xuống.
+
+```sh
+python3 tools/refine_bacninh_trees.py public/bacninh.json --cache /tmp/bacninh-imagery --out public/bacninh.json
+```
+
+`node tools/check_bacninh_route.mjs` kiểm tra lần lượt địa danh, cột mốc và từng mét trên tuyến mô phỏng.
+
+Sau khi cập nhật `public/bacninh.json`, chạy `node tools/build_bacninh_half.mjs` để tạo lại tuyến 21 km. Tệp tuyến riêng dùng chung phố, nhà và địa danh của bản đồ Bắc Ninh. Vị trí quay đầu, vạch và các trạm được đối chiếu theo sơ đồ cự ly. [Ngày giải và các cự ly](https://baobacninhtv.vn/bg2/tp-bac-giang-nhip-song-do-thi/giai-chay-bac-ninh-legacy-marathon-dau-chan-mien-quan-ho-lan-thu-3-dien-ra-ngay-10-1-2027-postid459891.bbg).

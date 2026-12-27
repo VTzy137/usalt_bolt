@@ -58,6 +58,7 @@ form { display: grid; gap: 14px; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 legend { padding: 0 0 6px; font-weight: 600; font-size: 17px; color: var(--muted); }
 .opts { display: flex; gap: 6px; }
+.opts + .opts { margin-top: 6px; }
 .opts button { flex: 1; padding: 11px 6px; white-space: nowrap; }
 .opts button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
 .modes { display: grid; grid-template-columns: repeat(4, 1fr); }
@@ -85,8 +86,12 @@ legend { padding: 0 0 6px; font-weight: 600; font-size: 17px; color: var(--muted
 .touch-only { display: none; }
 body.touch .touch-only { display: grid; grid-template-columns: 1fr; font-size: 17px; }
 .touch-only dt { flex: none; width: 5.2em; font-weight: 700; color: var(--paper); }
-#picker, #help { z-index: 2; background: rgb(16 27 24 / 0.72); }
-#picker .card, #help .card { width: 520px; gap: 15px; }
+#picker, #help, #shop { z-index: 2; background: rgb(16 27 24 / 0.72); }
+#picker .card, #help .card, #shop .card { width: 520px; gap: 15px; }
+#shopItems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; list-style: none; padding: 0; }
+#shopItems a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; height: 100%; padding: 8px 12px; border-radius: 4px; color: var(--paper); background: rgb(246 243 234 / 0.08); text-decoration: none; }
+#shopItems a::after { content: '↗'; color: var(--volt); }
+#shopItems a:hover, #shopItems a:focus-visible { background: rgb(246 243 234 / 0.18); }
 #pickNote { min-height: 2.6em; color: var(--muted); }
 
 /* ---------- kế hoạch chạy ---------- */
@@ -137,6 +142,30 @@ polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round
 #plBody summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 #plBody details p { font-size: 17px; }
 #plBody a, #credit a { color: var(--volt); }
+
+#training .card { width: min(680px, 100%); }
+#training header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+#trainingForm { display: grid; gap: 12px; margin: 10px 0 14px; }
+.training-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
+.training-inputs label { display: grid; gap: 4px; color: var(--muted); font-size: 17px; }
+.training-inputs input, .training-inputs select {
+  width: 100%; min-width: 0; min-height: 40px; padding: 7px 9px; border: 1px solid rgb(246 243 234 / 0.28);
+  background: var(--ink); color: var(--paper); font: inherit; border-radius: 4px; color-scheme: dark;
+}
+#trainingForm .go { justify-self: start; }
+#trainingSummary:empty { display: none; }
+#trainingResult { display: grid; gap: 6px; margin: 12px 0; }
+#trainingResult details { background: rgb(246 243 234 / 0.06); border: 1px solid rgb(246 243 234 / 0.14); border-radius: 4px; }
+#trainingResult summary { cursor: pointer; padding: 9px 11px; }
+#trainingResult summary span { display: inline-block; margin-inline-start: 8px; color: var(--muted); font-size: 16px; }
+#trainingResult ul { margin: 0; padding: 0 11px 8px; list-style: none; }
+#trainingResult li { display: grid; grid-template-columns: minmax(80px, 112px) 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid rgb(246 243 234 / 0.1); }
+#trainingResult time, #trainingResult li p { color: var(--muted); font-size: 16px; }
+#trainingResult li[data-kind="race"] strong { color: var(--volt); }
+.training-sources { margin-top: 12px; color: var(--muted); font-size: 17px; }
+.training-sources summary { cursor: pointer; }
+.training-sources p { margin-top: 7px; }
+.training-sources a { color: var(--volt); }
 
 /* ---------- phòng thay đồ ---------- */
 #editor { position: fixed; inset: 0; pointer-events: none; }
@@ -258,8 +287,7 @@ kbd {
 
 #street { font-size: 17px; color: var(--volt); }
 #air { font-size: 17px; line-height: 1.2; }
-#hud #wrong { position: absolute; z-index: 1; left: 50%; top: 220px; transform: translateX(-50%); padding: 9px 12px 9px 16px; background: var(--clay); font: italic 700 23px/1.1 var(--font); white-space: nowrap; }
-#wrong b { margin-left: 8px; padding: 4px 9px; border-radius: 3px; background: var(--paper); color: var(--ink); font-size: 18px; }
+#hud #wrong { position: absolute; z-index: 1; left: 50%; top: 240px; transform: translateX(-50%); padding: 7px 12px; background: var(--clay); font: 700 18px/1.1 var(--font); white-space: nowrap; }
 #credit { font-size: 15px; color: var(--muted); }
 
 /* ---------- ngoài phố ---------- */
@@ -269,19 +297,17 @@ kbd {
   top: 168px;
   transform: translateX(-50%);
   max-width: calc(100vw - 30px);
-  padding: 6px 20px 8px;
-  background: #b3161c;
-  color: #ffe9a8;
-  font: italic 800 30px/1.05 var(--font);
+  padding: 7px 16px 8px;
+  background: rgb(20 32 29 / 0.93);
+  color: #fffaf0;
+  border-left: 4px solid #65c6a3;
+  font: italic 800 25px/1.05 var(--font);
   text-align: center;
-  opacity: 0;
 }
-#place.on { animation: place 4s both; }
-@keyframes place {
-  0% { opacity: 0; transform: translate(-50%, -10px); }
-  8%, 85% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, 0); }
-}
+#place[data-kind='km'] { border-color: #ed7669; }
+#place[data-kind='cut'] { border-color: #ffbd67; }
+#place[data-kind='water'] { border-color: #73bdf8; }
+#placeDetail { display: block; margin-top: 3px; color: var(--muted); font: 600 17px/1.1 var(--font); }
 #hop { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgb(16 27 24 / 0.94); }
 #hopMap { width: min(860px, 94vw, 96vh); height: auto; }
 #hop div { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px; padding: 0 14px; text-align: center; font: italic 700 30px/1.1 var(--font); }
@@ -306,6 +332,8 @@ kbd {
 #atlasFoot i { width: 20px; height: 5px; background: var(--c); }
 #atlasFoot .dot { width: 10px; height: 10px; border-radius: 50%; }
 #atlasFoot .box { width: 12px; height: 10px; }
+#atlasSource { display: inline-block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+#atlasSource a { color: inherit; }
 #atlasPick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; }
 #atlasPick button { background: var(--volt); color: var(--ink); padding: 9px 14px; }
 #atlasPick button:hover { background: #e8ff62; }
@@ -321,10 +349,12 @@ kbd {
 .tour-row { display: flex; align-items: center; gap: 12px; }
 #tour .tour-row button, #tourReal { padding: 9px 14px; font: 600 17px/1 var(--font); white-space: nowrap; }
 #tourPlay { min-width: 74px; }
+#tourControl { color: var(--muted); white-space: nowrap; font: 600 16px/1 var(--font); }
 #tourRate { display: flex; gap: 4px; }
 #tour #tourRate button { padding-inline: 11px; }
 #tour #tourRate button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
 #tourAt { flex: 1; min-width: 0; font: italic 700 23px/1.1 var(--font); color: var(--volt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tourStops { width: 90px; max-width: 100%; padding: 7px 4px; color: var(--paper); background: var(--ink); border: 1px solid rgb(246 243 234 / 0.25); border-radius: 4px; font: 600 16px var(--font); }
 #tourReal { color: var(--ink); background: var(--volt); border-radius: 4px; text-decoration: none; }
 #tourReal:hover { background: #e8ff62; }
 #tourReal:focus-visible, #tourBar:focus-visible { outline: 3px solid var(--volt); outline-offset: 2px; }
@@ -450,6 +480,9 @@ tr.me td { background: rgb(217 245 59 / 0.18); color: var(--paper); font-weight:
 #tGel { right: calc(110px + env(safe-area-inset-right)); bottom: 108px; width: 62px; height: 62px; border-radius: 50%; background: #ff9d3c; color: var(--ink); font: italic 700 18px/1 var(--font); padding: 0; }
 
 #tTurn { left: calc(28px + env(safe-area-inset-left)); bottom: 172px; padding: 11px 10px; background: var(--ink-glass); font-size: 16px; }
+.tour-touch #stick { bottom: calc(var(--tour-height, 150px) + 24px + env(safe-area-inset-bottom)); width: 105px; height: 105px; }
+.tour-touch #knob { inset: 29px; }
+.tour-touch #tSprint, .tour-touch #tJump, .tour-touch #tWave, .tour-touch #tGel { display: none; }
 body.touch #troublePad { display: flex; }
 body.touch #breath { left: auto; right: calc(118px + env(safe-area-inset-right)); bottom: 128px; }
 body.touch #breath em { display: none; }

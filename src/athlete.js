@@ -494,7 +494,8 @@ export function createAthlete(key, look) {
     root,
     /** Độ cao mắt lúc này, dùng cho camera góc nhìn thứ nhất. */
     get eyeY() {
-      return new THREE.Vector3().setFromMatrixPosition(B.head.matrixWorld).y + (info.height - J.head.y) * 0.55;
+      B.head.updateWorldMatrix(true, false);
+      return B.head.matrixWorld.elements[13] + (info.height - J.head.y) * 0.55;
     },
     eye: J.head.y + (info.height - J.head.y) * 0.55,
     height: info.height,

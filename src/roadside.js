@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Mesher, rgb, rnd, scatter } from './mesher.js';
 import { unpack } from './road.js';
 import { canvas, paintGeo } from './kit.js';
@@ -37,40 +38,31 @@ function limb(from, to, r) {
   return tint(g.translate(from[0] + v.x / 2, from[1] + v.y / 2, from[2] + v.z / 2), 0.8);
 }
 
-/** Cây: thân gỗ, cành và nhiều mảng lá đặt quanh tán. big: lá to bản. */
-function treeGeo({ trunk, r, tall, cards, size, stem = 0.15, big = false }) {
-  const parts = trunk > 1 ? trunkGeo(trunk + tall * 0.35, stem) : [];
-  if (trunk > 1) for (let i = 0; i < 5; i++) {
-    const a = i * 1.257 + 0.4;
-    parts.push(limb([0, trunk * (0.86 + 0.05 * i), 0], [Math.cos(a) * r * 0.62, trunk + tall * (0.36 + 0.1 * (i % 3)), Math.sin(a) * r * 0.62], stem * 0.42));
-  }
-  const cy = trunk + tall / 2;
-  const order = Array.from({ length: cards }, (_, i) => i).sort((a, b) => (a % 2) - (b % 2) || a - b); // số chẵn trước: nửa đầu đã phủ đều cả tán
-  for (const i of order) {
-    const y = 1 - (2 * (i + 0.5)) / cards;
+/** Lá tụ ở đầu cành, chừa khoảng trống bên trong tán. Bụi chỉ có cành sát đất. */
+function treeGeo({ trunk, spread, rise, branches, cards, size, stem = 0.12 }) {
+  const parts = trunk ? trunkGeo(trunk + rise * 0.40, stem, { lime: Math.min(1, trunk * 0.4) }) : [];
+  for (let i = 0; i < branches; i++) {
     const a = i * 2.39996;
-    const q = Math.sqrt(1 - y * y);
-    const dir = new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q);
-    const k = 0.5 + rnd() * 0.32;
-    const g = fit(new THREE.PlaneGeometry(size, size), leafCell(big ? i % 2 : i % 4, big ? 1 : 0)).rotateZ(rnd() * 6);
-    g.lookAt(new THREE.Vector3(dir.x + (rnd() - 0.5) * 1.1, dir.y * 0.7 + (rnd() - 0.5) * 0.9, dir.z + (rnd() - 0.5) * 1.1));
-    g.translate(dir.x * r * k, cy + (dir.y * tall * k) / 1.15, dir.z * r * k);
-    const p = g.attributes.position;
-    const nor = [];
-    const col = [];
-    for (let j = 0; j < p.count; j++) {
-      const v = new THREE.Vector3(p.getX(j) / r, (p.getY(j) - cy) / (tall / 2), p.getZ(j) / r).normalize();
-      nor.push(v.x, v.y * 0.8 + 0.35, v.z);
-      const s = 0.85 + 0.55 * Math.max(0, Math.min(1, (p.getY(j) - trunk) / tall));
-      col.push(s, s, s);
+    const reach = spread * (0.38 + rnd() * 0.64);
+    const tip = [Math.cos(a) * reach, trunk + rise * (0.40 + 0.60 * rnd()), Math.sin(a) * reach];
+    if (trunk) {
+      const fork = [tip[0] * 0.46, tip[1] - rise * 0.27, tip[2] * 0.46];
+      parts.push(limb([0, trunk * (0.78 + rnd() * 0.34), 0], fork, stem * 0.47));
+      parts.push(limb(fork, tip, stem * 0.22));
     }
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    parts.push(g.toNonIndexed());
+    for (let j = 0; j < cards; j++) {
+      const width = size * (0.68 + rnd() * 0.62);
+      const nx = Math.cos(a + j * 1.5);
+      const nz = Math.sin(a + j * 1.5);
+      const g = fit(new THREE.PlaneGeometry(width, width * 0.83), leafCell((i + j) % 4, 0)).rotateZ(rnd() * 6);
+      g.lookAt(new THREE.Vector3(nx, 0.3 + rnd() * 0.95, nz));
+      const y = Math.max(width * 0.41, tip[1] + (rnd() - 0.5) * size);
+      g.translate(tip[0] + nx * width * 0.34, y, tip[2] + nz * width * 0.34);
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => [nx * 0.75, 0.68, nz * 0.75]).flat(), 3));
+      parts.push(tint(g, 0.85 + rnd() * 0.28));
+    }
   }
-  const geo = mergeGeometries(parts);
-  geo.userData.shade = geo.attributes.position.count - Math.floor(cards / 2) * 6; // xem scatter()
-  return geo;
+  return mergeGeometries(parts);
 }
 
 /** Bụi cắt tròn: lõi lá kín, bên ngoài lởm chởm vài cụm lá cho khỏi nhẵn như quả bóng. */
@@ -87,7 +79,7 @@ function ballGeo() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => [dir.x, dir.y * 0.8 + 0.35, dir.z]).flat(), 3));
     parts.push(tint(g, 0.8 + 0.25 * y));
   }
-  return mergeGeometries(parts);
+  return mergeGeometries(parts).scale(1, 0.58, 1);
 }
 
 /** Cau vua: thân nhẵn, chùm lá dài rủ xuống. */
@@ -95,7 +87,7 @@ function palmGeo() {
   const parts = trunkGeo(6.4, 0.2, { cell: STEM, lime: 0 });
   const neck = paintGeo(fit(new THREE.CylinderGeometry(0.1, 0.16, 1, 7).translate(0, 6.7, 0), STEM), '#a9d06a');
   parts.push(neck);
-  const N = 13;
+  const N = 10;
   for (let i = 0; i < N; i++) {
     const g = fit(new THREE.PlaneGeometry(1.35, 3.1, 1, 5).translate(0, 1.55, 0), FROND);
     const p = g.attributes.position;
@@ -113,15 +105,15 @@ function palmGeo() {
 
 /** Bàng Đài Loan: tán xòe thành từng tầng ngang. */
 function tierGeo() {
-  const parts = trunkGeo(6.4, 0.1, { lime: 0 });
-  [[2.7, 1.9], [3.35, 2.25], [4.1, 2.2], [4.9, 1.9], [5.6, 1.45], [6.2, 0.9]].forEach(([y, r], f) => {
-    const n = r > 1.6 ? 9 : r > 1 ? 7 : 4;
+  const parts = trunkGeo(5.4, 0.075, { lime: 0 });
+  [[2.1, 1.3], [2.9, 1.65], [3.7, 1.55], [4.45, 1.25], [5.2, 0.75]].forEach(([y, r], f) => {
+    const n = r > 1.4 ? 5 : r > 1 ? 4 : 3;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + f * 0.7;
       const out = r * (0.5 + rnd() * 0.25);
       if (r > 1 && i % 2) parts.push(limb([0, y - 0.25, 0], [Math.cos(a) * r, y + 0.12, Math.sin(a) * r], 0.028));
       // cụm lá lệch cao thấp, nghiêng mỗi cụm một kiểu cho tầng không phẳng như cái đĩa
-      const g = fit(new THREE.PlaneGeometry(1.75, 1.75), leafCell(i % 4, 0)).rotateZ(rnd() * 6).rotateX(-Math.PI / 2 - 0.35 + rnd() * 0.85).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * out, y + (rnd() - 0.35) * 0.6, Math.sin(a) * out);
+      const g = fit(new THREE.PlaneGeometry(1.26, 1.16), leafCell(i % 4, 0)).rotateZ(rnd() * 6).rotateX(-Math.PI / 2 - 0.35 + rnd() * 0.85).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * out, y + (rnd() - 0.35) * 0.6, Math.sin(a) * out);
       g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
       parts.push(tint(g, 1.05));
     }
@@ -144,40 +136,82 @@ function leafMaterial(map) {
 export function buildTrees(tiles, data, blocked) {
   const leaf = leafMaterial(photo.tree);
   const kinds = [
-    [treeGeo({ trunk: 3.6, r: 3.5, tall: 5.6, cards: 36, size: 3.5, stem: 0.24 }), leaf],
-    [treeGeo({ trunk: 2.9, r: 2.3, tall: 4.2, cards: 30, size: 2.8 }), leaf],
-    [treeGeo({ trunk: 2.1, r: 1.35, tall: 2.7, cards: 20, size: 1.8, stem: 0.09, big: true }), leaf],
+    [treeGeo({ trunk: 3.4, spread: 3.2, rise: 4.2, branches: 8, cards: 4, size: 2.3, stem: 0.23 }), leaf],
+    [treeGeo({ trunk: 2.65, spread: 2.05, rise: 3.2, branches: 6, cards: 3, size: 1.6 }), leaf],
+    [treeGeo({ trunk: 1.75, spread: 1.42, rise: 1.85, branches: 5, cards: 2, size: 1.15, stem: 0.07 }), leaf],
     [palmGeo(), leafMaterial(photo.palm)],
     [tierGeo(), leaf],
     [ballGeo(), leaf],
-    [treeGeo({ trunk: 0.1, r: 1.35, tall: 1.9, cards: 12, size: 1.8, big: true }), leaf],
+    [treeGeo({ trunk: 0, spread: 0.53, rise: 0.52, branches: 5, cards: 2, size: 0.49 }), leaf],
   ];
   const spots = kinds.map(() => []);
   const T = data.trees;
   for (let i = 0; i < T.length; i += 3) {
     const [x, z, k] = [T[i] / 10, T[i + 1] / 10, T[i + 2]];
-    if (k === 5 || !blocked(x, z)) spots[k].push([x, 0, z, rnd() * 6, 0.82 + rnd() * 0.36]);
+    if (k >= 5 || !blocked(x, z)) spots[k].push([x, 0, z, rnd() * 6, 0.61 + rnd() * 0.64]);
   }
   // cây non trên dải phân cách và trong công viên: một phần còn cọc chống
-  scatter(tiles, [...spots[4], ...spots[2].filter((_, i) => i % 3 === 0)], stakes(), new THREE.MeshLambertMaterial({ vertexColors: true }), { far: 160, shadow: false });
+  scatter(tiles, spots[2].filter((_, i) => i % 4 === 0), stakes(), new THREE.MeshLambertMaterial({ vertexColors: true }), { far: 110, shadow: false });
   spots.forEach((l, k) => l.length && scatter(tiles, l, ...kinds[k], { far: k > 4 ? 200 : undefined }));
+}
+
+export function buildLakeDetails(tiles, data) {
+  const solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const stone = (w, h, d, color, x, y, z, tilt = 0) =>
+    paintGeo(new RoundedBoxGeometry(w, h, d, 1, 0.025).rotateX(tilt).translate(x, y, z), color);
+  const seats = [[], []];
+  for (let i = 0; i < data.seats.length; i += 3) {
+    const variant = i % 9 === 0 ? 1 : 0;
+    seats[variant].push([data.seats[i] / 10, 0, data.seats[i + 1] / 10, data.seats[i + 2] * Math.PI / 180]);
+  }
+  scatter(tiles, seats[0], mergeGeometries([
+    stone(1.64, 0.085, 0.46, '#b5b1a7', 0, 0.47, 0),
+    stone(1.59, 0.27, 0.074, '#bbb7ac', 0, 0.76, -0.205, -0.11),
+    ...[-0.61, 0.61].flatMap((x) => [
+      stone(0.15, 0.065, 0.38, '#8d8e85', x, 0.036, 0),
+      stone(0.12, 0.40, 0.32, '#9c9b92', x, 0.24, 0, -0.06),
+      stone(0.10, 0.37, 0.084, '#9b9a90', x, 0.65, -0.19, -0.11),
+    ]),
+  ]), solid, { far: 170 });
+  scatter(tiles, seats[1], mergeGeometries([
+    stone(1.58, 0.10, 0.47, '#a6a8a2', 0, 0.46, 0),
+    ...[-0.56, 0.56].map((x) => stone(0.19, 0.42, 0.33, '#9a9e98', x, 0.21, 0)),
+  ]), solid, { far: 170 });
+  const leaves = [[], [], []];
+  for (let i = 0; i < data.lotus.length; i += 2) {
+    leaves[(i / 2) % 3].push([data.lotus[i] / 10, 0.06 + rnd() * 0.22, data.lotus[i + 1] / 10, rnd() * Math.PI * 2, 0.55 + rnd() * 1.05]);
+  }
+  for (const [i, color] of ['#537844', '#65884a', '#789448'].entries()) {
+    const pad = new THREE.CircleGeometry(0.41, 11, 0.17, Math.PI * 1.87).rotateX(-Math.PI / 2 + i * 0.10);
+    scatter(tiles, leaves[i], paintGeo(pad, color), solid, { far: 185, shadow: false });
+  }
 }
 
 // ---------- tường rào ----------
 
 export function buildWalls(tiles, data) {
-  const bars = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.4, map: canvas(256, 128, (x, w, h) => {
+  const bars = (color) => new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.4, map: canvas(256, 128, (x, w, h) => {
     x.clearRect(0, 0, w, h);
-    x.fillStyle = '#4c5a52';
+    x.fillStyle = color;
     for (let i = 0; i < 16; i++) x.fillRect(i * 16 + 5, 4, 5, h);
     x.fillRect(0, 18, w, 6);
     x.fillRect(0, h - 20, w, 6);
   }, true) });
+  const metal = new Map();
+  const rail = (color) => {
+    if (!metal.has(color)) metal.set(color, bars(color));
+    return metal.get(color);
+  };
   const solidMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true, map: photo.wall });
-  const LOOK = [{ h: 0.62, c: rgb('#e9d6a4') }, { h: 2.3, c: rgb('#4f86a8') }, { h: 2.1, c: rgb('#ddc894') }];
+  const LOOK = [
+    { h: 0.62, c: rgb('#e9d6a4'), bars: '#4c5a52' }, { h: 2.3, c: rgb('#4f86a8') },
+    { h: 2.1, c: rgb('#ddc894') }, { h: 0.08, c: rgb('#9a9a91'), bars: '#4c5a52' },
+    { h: 0.055, c: rgb('#bdbab4') }, { h: 0.10, c: rgb('#a8a39a') },
+  ];
   for (const w of data.walls) {
     const p = unpack(w, 1);
-    const { h, c } = LOOK[w[0]];
+    if (p.length < 2) continue;
+    const { h, c, bars: color } = LOOK[w[0]];
     const m = new Mesher(p[0][0], p[0][1]);
     const r = new Mesher(p[0][0], p[0][1]);
     const post = [];
@@ -187,13 +221,13 @@ export function buildWalls(tiles, data) {
       const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       m.box(mid, u, [-u[1], u[0]], l + 0.05, h, w[0] === 1 ? 0.06 : 0.22, c);
-      if (w[0] !== 1) post.push([a[0], a[1], u]);
-      if (!w[0]) r.quad([a[0], h, a[1]], [b[0], h, b[1]], [b[0], h + 1.15, b[1]], [a[0], h + 1.15, a[1]], [-u[1], 0, u[0]], [0, 0, l / 2.2, 1]);
+      if (w[0] === 0 || w[0] === 2) post.push([a[0], a[1], u]);
+      if (color) r.quad([a[0], h, a[1]], [b[0], h, b[1]], [b[0], h + 1.15, b[1]], [a[0], h + 1.15, a[1]], [-u[1], 0, u[0]], [0, 0, l / 2.2, 1]);
     }
     for (const [x, z, u] of post) m.box([x, z], u, [-u[1], u[0]], 0.34, w[0] ? 2.3 : 1.95, 0.34, c.map((v) => v * 0.94));
     const g = new THREE.Group();
     g.add(new THREE.Mesh(m.geometry(), solidMat));
-    if (r.n) g.add(new THREE.Mesh(r.geometry(), bars));
+    if (r.n) g.add(new THREE.Mesh(r.geometry(), rail(color)));
     g.children.forEach((k) => { k.position.set(m.ox, 0, m.oz); k.castShadow = k.receiveShadow = true; });
     const e = p.at(-1);
     tiles.push({ x: (p[0][0] + e[0]) / 2, z: (p[0][1] + e[1]) / 2, r: Math.hypot(e[0] - p[0][0], e[1] - p[0][1]) / 2, g, far: 210 });

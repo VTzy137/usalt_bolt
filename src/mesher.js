@@ -153,7 +153,7 @@ export function bar(m, x, z, t, len, w, color) {
 }
 
 const ofs = new THREE.Object3D();
-/** list: [x, y, z, yaw, scale]. Chia theo ô để ở xa thì bỏ qua cả ô. */
+/** list: [x, y, z, yaw, scale]. Scale là số hoặc bộ [x, y, z]. */
 export function scatter(tiles, list, geo, mat, { shadow = true, tint = null, size = CELL, far } = {}) {
   const cells = new Map();
   for (const p of list) {
@@ -170,7 +170,8 @@ export function scatter(tiles, list, geo, mat, { shadow = true, tint = null, siz
     l.forEach(([x, y, z, yaw = 0, s = 1], n) => {
       ofs.position.set(x - cx, y, z - cz);
       ofs.rotation.set(0, yaw, 0);
-      ofs.scale.setScalar(s);
+      if (Array.isArray(s)) ofs.scale.set(...s);
+      else ofs.scale.setScalar(s);
       ofs.updateMatrix();
       m.setMatrixAt(n, ofs.matrix);
       if (tint) m.setColorAt(n, tint(n, l[n]));

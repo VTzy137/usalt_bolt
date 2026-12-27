@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Mesher, rgb, rnd, scatter } from './mesher.js';
+import { Mesher, rgb } from './mesher.js';
 import { unpack } from './road.js';
 import { canvas, paintGeo } from './kit.js';
-import { DENSE, fit, leafCell, photo } from './photo.js';
+import { photo } from './photo.js';
 
 // Dải phân cách. Cả thành phố chỉ có ba cỡ, mỗi cỡ dựng kỹ một mẫu rồi lặp lại dọc đường:
-//   hẹp 0,7 m: gờ bê tông có lan can; vừa 3 m: một hàng cây giữa hai viền cây cắt thấp; rộng 4,6 m: bãi cỏ, luống hoa, cau hoặc bụi tròn.
-// Cây to trên dải nằm chung với cây dọc đường (roadside.js). Vị trí từng dải ghi trong public/bacninh.json.
+// Dải hẹp có lan can, dải vừa và rộng có mặt cỏ. Cây và bụi trên dải dùng các điểm đã ghi trong bản đồ.
 
-const [NARROW, MIDDLE] = [0, 1];
+const NARROW = 0;
 export const ISLE = 3; // đảo cây giữa hai lượt đường, vẽ phẳng trong city.js
 const HALF = [0.35, 1.5, 2.3];
 const LIP = 0.2; // bó vỉa cao hơn mặt đường
@@ -66,51 +65,6 @@ function nose(m, q, k, half, h, wide, color, soil) {
   }
 }
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const card = (w, h, i) => fit(new THREE.PlaneGeometry(w, h), leafCell(i % 4, 0));
-const lit = (g, n, k = 1) => { // lá mỏng: cho mọi đỉnh cùng một hướng sáng
-  const c = g.attributes.position.count;
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: c }, () => n).flat(), 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(c * 3).fill(k), 3));
-  return g.index ? g.toNonIndexed() : g;
-};
-
-/** Khối cây cắt tỉa: lõi lá kín, mép trên lởm chởm lá non. len theo trục z. */
-function clipped(len, w, h, tufts, size) {
-  const parts = [];
-  const [u0, v0, u1, v1] = DENSE;
-  const put = (g, n, k) => { // cắt đúng tỉ lệ từng mặt khỏi ảnh lá kín (ứng với 1,1 m), không để vân bị kéo dài
-    const { width, height } = g.parameters;
-    const [a, b] = [Math.min(1, width / 1.1), Math.min(1, height / 1.1)];
-    const [x, y] = [rnd() * (1 - a), rnd() * (1 - b)];
-    parts.push(lit(fit(g, [lerp(u0, u1, x), lerp(v0, v1, y), lerp(u0, u1, x + a), lerp(v0, v1, y + b)]), n, k));
-  };
-  put(new THREE.PlaneGeometry(len, h).rotateY(Math.PI / 2).translate(w / 2, h / 2, 0), [0.85, 0.5, 0], 0.72);
-  put(new THREE.PlaneGeometry(len, h).rotateY(-Math.PI / 2).translate(-w / 2, h / 2, 0), [-0.85, 0.5, 0], 0.72);
-  put(new THREE.PlaneGeometry(w, h).translate(0, h / 2, len / 2), [0, 0.5, 0.85], 0.72);
-  put(new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(0, h / 2, -len / 2), [0, 0.5, -0.85], 0.72);
-  put(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2).translate(0, h, 0), [0, 1, 0], 1);
-  for (let i = 0; i < tufts; i++) {
-    const x = ((i % 3) - 1) * w * 0.42 + (rnd() - 0.5) * 0.08;
-    const g = card(size, size, i).rotateZ(rnd() * 6).rotateX(-0.9 + (rnd() - 0.5) * 0.9).rotateY(rnd() * 6);
-    parts.push(lit(g.translate(x, h * (0.86 + rnd() * 0.16), ((i + 0.5) / tufts - 0.5) * len), [x * 0.8, 1, 0], 0.95 + rnd() * 0.25));
-  }
-  return mergeGeometries(parts);
-}
-
-function leaves() {
-  const mat = new THREE.MeshLambertMaterial({ map: photo.tree, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.36, alphaToCoverage: true });
-  mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
-  };
-  mat.customProgramCacheKey = () => 'hedge';
-  return mat;
-}
-
-// màu nhân với ảnh lá xanh
-const RUST = [2.1, 0.42, 1.1]; // cây lá màu nâu đỏ
-const BLOOM = [[3.4, 0.5, 0.9], [2.5, 1.35, 0.4], [2.9, 0.95, 2.4]]; // hoa đỏ, vàng, hồng
-
 export function buildMedians(tiles, data) {
   const stone = new THREE.MeshLambertMaterial({ map: photo.beton, vertexColors: true });
   const turf = new THREE.MeshLambertMaterial({ map: photo.grass, vertexColors: true });
@@ -128,10 +82,6 @@ export function buildMedians(tiles, data) {
     tube(0, 0, 13, h, true);
   }, true) });
   const [grey, pale, green] = ['#c9c5ba', '#d9d2bf', '#8a9a62'].map(rgb);
-  const edge = []; // viền cây cắt thấp
-  const beds = [];
-  const flowers = [];
-  const shades = [];
 
   for (const l of data.medians) {
     const kind = l[0];
@@ -177,26 +127,7 @@ export function buildMedians(tiles, data) {
       }
       tiles.push({ x: c.x, z: c.z, r: STEP * 0.6, g, far: 280 });
     }
-    if (kind === NARROW) continue;
-    const put = (list, q, d, s = 1) => list.push([q.x - q.u[1] * d, LIP - 0.06, q.z + q.u[0] * d, Math.atan2(q.u[0], q.u[1]), s]);
-    for (let i = 0; i < all.length - 1; i++) for (const side of [-1, 1]) put(edge, all[i], side * (half - 0.4), 0.95 + rnd() * 0.12);
-    if (kind === MIDDLE) {
-      // cứ một luống lá đỏ lại một quãng để đất phủ cỏ, như dải ở Lạc Long Quân
-      for (let i = 5; i < all.length - 4; i += 1) if (Math.floor(i / 7) % 2) put(beds, all[i], 0, 0.95 + rnd() * 0.15);
-    } else {
-      for (let i = 6; i < all.length - 6; i += 1) {
-        const n = Math.floor(i / 9);
-        if (n % 3 !== 1) continue;
-        for (const side of [-1, 1]) { put(flowers, all[i], side * 1.15, 0.9 + rnd() * 0.2); shades.push(BLOOM[(n / 3) % 3 | 0]); }
-      }
-    }
   }
-
-  const leaf = leaves();
-  const opt = { size: 100, far: 150, shadow: false };
-  scatter(tiles, edge, clipped(1.06, 0.36, 0.36, 5, 0.42), leaf, opt);
-  scatter(tiles, beds, clipped(1.04, 1.05, 0.4, 9, 0.5), leaf, { ...opt, tint: () => { const k = 0.8 + rnd() * 0.4; return new THREE.Color(...RUST.map((v) => v * k)); } });
-  for (const [i, c] of BLOOM.entries()) scatter(tiles, flowers.filter((_, n) => shades[n] === c), clipped(1.04, 0.6, 0.26, 7, 0.36), leaf, { ...opt, tint: () => { const k = 0.85 + rnd() * 0.3; return new THREE.Color(...BLOOM[i].map((v) => v * k)); } });
 }
 
 /** Ba cọc chống quanh cây mới trồng, buộc vào một khung gỗ ngang thân. */

@@ -24,8 +24,9 @@ export function unpack(list, from = 0) {
 
 export class Road {
   /** Bản đồ lưu cứ 3 m một điểm. Rào, tên phố, vạch sang đường đều ghi theo số mét đó nên không được đo lại chiều dài. */
-  constructor(packed, length) {
+  constructor(packed, length, widths = null) {
     let p = unpack(packed);
+    this.widths = widths ? Float32Array.from(widths, (v) => (v.charCodeAt(0) - 48) / 10) : null;
     for (let k = 0; k < 2; k++) p = p.map((q, i) => (i && i < p.length - 1 ? [(p[i - 1][0] + 2 * q[0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * q[1] + p[i + 1][1]) / 4] : q));
     const at = p.map((_, i) => Math.min(i * 3, length));
     this.length = length;
@@ -67,7 +68,9 @@ export class Road {
   at(s, d = MID, out = {}) {
     const yaw = this.mix(this.yaw, s);
     const over = s < 0 ? s : Math.max(0, s - (this.n - 1));
-    const side = d - MID;
+    const lane = d - MID;
+    const edge = clamp(lane, -HALF_W, HALF_W);
+    const side = edge * this.lateral(s) + (lane - edge);
     out.x = this.mix(this.x, s) + Math.sin(yaw) * over - Math.cos(yaw) * side;
     out.z = this.mix(this.z, s) + Math.cos(yaw) * over + Math.sin(yaw) * side;
     out.yaw = yaw;
@@ -78,6 +81,15 @@ export class Road {
   place(s, d, out) { return this.at(s, d, out); }
   here(s) { return s; }
   real(s) { return s; }
+  progressAt(s) { return s >= 0 && s <= this.length ? s : null; }
+
+  lateral(s) {
+    if (!this.widths) return 1;
+    const u = clamp(s, 0, this.length) / 3;
+    const i = Math.floor(u);
+    const a = this.widths[i];
+    return (a + ((this.widths[i + 1] ?? a) - a) * (u - i)) / HALF_W;
+  }
 
   /** Độ cong, dương là đang rẽ trái. */
   bend(s) {
@@ -86,7 +98,7 @@ export class Road {
 
   /** Ôm cua phía trong thì tiến nhanh hơn, chạy vòng ngoài thì xa hơn. */
   pace(s, d) {
-    return clamp(1 / Math.max(0.3, 1 + this.bend(s) * (d - MID)), 0.5, 2);
+    return clamp(1 / Math.max(0.3, 1 + this.bend(s) * (d - MID) * this.lateral(s)), 0.5, 2);
   }
 }
 
@@ -117,6 +129,12 @@ export class Highlights {
   real(p) {
     const g = this.legs[this.leg(p)];
     return g.from + p - g.p;
+  }
+
+  /** Vị trí thật -> tiến độ trong bản rút gọn, hoặc null nếu đoạn đó không được chạy. */
+  progressAt(s) {
+    const g = this.legs.find(({ from, length }) => s >= from && s < from + length);
+    return g ? g.p + s - g.from : null;
   }
 
   /** Như real, nhưng coi như đoạn đang chạy kéo dài mãi: người ở trước và sau chỗ chuyển cảnh vẫn hiện liền mạch. */

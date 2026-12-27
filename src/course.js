@@ -78,13 +78,14 @@ const fruitGeo = mergeGeometries([
 const fruitMat = std('#ffffff', { vertexColors: true, roughness: 0.6 });
 const poleGeo = mergeGeometries([-1, 1].map((s) => new THREE.CylinderGeometry(0.03, 0.03, 2.75, 8).translate(-0.55 + s * 0.62, 1.375, 0)));
 const boardGeo = new THREE.PlaneGeometry(1.5, 0.75).rotateY(Math.PI).translate(-0.55, 2.4, -0.04);
+const boardBack = new THREE.PlaneGeometry(1.5, 0.75).translate(-0.55, 2.4, 0.04);
 const poleMat = std('#e9ecea');
 const tableMats = {};
 function tableMat(kind) {
   const [, cloth, cup] = TABLE_KINDS[kind];
   return (tableMats[kind] ??= { cloth: std(cloth, { roughness: 0.8 }), cup: std(cup) });
 }
-function boardMat(kind, at) {
+function boardMat(kind, at, code, services) {
   const [word, color] = TABLE_KINDS[kind];
   const c = document.createElement('canvas');
   c.width = 512;
@@ -97,10 +98,14 @@ function boardMat(kind, at) {
   x.font = 'italic 800 150px "Barlow Condensed", sans-serif';
   x.fillText(word, 256, 142, 480);
   x.font = '700 72px "Barlow Condensed", sans-serif';
-  x.fillText(`KM ${km(at, at % 1 ? 1 : 0)}`, 256, 222);
+  x.fillText(`${code ? `${code} · ` : ''}KM ${km(at, at % 1 ? 1 : 0)}`, 256, 222, 480);
+  if (services && kind === 'water') {
+    x.font = '700 35px "Barlow Condensed", sans-serif';
+    x.fillText(services.toUpperCase(), 256, 173, 480);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, side: THREE.DoubleSide });
+  return new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
 }
 
 // Trên phố không có rào điền kinh, chướng ngại là hàng cọc tiêu.
@@ -111,22 +116,43 @@ const coneGeo = mergeGeometries([-0.42, 0, 0.42].flatMap((x) => [
 const coneBandGeo = mergeGeometries([-0.42, 0, 0.42].map((x) => new THREE.CylinderGeometry(0.075, 0.105, 0.15, 12).translate(x, 0.4, 0)));
 const coneMat = std('#f0591c', { roughness: 0.7 });
 
-const kmPole = new THREE.CylinderGeometry(0.03, 0.03, 3.1, 8).translate(0, 1.55, 0);
-const kmFace = new THREE.PlaneGeometry(0.95, 1.25).rotateY(Math.PI).translate(0, 2.55, -0.04);
-function kmMat(at) {
-  return new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, map: canvas(192, 256, (x, w, h) => {
-    x.fillStyle = '#b3161c';
+const markerPole = new THREE.CylinderGeometry(0.044, 0.044, 3.35, 8).translate(0, 1.675, 0);
+const faces = (w, h) => [
+  new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(0, 2.85, -0.055),
+  new THREE.PlaneGeometry(w, h).translate(0, 2.85, 0.055),
+];
+const KM_FACES = faces(1.42, 1.63);
+const WIDE_FACES = faces(2.8, 1.40);
+
+function guideMaterial(t) {
+  const kilometre = t.kind === 'km';
+  const [header, color] = kilometre ? ['KM', '#a61323'] : t.kind === 'cut' ? ['CHỐT GIỜ', '#794214'] : t.kind === 'turn' ? ['HƯỚNG CHẠY', '#814214'] : ['ĐỊA DANH', '#1b5144'];
+  const map = canvas(kilometre ? 256 : 512, 256, (x, w, h) => {
+    x.fillStyle = color;
     x.fillRect(0, 0, w, h);
-    x.fillStyle = '#ffe08a';
+    x.fillStyle = '#f4e3a0';
     x.fillRect(0, 0, w, 58);
+    x.fillStyle = '#172923';
     x.textAlign = 'center';
-    x.font = `italic 800 50px ${FONT}`;
-    x.fillStyle = '#8a1418';
-    x.fillText('KM', w / 2, 46);
-    x.fillStyle = '#ffffff';
-    x.font = `italic 800 150px ${FONT}`;
-    x.fillText(String(at), w / 2, 200, w - 16);
-  }) });
+    x.textBaseline = 'middle';
+    x.font = `800 47px ${FONT}`;
+    x.fillText(header, w / 2, 31);
+    x.fillStyle = '#fffaf0';
+    if (kilometre) {
+      x.font = `italic 800 163px ${FONT}`;
+      x.fillText(String(t.km), w / 2, 164, w - 20);
+      return;
+    }
+    const title = t.kind === 'cut' ? t.close : t.name;
+    const words = title.split(' ');
+    const middle = Math.ceil(words.length / 2);
+    const lines = title.length > 21 ? [words.slice(0, middle).join(' '), words.slice(middle).join(' ')] : [title];
+    x.font = `italic 800 ${t.kind === 'cut' ? 94 : 63}px ${FONT}`;
+    lines.forEach((line, i) => x.fillText(line, w / 2, lines.length === 1 ? 135 : 108 + i * 62, w - 24));
+    x.font = `700 37px ${FONT}`;
+    x.fillText(`Km ${km(t.km, 2)}`, w / 2, 230);
+  });
+  return new THREE.MeshBasicMaterial({ map, toneMapped: false });
 }
 
 function makeItem(kind) {
@@ -173,6 +199,7 @@ export class Course {
     this.items = [];
     this.hurdles = [];
     this.tables = [];
+    this.guides = [];
     this.far = []; // bàn nước và biển km: tới gần mới dựng
     this.t = 0;
   }
@@ -182,6 +209,7 @@ export class Course {
     this.far = [];
     this.group.clear();
     this.tables = [];
+    this.guides = [];
     this.items = [];
     this.hurdles = [];
     this.start = null;
@@ -231,38 +259,52 @@ export class Course {
   }
 
   /** Một trạm có bàn nước, bàn hoa quả rồi có thể tới bàn gel, đặt sát mép ngoài đường chạy. */
-  addStation(at, scale, gel = true) {
+  addStation(at, scale, gel = true, way = null, code = null, services = null) {
+    const anchor = (at * 1000) / scale;
+    const atKm = way ? way.real(anchor) / 1000 : at;
     (gel ? ['water', 'fruit', 'gel'] : ['water', 'fruit']).forEach((kind) => {
-      const p = (at * 1000) / scale + NEXT[kind];
+      const p = anchor + NEXT[kind];
       const pos = this.path(p, OUTER + 0.55, {});
-      const t = { kind, p, km: at, x: pos.x, z: pos.z, yaw: pos.yaw, g: null, board: null, used: false };
+      const name = [code, 'Trạm tiếp sức', services].filter(Boolean).join(' · ');
+      const t = { kind, p, km: atKm, code, services, name, x: pos.x, z: pos.z, yaw: pos.yaw, g: null, board: null, used: false };
       this.tables.push(t);
       this.far.push(t);
+      if (way && kind === 'water') this.guides.push(t);
     });
   }
 
-  addKm(at, scale) {
-    const p = (at * 1000) / scale;
-    const pos = this.path(p, INNER - 0.75, {});
-    this.far.push({ kind: 'km', p, km: at, x: pos.x, z: pos.z, yaw: pos.yaw, g: null, board: null });
+  addGuide(way, s, kind, name, target = null, close = null) {
+    const p = way.progressAt(s);
+    if (p === null) return;
+    const mid = this.path(p, (INNER + OUTER) / 2);
+    const onRight = target && (target.z - mid.z) * Math.sin(mid.yaw) > (target.x - mid.x) * Math.cos(mid.yaw);
+    let side = onRight ? 1 : -1;
+    if (this.guides.some((t) => Math.abs(t.p - p) < 7 && (t.side ?? 1) === side)) side *= -1;
+    const { x, z, yaw } = this.path(p, side > 0 ? OUTER + 0.85 : INNER - 0.85);
+    const t = { kind, p, km: s / 1000, name, target, close, side, x, z, yaw, g: null, board: null };
+    this.far.push(t);
+    this.guides.push(t);
   }
 
   /** Dựng bàn tiếp sức (trên phố thì thêm mấy tình nguyện viên) hoặc biển km. */
   raise(t) {
     const g = (t.g = new THREE.Group());
-    if (t.kind === 'km') {
-      t.board = kmMat(t.km);
-      g.add(new THREE.Mesh(kmPole, poleMat), new THREE.Mesh(kmFace, t.board));
+    const table = Object.hasOwn(TABLE_KINDS, t.kind);
+    if (!table) {
+      t.board = guideMaterial(t);
+      const pole = new THREE.Mesh(markerPole, poleMat);
+      pole.castShadow = true;
+      g.add(pole, ...(t.kind === 'km' ? KM_FACES : WIDE_FACES).map((face) => new THREE.Mesh(face, t.board)));
     } else {
-      t.board = boardMat(t.kind, t.km);
+      t.board = boardMat(t.kind, t.km, t.code, t.services);
       const { cloth, cup } = tableMat(t.kind);
-      g.add(new THREE.Mesh(clothGeo, cloth), t.kind === 'fruit' ? new THREE.Mesh(fruitGeo, fruitMat) : new THREE.Mesh(cupsGeo, cup), new THREE.Mesh(poleGeo, poleMat), new THREE.Mesh(boardGeo, t.board));
+      g.add(new THREE.Mesh(clothGeo, cloth), t.kind === 'fruit' ? new THREE.Mesh(fruitGeo, fruitMat) : new THREE.Mesh(cupsGeo, cup), new THREE.Mesh(poleGeo, poleMat), new THREE.Mesh(boardGeo, t.board), new THREE.Mesh(boardBack, t.board));
+      g.children.slice(0, 3).forEach((m) => { m.castShadow = true; });
     }
-    g.children.forEach((m) => { m.castShadow = true; });
     g.position.set(t.x, 0, t.z);
     g.rotation.y = t.yaw;
     this.group.add(g);
-    if (this.city && t.kind !== 'km') {
+    if (this.city && table) {
       const [rx, rz] = [-Math.cos(t.yaw), Math.sin(t.yaw)];
       const [fx, fz] = [Math.sin(t.yaw), Math.cos(t.yaw)];
       t.crew = crowdMesh([-1.9, -0.95, -0.1, 0.8, 1.8].map((a, i) => ({
@@ -301,7 +343,7 @@ export class Course {
   }
 
   /** way và city chỉ có khi chạy ngoài phố. */
-  buildRace({ distance, scale, long, straight, solo, stations, gelEvery, km: total }, way = null, city = null) {
+  buildRace({ distance, scale, long, straight, solo, stations, gelEvery, cots = [], aid = {}, features = [], services = [] }, way = null, city = null) {
     this.clear();
     this.city = city;
     this.loop = false;
@@ -309,8 +351,16 @@ export class Course {
     const line = straight ? sampleStraight : sample;
     this.path = way ? (p, d, out) => way.place(p, d, out) : (p, d, out) => line(this.s0 + p, d, out);
     if (!long) this.addStart();
-    for (const at of stations) this.addStation(at, scale, !gelEvery || !(at % gelEvery));
-    if (way) for (let at = scale > 1 ? 5 : 1; at < total; at += scale > 1 ? 5 : 1) this.addKm(at, scale);
+    for (const at of stations) {
+      const facilities = services.find(([s]) => Math.abs(s - at * 1000) <= 8)?.[1];
+      this.addStation(at, scale, !gelEvery || !(at % gelEvery), way, aid[at], facilities);
+    }
+    if (city) {
+      for (let s = 1000; s < city.road.length; s += 1000) this.addGuide(way, s, 'km', `Cột km ${s / 1000}`);
+      for (const [at, close] of cots) this.addGuide(way, at * 1000, 'cut', 'Chốt cắt giờ', null, close);
+      for (const at of city.passes) this.addGuide(way, at.s, 'place', at.name, at);
+      for (const [s, kind] of features) if (kind === 'turn') this.addGuide(way, s, 'turn', 'Quay đầu');
+    }
     if (solo) return;
     const gap = long ? 24 : 15; // chạy dài thì vật phẩm thưa hơn
     let last = '';
@@ -387,10 +437,12 @@ export class Course {
     for (const t of one(this.far)) if (!t.g) this.raise(t);
   }
 
-  /** back: đang chạy ngược thì nhìn về phía vạch xuất phát. */
-  update(dt, progress, back = false) {
+  /** Ngoài phố giữ cả các biển sát phía sau để người chơi xoay hướng vẫn nhìn thấy. */
+  update(dt, progress, facing = 1) {
     this.t += dt;
-    const [lo, hi] = back ? [progress - SEE, progress + 12] : [progress - 8, progress + SEE];
+    const nearby = this.city ? 90 : 12;
+    const lo = progress - (facing < 0.32 ? SEE : nearby);
+    const hi = progress + (facing > -0.32 ? SEE : nearby);
     if (this.start) this.start.visible = progress < 18;
     for (const it of this.items) {
       if (it.taken) it.taken = Math.max(0, it.taken - dt);
@@ -401,7 +453,7 @@ export class Course {
     }
     let changed = false;
     for (const t of this.far) {
-      const on = t.p > lo - 12 && t.p < hi + (back ? 12 : 0);
+      const on = t.p > lo - 12 && t.p < hi + 12;
       if (on === !!t.g) continue;
       if (on) this.raise(t);
       else this.drop(t);

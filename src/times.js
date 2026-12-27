@@ -42,6 +42,26 @@ export const START_HOUR = 3.5; // giải thật xuất phát lúc 3:30 sáng
 const DAY = [[5.35, TIMES.night], [5.95, DUSK], [6.5, TIMES.dawn], [7.7, TIMES.day]];
 // Mặt trời thấp hơn chân trời 12 độ lúc 5:44, 6 độ lúc 6:11.
 const STREET = [[5.6, DEEP], [5.95, HINT], [6.25, DUSK], [6.62, TIMES.dawn], [7.8, TIMES.day]];
+const ZONE = 7;
+const BAC_NINH = [21.182, 106.066, 10];
+
+/** Vị trí mặt trời ngày 10/1/2027 theo NOAA. Bản đồ dùng x về đông, z về nam. */
+export function streetSun(hour, [latitude, longitude, day] = BAC_NINH) {
+  const lat = THREE.MathUtils.degToRad(latitude);
+  const g = (2 * Math.PI / 365) * (day - 1 + (hour - 12) / 24);
+  const time = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
+    - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g)
+    - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g)
+    - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const angle = THREE.MathUtils.degToRad(hour * 15 + time / 4 + longitude - ZONE * 15 - 180);
+  const equator = Math.cos(dec) * Math.cos(angle);
+  return [
+    -Math.cos(dec) * Math.sin(angle),
+    Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * equator,
+    Math.sin(lat) * equator - Math.cos(lat) * Math.sin(dec),
+  ];
+}
 
 const mix = (a, b, k) => {
   if (typeof a === 'string') return new THREE.Color(a).lerp(new THREE.Color(b), k);
@@ -49,9 +69,7 @@ const mix = (a, b, k) => {
   return a + (b - a) * k;
 };
 
-/** Ánh sáng lúc `hour` giờ sáng (số thập phân); street là ngoài phố, tối hơn trong sân. */
-export function lightAt(hour, street = false) {
-  const list = street ? STREET : DAY;
+function blendLight(hour, list) {
   const i = list.findIndex(([h]) => h > hour);
   if (i === 0) return list[0][1];
   if (i < 0) return TIMES.day;
@@ -60,18 +78,42 @@ export function lightAt(hour, street = false) {
   return Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)]));
 }
 
+/** Ánh sáng lúc `hour` giờ sáng (số thập phân); street là ngoài phố, tối hơn trong sân. */
+export function lightAt(hour, street = false, solar) {
+  if (!street) return blendLight(hour, DAY);
+  const dir = streetSun(hour, solar);
+  const h = THREE.MathUtils.radToDeg(Math.asin(dir[1]));
+  const t = solar ? blendLight(h, [[-15, DEEP], [-9, HINT], [-4, DUSK], [-0.83, TIMES.dawn], [16, TIMES.day]]) : blendLight(hour, STREET);
+  const { smoothstep } = THREE.MathUtils;
+  // Khúc xạ nâng đĩa mặt trời gần chân trời, gần 0,57° khi vừa mọc.
+  const refraction = 0.57 * smoothstep(h, -2, -0.83) * (1 - smoothstep(h, 0, 12));
+  const shown = THREE.MathUtils.degToRad(h + refraction);
+  const horizontal = Math.cos(shown) / Math.cos(THREE.MathUtils.degToRad(h));
+  return {
+    ...t, dir,
+    skyDir: [dir[0] * horizontal, Math.sin(shown), dir[2] * horizontal],
+    sunI: t.sunI * smoothstep(h, 0, 11),
+    disk: smoothstep(h + refraction, -0.28, 0.65),
+    halo: smoothstep(h, -16, -2),
+    dawnTint: smoothstep(h, -18, -4) * (1 - smoothstep(h, 2, 14)),
+  };
+}
+
 /** Mây và mưa phủ lên ánh sáng: trời xám lại, nắng tắt, sương gần hơn. */
-export function veil(t, { cloud, rain }) {
+export function veil(t, { cloud, rain, temp, dew, wind }) {
   const c = Math.min(1, cloud * 0.72 + Math.min(rain, 4) * 0.07);
-  if (c < 0.03) return t;
+  const mist = (1 - THREE.MathUtils.smoothstep(temp - dew, 0.3, 3.2))
+    * (1 - THREE.MathUtils.smoothstep(wind ?? 5, 3, 19)) * (0.25 + 0.75 * t.night);
+  const distance = (1 - Math.min(rain, 8) * 0.052) * (1 - mist * 0.46);
   const [top, hor] = [new THREE.Color(t.top), new THREE.Color(t.hor)];
   const l = (hor.r + hor.g + hor.b + top.r + top.g + top.b) / 6;
   const grey = new THREE.Color(l * 0.93, l, l * 1.08);
   const wash = (a, k) => new THREE.Color(a).lerp(grey, c * k);
   return {
     ...t, top: wash(t.top, 0.85), hor: wash(t.hor, 0.8), cloud: wash(t.cloud, 0.85).multiplyScalar(0.92), fog: wash(t.fog, 0.8),
-    sunI: t.sunI * (1 - 0.78 * c), hemi: t.hemi * (1 - 0.1 * c), stars: t.stars * (1 - c) ** 2,
-    far: t.far * (1 - Math.min(rain, 6) * 0.05),
+    sunI: t.sunI * (1 - 0.9 * c), hemi: t.hemi * (1 - 0.1 * c), stars: t.stars * (1 - c) ** 2,
+    disk: t.disk * (1 - c) ** 2, halo: t.halo * (1 - c * 0.82), dawnTint: t.dawnTint * (1 - c * 0.82),
+    cloudCover: cloud, near: t.near * distance, far: t.far * distance,
   };
 }
 

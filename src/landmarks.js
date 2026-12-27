@@ -107,6 +107,183 @@ function sign(w, h, text, bg, fg, px = 150) {
 /** Bốn mặt giống nhau: gọi put với góc quay của từng mặt và hàm đổi (ngang, ra ngoài) thành tọa độ. */
 const four = (put, n = 4) => { for (let k = 0; k < n; k++) { const a = (k * Math.PI * 2) / n; put(a, (u, o) => [Math.cos(a) * u + Math.sin(a) * o, -Math.sin(a) * u + Math.cos(a) * o], k); } };
 
+function templeGate(g, { name, width, height, plaster, tile, second = false, wings = true }) {
+  const b = new Block();
+  const wood = '#754337';
+  const positions = wings ? [-0.44, -0.18, 0.18, 0.44] : [-0.41, 0.41];
+  b.steps(width + 0.7, 2.85, 2, 0.16, 0.32, '#aaa195');
+  for (const x of positions) {
+    b.box(0.78, height - 0.3, 1.5, plaster, x * width, 0.32, 0);
+    b.box(0.95, 0.2, 1.65, '#9b8d80', x * width, 0.31, 0);
+    b.box(0.14, height - 0.8, 0.05, wood, x * width, 0.77, 0.766);
+  }
+  b.box(width, 0.54, 1.62, wood, 0, height, 0);
+  b.roof(width + 1.2, 3.72, 1.2, { y: height + 0.5, lift: 0.9, color: tile });
+  if (second) {
+    b.box(width * 0.42, 1.18, 1.57, plaster, 0, height + 1.3, 0);
+    b.roof(width * 0.52, 2.85, 1.07, { y: height + 2.37, lift: 0.75, color: tile });
+  }
+  const signboard = sign(width * 0.39, 0.41, name, '#533931', '#e1d2a9', 80);
+  signboard.position.set(0, height + 0.28, 0.836);
+  g.add(b.mesh(), signboard);
+}
+
+function lakesideHall(g, { name, width, depth, posts, wall, tile, tiers = 1 }) {
+  const b = new Block();
+  b.steps(width + 0.7, depth + 0.7, 3, 0.16, 0.34, '#b7aca0');
+  b.box(width - 0.35, 3.2, depth - 1.25, wall, 0, 0.48, -0.45);
+  for (let i = 0; i <= posts; i++) {
+    const x = width * (i / posts - 0.5) * 0.92;
+    b.cyl(0.23, 0.2, 3.9, '#5a3931', x, 0.48, depth / 2 - 0.42);
+    if (i === posts) continue;
+    b.box(width / posts * 0.72, 2.2, 0.07, '#372e28', x + width * 0.46 / posts, 0.7, depth / 2 - 1.05);
+  }
+  b.box(width + 0.5, 0.36, depth + 0.3, '#614e3e', 0, 4.1, 0);
+  if (tiers > 1) {
+    b.roof(width + 2.2, depth + 2.4, 1.85, { y: 4.45, top: [width * 0.62, depth * 0.5], lift: 0.84, color: tile });
+    b.box(width * 0.64, 1.36, depth * 0.52, wall, 0, 6.05, 0);
+    b.roof(width * 0.8, depth * 0.66, 1.75, { y: 7.15, lift: 0.83, color: tile });
+  } else b.roof(width + 2.2, depth + 2.4, 2.25, { y: 4.45, lift: 0.84, color: tile });
+  const signboard = sign(Math.min(width * 0.43, 5.6), 0.62, name, '#55382e', '#efc57b', 108);
+  signboard.position.set(0, 4.09, depth / 2 + 0.19);
+  g.add(b.mesh(), signboard);
+}
+
+const WEST_LAKE = {
+  'hotay-wheel'(g) {
+    const b = new Block();
+    const radius = 20.5;
+    const cy = 26;
+    const steel = '#d5d3c3';
+    b.box(13, 0.7, 11, '#b9b4a5', 0, 0, 0);
+    for (const side of [-1, 1]) {
+      b.rod([side * 7.3, 0.7, 6.2], [0, cy, 1.55], 0.58, 0.5, '#87a8a4');
+      b.rod([side * 7.3, 0.7, -6.2], [0, cy, -1.55], 0.58, 0.5, '#87a8a4');
+      b.add(new THREE.TorusGeometry(radius, 0.16, 7, 72), steel, 0, cy, side * 1.25);
+      b.add(new THREE.TorusGeometry(radius - 1.6, 0.12, 6, 72), steel, 0, cy, side * 1.25);
+    }
+    b.rod([0, cy, -2], [0, cy, 2], 0.66, 0.66, '#457f79');
+    for (let i = 0; i < 18; i++) {
+      const a = i * Math.PI / 9;
+      const x = Math.sin(a) * radius;
+      const y = cy + Math.cos(a) * radius;
+      for (const z of [-1.25, 1.25]) b.rod([0, cy, z], [x, y, z], 0.09, 0.07, steel, 6);
+      const color = ['#b34c3e', '#e9ac50', '#689891', '#7386ab'][i % 4];
+      b.rod([x, y, -1.35], [x, y, 1.35], 0.14, 0.14, steel);
+      b.box(1.54, 1.22, 1.33, color, x, y - 1.66, 0);
+      b.box(1.44, 0.52, 1.26, '#56656a', x, y - 1.25, 0);
+      b.box(1.68, 0.19, 1.46, color, x, y - 0.75, 0);
+    }
+    g.add(b.mesh());
+  },
+  'hotay-dragons'(g) {
+    const b = new Block();
+    const scales = ['#d9d8c9', '#bcc9c6', '#7fa2a8', '#eee5c8'];
+    b.box(24, 0.25, 5.5, '#9b9790', 0, 0, 0);
+    b.box(22.4, 0.46, 3.2, '#bcb9a8', 0, 0.24, 0);
+    for (const side of [-1, 1]) {
+      const nodes = Array.from({ length: 40 }, (_, i) => {
+        const t = i / 39;
+        return [(10.2 - 8.2 * t) * side, 1.02 + t * 0.88 + Math.sin(t * Math.PI * 6) * 0.65 + t ** 11, Math.sin(t * Math.PI * 3) * 0.36];
+      });
+      const curve = new THREE.CatmullRomCurve3(nodes.map((p) => new THREE.Vector3(...p)));
+      b.add(new THREE.TubeGeometry(curve, 78, 0.23, 8), '#cdd8cf');
+      for (let i = 0; i < nodes.length; i++) {
+        const [x, y, z] = nodes[i];
+        b.ball(0.1, scales[i % scales.length], x, y + 0.2, z);
+        b.ball(0.12, scales[(i + 1) % scales.length], x, y, z + 0.21);
+      }
+      const [x, y, z] = nodes.at(-1);
+      b.ball(0.45, '#d7d9c8', x, y + 0.08, z);
+      b.box(0.63, 0.26, 0.42, '#c7d4c9', x - side * 0.37, y - 0.1, z);
+      b.ball(0.082, '#334950', x - side * 0.16, y + 0.17, z + 0.38);
+      for (const dz of [-0.28, 0.28]) b.rod([x, y + 0.31, z + dz], [x + side * 0.58, y + 0.9, z + dz], 0.09, 0.022, '#d7c8a0');
+    }
+    b.ball(0.32, '#9fb5b7', 0, 2.32, 0);
+    g.add(b.mesh());
+  },
+  'hotay-taosach'(g) {
+    templeGate(g, { name: 'CHÙA TẢO SÁCH', width: 8.8, height: 3.75, plaster: '#c8b39b', tile: '#854e3b', second: true });
+    const tower = new Block();
+    for (let i = 0; i < 3; i++) {
+      const w = 4.65 - i * 0.85;
+      for (const x of [-1, 1]) for (const z of [-1, 1]) tower.box(0.36, 2.65, 0.38, '#b39272', 6.5 + x * w * 0.31, i * 3.3, -6.5 + z * w * 0.31);
+      tower.roof(w + 0.6, w + 0.6, 1.25, { x: 6.5, y: 2.62 + i * 3.3, z: -6.5, lift: 0.65, color: '#854e3b' });
+    }
+    g.add(tower.mesh());
+  },
+  'hotay-thiennien'(g) {
+    templeGate(g, { name: 'THIÊN NIÊN CỔ TỰ', width: 10, height: 3.7, plaster: '#bfb6a4', tile: '#68574e' });
+  },
+  'hotay-vongthi'(g) {
+    templeGate(g, { name: 'CHÙA VÕNG THỊ', width: 9.3, height: 3.8, plaster: '#caaf8e', tile: '#785244', second: true });
+  },
+  'hotay-phutayho'(g) {
+    lakesideHall(g, { name: 'PHỦ TÂY HỒ', width: 16.8, depth: 9.5, posts: 5, wall: '#caa787', tile: '#77504a', tiers: 2 });
+  },
+  'hotay-kimlien'(g) {
+    lakesideHall(g, { name: 'KIM LIÊN TỰ', width: 12.75, depth: 8, posts: 3, wall: '#805347', tile: '#64574d', tiers: 2 });
+  },
+  'hotay-tranquoc'(g) {
+    const b = new Block();
+    const brick = '#ac5941';
+    b.steps(6.1, 6.1, 3, 0.16, 0.36, '#b4a491');
+    for (let i = 0; i < 11; i++) {
+      const r = 2.36 - i * 0.149;
+      const y = 0.48 + 1.31 * i;
+      b.cyl(r, r * 0.95, 1.15, brick, 0, y, 0, 6);
+      b.cyl(r * 1.1, r * 0.96, 0.19, '#7d4539', 0, y + 1.13, 0, 6);
+      four((a, at) => {
+        const [x, z] = at(0, r * 0.868);
+        b.box(r * 0.33, 0.78, 0.04, '#593d34', x, y + 0.15, z, a);
+        const [tx, tz] = at(0, r * 0.896);
+        b.ball(0.115, '#e1dcd0', tx, y + 0.63, tz);
+        b.box(0.24, 0.29, 0.035, '#e1dcd0', tx, y + 0.28, tz, a);
+      }, 6);
+    }
+    b.turn([[0.46, 0], [0.65, 0.3], [0.26, 0.62], [0.18, 0.88], [0, 1.26]], '#aa8b6e', 0, 14.95, 0);
+    g.add(b.mesh());
+  },
+  'hotay-quanthanh'(g) {
+    templeGate(g, { name: 'ĐỀN QUÁN THÁNH', width: 10.9, height: 4.6, plaster: '#d1c6b2', tile: '#797367', second: true });
+    const b = new Block();
+    for (const x of [-7.15, 7.15]) {
+      b.box(1, 0.47, 1, '#b8ab95', x, 0, 0.55);
+      b.box(0.61, 5.6, 0.61, '#cfc1a8', x, 0.45, 0.55);
+      b.box(0.83, 0.22, 0.83, '#aaa18d', x, 5.72, 0.55);
+      b.turn([[0.26, 0], [0.46, 0.35], [0.13, 0.76], [0, 0.91]], '#9f8d72', x, 5.94, 0.55);
+    }
+    g.add(b.mesh());
+  },
+  'hotay-chuvanan'(g) {
+    const b = new Block();
+    const wall = '#dbc59c';
+    b.steps(14.5, 10.5, 4, 0.18, 0.38, '#ada99d');
+    for (const x of [-17.5, 0, 17.5]) {
+      const middle = x === 0;
+      const width = middle ? 14 : 21;
+      const height = middle ? 11 : 8.8;
+      const z = middle ? 1.2 : 0;
+      b.box(width, height, 10.5, wall, x, 0, z);
+      b.box(width + 0.65, 0.32, 11.05, '#e4ded0', x, height - 0.12, z);
+      b.roof(width + 0.9, 11, middle ? 3.3 : 2.6, { x, y: height, z, lift: 0, color: '#94593e' });
+      for (const y of [1.8, 4.45, 7.02]) {
+        if (y > height - 2) continue;
+        b.box(width, 0.13, 10.72, '#e4ded0', x, y - 0.36, z);
+        for (let i = -2; i <= 2; i++) {
+          const u = x + i * width / 5.4;
+          b.box(1.38, 1.8, 0.1, '#d8ceba', u, y, z + 5.28);
+          b.box(1.02, 1.54, 0.12, '#42544c', u, y + 0.12, z + 5.32);
+          b.box(0.1, 1.53, 0.15, '#c5c4a9', u, y + 0.12, z + 5.34);
+        }
+      }
+    }
+    const plaque = sign(5.65, 0.61, 'TRƯỜNG CHU VĂN AN', '#7b4135', '#f2e4bf', 100);
+    plaque.position.set(0, 8.8, 6.5);
+    g.add(b.mesh(), plaque);
+  },
+};
+
 /** Tường hay mái cong quanh một tâm: mặt cắt [[bán kính, cao], ...] quét từ góc a0 đến a1, góc 0 là phía -z. */
 const sweep = (b, pts, a0, a1, color, z, seg = 28) => {
   b.add(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg, Math.PI + a0, a1 - a0), color, 0, 0, z);
@@ -608,7 +785,7 @@ function jets(time, x, z, y, streams, h) {
 export function buildMarks(marks, time) {
   return marks.map(([id, name, x, z, yaw]) => {
     const g = new THREE.Group();
-    BUILD[id]?.(g, time);
+    (BUILD[id] ?? WEST_LAKE[id])?.(g, time);
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
     g.userData.name = name;
@@ -617,7 +794,7 @@ export function buildMarks(marks, time) {
 }
 
 /** Cổng bắc ngang đường: chạy tới theo hướng +z thì thấy chữ front, theo hướng ngược lại thì thấy chữ back. */
-export function buildArch(front, back, span, colors) {
+export function buildArch(front, back, span, colors, event = 'BẮC NINH LEGACY MARATHON') {
   const g = new THREE.Group();
   const b = new Block();
   for (const s of [-1, 1]) {
@@ -637,7 +814,7 @@ export function buildArch(front, back, span, colors) {
     x.fillText(title, w / 2, 118);
     x.fillStyle = '#ffffff';
     x.font = `italic 800 92px ${FONT}`;
-    x.fillText('BẮC NINH LEGACY MARATHON', w / 2, 262);
+    x.fillText(event, w / 2, 262, w - 75);
   }) });
   for (const s of [1, -1]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(span + 1, 2.2), face(s > 0 ? back : front));

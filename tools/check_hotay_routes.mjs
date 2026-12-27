@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { guideAt, locateLandmarks } from '../src/navigation.js';
+import { RACES } from '../src/races.js';
+import { HALF_W, MID, Road, unpack } from '../src/road.js';
+
+const read = (file) => JSON.parse(readFileSync(new URL(`../public/hotay/${file}.json`, import.meta.url)));
+const map = read('map');
+const references = [
+  ['Phủ Tây Hồ', 4.02, 10.16, 160],
+  ['Chùa Kim Liên', 6.46, 12.59, 100],
+  ['Chùa Trấn Quốc', 7.99, 14.11, 70],
+  ['Đền Quán Thánh', 8.42, 14.54, 90],
+  ['Trường Chu Văn An', 8.84, 14.97, 100],
+  ['Chùa Võng Thị', 11.58, 17.69, 95],
+  ['Chùa Thiên Niên', 12.86, 18.97, 45],
+  ['Chùa Tảo Sách', 13.59, 19.69, 70],
+  ['Rồng Sứ Tây Hồ', 13.67, 19.77, 20],
+  ['Công viên nước Hồ Tây', 14.26, 20.36, 160],
+];
+assert.equal(new Set(map.marks.filter(([id]) => id).map(([id]) => id)).size, references.length);
+assert.ok(map.roads.length > 6000 && map.water.length > 60 && map.blocks.length > 8000);
+
+const cellSize = 50;
+const cell = (x) => Math.floor(x / cellSize);
+const key = (x, z) => `${x},${z}`;
+const segments = new Map();
+for (const packed of map.roads) {
+  const line = unpack(packed, 2);
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]];
+    for (let x = cell(Math.min(a[0], b[0])); x <= cell(Math.max(a[0], b[0])); x++) {
+      for (let z = cell(Math.min(a[1], b[1])); z <= cell(Math.max(a[1], b[1])); z++) {
+        const at = key(x, z);
+        if (!segments.has(at)) segments.set(at, []);
+        segments.get(at).push([a, b]);
+      }
+    }
+  }
+}
+function distToLine(x, z, [a, b]) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
+}
+function distToRoad(x, z) {
+  let min = Infinity;
+  for (let a = cell(x) - 1; a <= cell(x) + 1; a++) {
+    for (let b = cell(z) - 1; b <= cell(z) + 1; b++) {
+      for (const segment of segments.get(key(a, b)) ?? []) min = Math.min(min, distToLine(x, z, segment));
+    }
+  }
+  return min;
+}
+
+for (const [id, turnCount, codes] of [
+  ['5k', 2, ['CP11', 'CP12', 'CP4']],
+  ['15k', 1, ['CP4', 'CP5', 'CP6', 'CP7', 'CP8', 'CP9', 'CP10', 'CP1']],
+  ['hm', 0, ['CP1', 'CP2', 'CP3', 'CP4', 'CP5', 'CP6', 'CP7', 'CP8', 'CP9', 'CP10', 'CP1']],
+]) {
+  const data = read(id);
+  const event = RACES[`hotay-${id}`];
+  const road = new Road(data.route, data.length, data.widths);
+  const { passes } = locateLandmarks(road, map.marks);
+  const rows = id === '5k' ? [['Đầm sen Hồ Tây', 0.05, 0, 30], ['Hồ Quảng Bá', 0.49, 0, 185]] : references;
+  for (const [name, km15, kmHm, reach] of rows) {
+    const expected = 1000 * (id === 'hm' ? kmHm : km15);
+    assert.ok(passes.some((p) => p.name === name && p.dist < reach && Math.abs(p.s - expected) < 220), `${id} · ${name}`);
+  }
+
+  assert.equal(data.distance, event.distance);
+  assert.ok(Math.abs(data.measured / event.distance - 1) < 0.055);
+  assert.equal(RACES[`hotay-${id}-walk`].routeId, id);
+  assert.equal(data.widths.length, Math.ceil(data.length / 3) + 1);
+  assert.equal(data.route.length, data.widths.length * 2);
+  assert.deepEqual(data.features.filter(([, label]) => label.startsWith('CP')).map(([, label]) => label), codes);
+  const turns = data.features.filter(([, label]) => label === 'turn');
+  assert.equal(turns.length, turnCount);
+  for (const [s] of turns) assert.ok(Math.abs(road.yaw[s + 10] - road.yaw[s - 10]) > 2.45, `${id} · quay đầu ở ${s}`);
+  for (const [km, close] of event.cots) {
+    const p = road.progressAt(km * 1000);
+    assert.notEqual(p, null);
+    const marker = { ...road.at(p), p, kind: 'cut', name: 'Chốt giờ', close };
+    for (const direction of [-1, 1]) {
+      const s = p - 25 * direction;
+      const at = road.at(s);
+      const player = { ...at, progress: s, back: direction < 0, head: at.yaw + (direction < 0 ? Math.PI : 0) };
+      assert.ok(guideAt([marker], player)?.detail.includes(close));
+    }
+  }
+
+  let greatestStep = 0;
+  let farthestFromRoad = 0;
+  for (let s = 0; s <= road.length; s++) {
+    const { x, z, yaw } = road.at(s);
+    assert.ok([x, z, yaw, road.bend(s)].every(Number.isFinite), `${id} · mét ${s}`);
+    if (s) greatestStep = Math.max(greatestStep, Math.hypot(x - road.x[s - 1], z - road.z[s - 1]));
+    farthestFromRoad = Math.max(farthestFromRoad, distToRoad(x, z));
+    const half = road.lateral(s) * HALF_W;
+    assert.ok(half >= 1.79 && half <= 5.01);
+    for (const side of [-1, 1]) {
+      const edge = road.at(s, MID + side * HALF_W);
+      assert.ok(Math.abs(Math.hypot(edge.x - x, edge.z - z) - half) < 0.001);
+    }
+  }
+  assert.ok(greatestStep < 1.3, `${id}: ${greatestStep} m giữa hai mẫu`);
+  assert.ok(farthestFromRoad < 8, `${id}: ${farthestFromRoad} m tới tim đường OSM`);
+  console.log(`${id} · ${rows.length} địa danh, ${turnCount} điểm quay đầu, ${codes.length} lượt qua trạm, ${event.cots.length} chốt giờ. Quét ${road.n} mẫu, lệch tim đường tối đa ${farthestFromRoad.toFixed(1)} m.`);
+}

@@ -67,7 +67,8 @@ export class Field {
     this.scatter = true;
     // Phố hẹp thì lượt đi và lượt về chung một lòng đường: chỉ chỗ hai làn tách hẳn nhau mới có người chạy ngược chiều.
     const { road, data } = city;
-    this.apart = data.opp.map((k, i) => {
+    this.opposite = (city.route ?? data).opp ?? [];
+    this.apart = this.opposite.map((k, i) => {
       if (k < 0) return false;
       const [a, b] = [road.at(i * 20, MID, {}), road.at(k, MID, {})];
       return Math.hypot(a.x - b.x, a.z - b.z) > HALF_W * 2 - 0.3;
@@ -169,7 +170,7 @@ export class Field {
       put(r, r.speed);
     }
     // làn bên kia: người cùng giải đang ở chỗ khác của cung đường, chạy ngược lại phía mình
-    const { road, data } = this.city;
+    const { road } = this.city;
     const here = way.here(me.progress);
     for (const o of this.others) {
       if (o.r !== null && !this.scatter) {
@@ -180,10 +181,10 @@ export class Field {
       if (o.r === null || this.scatter) {
         o.r = null;
         const s = here + (this.scatter ? -30 + Math.random() * 180 : 105 + Math.random() * 45);
-        const k = data.opp[Math.round(s / 20)] ?? -1;
+        const k = this.opposite[Math.round(s / 20)] ?? -1;
         if (k < 0 || !this.split(here, s) || Math.random() > 0.5) continue;
         // làn bên kia cũng phải liền tới tận sau lưng mình, không thì người đó biến mất giữa đường
-        const mine = data.opp[Math.round(here / 20)] ?? -1;
+        const mine = this.opposite[Math.round(here / 20)] ?? -1;
         if (mine < 0 || !this.split(k, mine + 40)) continue;
         o.r = k + Math.random() * 20;
         road.at(o.r, o.d, o);

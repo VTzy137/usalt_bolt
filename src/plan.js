@@ -74,20 +74,22 @@ export function makePlan(me, prep) {
   const drinks = [];
   for (const k of WATER) if (k >= 3 && k < 40 && k * base - (drinks.at(-1) ?? -1e9) * base >= gapT * 0.85) drinks.push(k);
   const walks = style === 'antoan' ? drinks : [];
+  const walkOffsets = new Map(walks.map((k) => {
+    const s = Math.round(k * 1000);
+    return [Math.floor(s / STEP), s % STEP];
+  }));
 
   // tìm mức pace nền sao cho tổng giờ khớp mục tiêu; trời đổi theo giờ nên phải tính lặp vài lượt
   const t = new Float64Array(N + 1);
   const pace = new Float64Array(N);
   let level = base;
   for (let round = 0; round < 6; round++) {
-    let w = 0;
     let rest = 0;
     for (let i = 0; i < N; i++) {
       const km = Math.min((i + 0.5) * STEP, KM * 1000 - 1) / 1000;
       const len = Math.min(STEP, KM * 1000 - i * STEP) / 1000;
       pace[i] = level * curveAt(curve, km) * (1 + (slowdown(sky(START_HOUR + t[i] / 3600)) - hard) / 100);
-      let stop = 0;
-      while (w < walks.length && walks[w] * 1000 < (i + 1) * STEP) { stop += WALK / WALK_V - (WALK / 1000) * pace[i]; w++; }
+      const stop = walkOffsets.has(i) ? WALK / WALK_V - WALK * pace[i] / 1000 : 0;
       rest += stop;
       t[i + 1] = t[i] + pace[i] * len + stop;
     }
@@ -96,14 +98,37 @@ export function makePlan(me, prep) {
 
   const total = t[N];
   const timeAt = (s) => {
-    const u = clamp(s / STEP, 0, N);
-    const i = Math.min(N - 1, Math.floor(u));
-    const len = i === N - 1 ? (KM * 1000 - i * STEP) / STEP : 1;
-    return t[i] + (t[i + 1] - t[i]) * Math.min(1, (u - i) / len);
+    const metres = clamp(s, 0, KM * 1000);
+    const i = Math.floor(metres / STEP);
+    const offset = metres - i * STEP;
+    const walked = clamp(offset - (walkOffsets.get(i) ?? Infinity), 0, WALK);
+    return t[i] + (offset - walked) * pace[i] / 1000 + walked / WALK_V;
   };
   const hourAt = (s) => START_HOUR + timeAt(s) / 3600;
   const paceAt = (s) => pace[clamp(Math.floor(s / STEP), 0, N - 1)];
-  const kmAt = (sec) => { let i = 0; while (i < N && t[i + 1] < sec) i++; return Math.min(KM, (i * STEP) / 1000 + ((sec - t[i]) / (t[Math.min(N, i + 1)] - t[i] || 1)) * (STEP / 1000)); };
+  const distanceAt = (sec) => {
+    if (sec <= 0) return 0;
+    if (sec >= total) return KM * 1000;
+    let i = 0, end = N;
+    while (end - i > 1) {
+      const middle = Math.floor((i + end) / 2);
+      if (t[middle] > sec) end = middle;
+      else i = middle;
+    }
+    const elapsed = sec - t[i];
+    const startWalk = walkOffsets.get(i) ?? Infinity;
+    const speed = 1000 / pace[i];
+    const untilWalk = startWalk / speed;
+    if (elapsed <= untilWalk) return i * STEP + elapsed * speed;
+    const after = elapsed - untilWalk;
+    return i * STEP + startWalk + Math.min(WALK, after * WALK_V) + Math.max(0, after - WALK / WALK_V) * speed;
+  };
+  const kmAt = (sec) => distanceAt(sec) / 1000;
+  const walking = (s) => {
+    const i = Math.floor(s / STEP);
+    const start = walkOffsets.get(i);
+    return start !== undefined && s - i * STEP >= start && s - i * STEP < start + WALK;
+  };
 
   // gel: gói đầu sau khoảng 40 phút, rồi cách nhau chừng đó, gói cuối trước đích ít nhất 25 phút; ăn ở trạm để có nước uống kèm
   const n = clamp(Math.round((total / 60 - 65) / 40) + 1, 1, MOST_GELS);
@@ -124,8 +149,8 @@ export function makePlan(me, prep) {
   });
   return {
     style, best, why, hard, goal, total, mean: total / KM, finish: START_HOUR + total / 3600, easy: plain * (1 + hard / 100), plain, fluid, drinks, walks, gels, splits, cuts,
-    timeAt, hourAt, paceAt, kmAt, skyAt: (s) => sky(hourAt(s)), sky,
-    walking: (s) => walks.some((k) => s >= k * 1000 && s < k * 1000 + WALK),
+    timeAt, distanceAt, hourAt, paceAt, kmAt, skyAt: (s) => sky(hourAt(s)), sky, walking,
+    motionPaceAt: (s) => walking(s) ? 1000 / WALK_V : paceAt(s),
     tips: tips(me, { start, gels, kmAt, sky, total }),
   };
 }
@@ -153,7 +178,16 @@ function tips(me, { start, gels, kmAt, sky, total }) {
 }
 
 /** "14°C, mưa nhỏ" */
-export const skyText = (s) => `${degrees(s.temp)}, ${rainWord(s.rain)}`;
+export const skyText = (s) => s.label ?? `${degrees(s.temp)}, ${rainWord(s.rain)}`;
+
+export function makeCoursePlan(me, event) {
+  const mean = me.pace * (event.km / GOALS[me.goal].km) ** 0.06;
+  return {
+    mean, total: mean * event.km, timeAt: (s) => s * mean / 1000, paceAt: () => mean,
+    splits: [], gels: [], walking: () => false, sky: () => ({ rain: 0, label: 'Ánh sáng theo giờ' }),
+    solar: event.solar,
+  };
+}
 /** Một dòng cho nút ở màn hình chính. */
 export function planLine(plan) {
   return `Xuất phát ${clockText(START_HOUR)}, về đích ${clockText(plan.finish)} · ${skyText(plan.sky(START_HOUR))}`;

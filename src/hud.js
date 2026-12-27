@@ -72,18 +72,15 @@ export class Hud {
 
   note(msg) { $('record').textContent = msg; }
 
-  /** Tên địa danh vừa chạy tới. */
-  place(name) {
+  /** Mốc trên cung đường và hướng từ chỗ người chạy. */
+  place(guide) {
     const el = $('place');
-    el.classList.remove('on');
-    if (!name) return;
-    el.textContent = name;
-    void el.offsetWidth;
-    el.classList.add('on');
+    el.hidden = !guide;
+    if (!guide) return;
+    el.dataset.kind = guide.kind;
+    text('placeName', guide.name);
+    text('placeDetail', guide.detail);
   }
-
-  /** Đã kéo đi xa thì cất nhãn địa danh, không chờ hết giờ. */
-  leave(name) { if ($('place').textContent === name) this.place(''); }
 
   /** Bản đồ cả cung đường hiện lúc chuyển đoạn: chấm vàng chạy từ chỗ vừa rời tới chỗ sắp chạy. */
   hop(h, city) {
@@ -209,14 +206,14 @@ export class Hud {
   /** Thanh báo đang chạy ngược chiều; bỏ trống là tắt. */
   wrong(msg) {
     $('wrong').hidden = !msg;
-    if (msg) text('wrongText', msg);
+    if (msg) text('wrong', msg);
   }
 
   /** now: { hour, spent, pace, sky } theo kế hoạch, chỉ có khi ra phố. */
   update({ race, player, order, time, event, free, rank, total, street, now, burnt }) {
     const { distance, scale, long } = event;
     text('clock', event.solo ? `Km ${km(player.progress / 1000, 2)}` : fmtTime(Math.max(0, time) * scale, long));
-    text('speed', String(Math.round(player.speed * 3.6)));
+    text('speed', String(Math.round((player.groundSpeed ?? player.speed) * 3.6)));
     text('coins', `${player.coins} xu`);
     $('stamina').style.transform = `scaleX(${(player.stamina / 100).toFixed(3)})`;
     const cls = `bar ${player.tired ? 'tired' : player.stamina < 30 ? 'low' : ''}`;
@@ -244,7 +241,12 @@ export class Hud {
     $('street').hidden = !street;
     if (street) text('street', street);
     $('air').hidden = !now;
-    if (now) text('air', event.solo ? `Đã chạy ${fmtTime(now.spent, true)}\u00a0· ${skyText(now.sky)}` : `${clockText(now.hour)}\u00a0· ${skyText(now.sky)}`);
+    if (now) {
+      const speed = player.groundSpeed ?? player.speed;
+      const spent = `${event.followPlan ? 'Theo lịch' : 'Đã chạy'} ${fmtTime(now.spent, true)}`;
+      const detail = now.manual ? (speed > 0.8 ? `Pace tay ${fmtTime(1000 / speed, true)}/km` : 'Đang đứng') : skyText(now.sky);
+      text('air', `${event.solo ? spent : clockText(now.hour)}\u00a0· ${detail}`);
+    }
     if (race) {
       text('rank', String(rank));
       text('rankOf', `/${total}`);
