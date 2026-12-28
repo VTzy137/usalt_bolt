@@ -175,6 +175,10 @@ function buildFlats(tiles, data, road, U) {
     const p = unpack(l, 1);
     ribbon(at('road', mid(p)), p, l[0] / 10, ASPHALT_TILE, TAR);
   }
+  for (const row of data.carriageways ?? []) {
+    const p = unpack(row);
+    polygon(at('road', mid(p)), p, ASPHALT_TILE, TAR);
+  }
   // trên phần đường chạy thì bỏ vạch sơn cũ cho đỡ rối, chỉ giữ vạch dẫn màu xanh
   const taken = new Set();
   const spot = (x, z, c) => `${Math.round(x / c)},${Math.round(z / c)}`;
@@ -228,6 +232,20 @@ function buildFlats(tiles, data, road, U) {
     const p = road.at(z + o, MID, tmp);
     const m = at('paint', [p.x, p.z]);
     for (let d = -4.5; d <= 4.6; d += 1) stripe(m, road, z + o - 1.4, 2.8, d, 0.42, white);
+  }
+  for (const row of data.crosswalks ?? []) {
+    const p = unpack(row);
+    const [a, b] = [p[0], p.at(-1)];
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+    const width = Math.hypot(dx, dz);
+    if (width < 2) continue;
+    const dir = [-dz / width, dx / width];
+    const m = at('paint', mid(p));
+    const stripes = Math.floor((width - 1.3) / 0.92);
+    for (let i = 0; i < stripes; i++) {
+      const t = 0.5 + (i - (stripes - 1) / 2) * 0.92 / width;
+      bar(m, a[0] + dx * t, a[1] + dz * t, dir, 2.55, 0.44, white);
+    }
   }
 
   const lay = (m, mat, order, y = 0) => {
@@ -395,7 +413,9 @@ export class City {
     ]);
     if (!res.ok) throw new Error('Không tải được bản đồ');
     const data = await res.json();
-    if (frontage) for (const key of ['blocks', 'land', 'walls']) data[key].push(...frontage[key]);
+    if (frontage) for (const key of ['blocks', 'land', 'walls', 'carriageways', 'medians', 'crosswalks']) {
+      if (frontage[key]?.length) (data[key] ??= []).push(...frontage[key]);
+    }
     return new City(scene, data, ads);
   }
 

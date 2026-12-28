@@ -3,17 +3,46 @@ import { readFileSync } from 'node:fs';
 import { guideAt, locateLandmarks } from '../src/navigation.js';
 import { RACES } from '../src/races.js';
 import { HALF_W, MID, Road, unpack } from '../src/road.js';
+import { THANH_NIEN_DIVIDER } from '../src/median.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../public/hotay/${file}.json`, import.meta.url)));
 const map = read('map');
 const frontage = read('frontages');
 assert.ok(frontage.land.some(([kind]) => kind === 11), 'Cần nền đô thị ở khu có nhà');
 assert.ok(frontage.land.some(([kind]) => kind === 1 || kind === 2 || kind === 10), 'Cần giữ các khoảng vườn và đất trống');
-for (const [rows, offset] of [[frontage.land, 1], [frontage.blocks, 4], [frontage.walls, 1]]) {
+for (const [rows, offset] of [
+  [frontage.land, 1], [frontage.blocks, 4], [frontage.walls, 1],
+  [frontage.carriageways, 0], [frontage.medians, 1], [frontage.crosswalks, 0],
+]) {
   for (const row of rows) {
     assert.ok((row.length - offset) % 2 === 0);
     assert.ok(unpack(row, offset).every((p) => p.every(Number.isFinite)));
   }
+}
+const carriageways = frontage.carriageways.map((row) => unpack(row));
+assert.ok(carriageways.length > 1, 'Mặt nhựa nối hai lượt đường Thanh Niên');
+for (let i = 0; i < carriageways.length; i++) {
+  const panel = carriageways[i];
+  const n = panel.length / 2;
+  for (let j = 0; j < n; j++) {
+    const [x, z] = panel[j];
+    const [a, b] = panel[panel.length - j - 1];
+    assert.ok(Math.hypot(x - a, z - b) > 4.8 && Math.hypot(x - a, z - b) < 12.2, 'Hai tim đường không được cắt nhau');
+  }
+  if (i > 0) {
+    const before = carriageways[i - 1];
+    assert.deepEqual(before[before.length / 2 - 1], panel[0]);
+    assert.deepEqual(before[before.length / 2], panel.at(-1));
+  }
+}
+const dividers = frontage.medians.filter(([type]) => type === THANH_NIEN_DIVIDER).map((row) => unpack(row, 1));
+assert.ok(dividers.length > 2, 'Chừa các lối qua dải phân cách');
+assert.equal(frontage.crosswalks.length, 2);
+for (const row of frontage.crosswalks) {
+  const cross = unpack(row);
+  const [a, b] = [cross[0], cross.at(-1)];
+  const nearest = Math.min(...dividers.flat().map(([x, z]) => distToLine(x, z, [a, b])));
+  assert.ok(nearest > 2.8 && nearest < 5.2, 'Lan can phải kết thúc sát bên vạch qua đường');
 }
 const references = [
   ['Phủ Tây Hồ', 4.02, 10.16, 160],
@@ -71,6 +100,15 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const laneChange = { '15k': 8070, hm: 14195 }[id];
+  if (laneChange) {
+    const points = dividers.flatMap((line) => line.slice(1).map((b, i) => [line[i], b]));
+    for (let s = laneChange - 8; s <= laneChange + 8; s++) {
+      const { x, z } = road.at(s);
+      const nearest = Math.min(...points.map((segment) => distToLine(x, z, segment)));
+      assert.ok(nearest > 2, `${id} · chừa lối đổi lượt đường Thanh Niên ở mét ${s}`);
+    }
+  }
   const { passes } = locateLandmarks(road, map.marks);
   const rows = id === '5k' ? [['Đầm sen Hồ Tây', 0.05, 0, 30], ['Hồ Quảng Bá', 0.49, 0, 185]] : references;
   for (const [name, km15, kmHm, reach] of rows) {

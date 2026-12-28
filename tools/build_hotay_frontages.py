@@ -15,6 +15,13 @@ LAND = {
 }
 BARRIERS = {"wall": 2, "fence": 3, "railing": 3}
 SIZE = 24
+THANH_NIEN_NORTHBOUND = (1564297942, 28190348, 1564297946, 1564297945, 1259560430)
+THANH_NIEN_SOUTHBOUND = (1564297944, 1564297947, 1564297948, 196230406, 1564297949)
+THANH_NIEN_CROSSINGS = (706522564, 707946994)
+THANH_NIEN_OPENINGS = (*THANH_NIEN_CROSSINGS, 1218673091, 1596794877)
+THANH_NIEN_DIVIDER = 4
+# Hai tim cự ly 15 km và HM đổi lượt đường tại đây trong bản đồ mô phỏng.
+THANH_NIEN_COURSE_PASS = (1534.2, 1001.5)
 
 
 def packed(coords):
@@ -57,11 +64,15 @@ def center(poly):
     return tuple(sum(values) / len(poly) for values in zip(*poly))
 
 
-def distance(point, a, b):
+def project(point, a, b):
     dx, dz = b[0] - a[0], b[1] - a[1]
     d = dx * dx + dz * dz
     t = min(1, max(0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / d)) if d else 0
-    return math.dist(point, (a[0] + t * dx, a[1] + t * dz))
+    return a[0] + t * dx, a[1] + t * dz
+
+
+def distance(point, a, b):
+    return math.dist(point, project(point, a, b))
 
 
 def area(poly):
@@ -70,6 +81,57 @@ def area(poly):
 
 def elements(path):
     return sorted(json.loads(path.read_text())["elements"], key=lambda e: e["id"])
+
+
+def thanh_nien_surfaces(source, to_world):
+    snapshot = elements(source)
+    nodes = {e["id"]: to_world(e) for e in snapshot if e["type"] == "node"}
+    ways = {e["id"]: e["nodes"] for e in snapshot if e["type"] == "way"}
+
+    def line(ids):
+        path = []
+        for way in ids:
+            section = [nodes[n] for n in ways[way]]
+            if path and path[-1] != section[0]:
+                raise ValueError(f"Ngắt tim đường Thanh Niên ở OSM {way}")
+            path.extend(section[1:] if path else section)
+        return path
+
+    north = line(THANH_NIEN_NORTHBOUND)
+    south = line(THANH_NIEN_SOUTHBOUND)
+    opposite = list(zip(south, south[1:]))
+    openings = [line([way]) for way in THANH_NIEN_OPENINGS]
+    gaps = [(a, b) for opening in openings for a, b in zip(opening, opening[1:])]
+    crosswalks = [packed(line([way])) for way in THANH_NIEN_CROSSINGS]
+
+    # Trám giữa tim hai lượt OSM, lấy chính mặt nhựa hiện có làm hai mép ngoài.
+    # Dải bê tông nằm giữa. Chừa khoảng trống ở vạch sang đường và chỗ nối làn.
+    stations = []
+    for a, b in zip(north, north[1:]):
+        n = max(1, math.ceil(math.dist(a, b) / 2.0))
+        stations.extend((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n))
+    stations.append(north[-1])
+    pairs = [(a, min((project(a, *segment) for segment in opposite), key=lambda b: math.dist(a, b))) for a in stations]
+    if not all(5.0 < math.dist(a, b) < 12.0 for a, b in pairs):
+        raise ValueError("Hai tim đường Thanh Niên không còn song song trong đoạn đã đối chiếu.")
+
+    carriageways = []
+    for i in range(0, len(pairs) - 1, 55):
+        right, left = zip(*pairs[i:i + 56])
+        carriageways.append(packed([*right, *reversed(left)]))
+
+    medians, run = [], []
+    for a, b in pairs:
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        if any(distance(mid, *gap) < 3.1 for gap in gaps) or math.dist(mid, THANH_NIEN_COURSE_PASS) < 6.3:
+            if len(run) >= 2:
+                medians.append([THANH_NIEN_DIVIDER, *packed(run)])
+            run = []
+        else:
+            run.append(mid)
+    if len(run) >= 2:
+        medians.append([THANH_NIEN_DIVIDER, *packed(run)])
+    return {"carriageways": carriageways, "medians": medians, "crosswalks": crosswalks}
 
 
 def main():
@@ -81,8 +143,11 @@ def main():
     lat, lon = base["origin"]
     kx = 111320 * math.cos(math.radians(lat))
 
+    def to_world(point):
+        return (point["lon"] - lon) * kx, (lat - point["lat"]) * 110700
+
     def geometry(item):
-        return [((p["lon"] - lon) * kx, (lat - p["lat"]) * 110700) for p in item.get("geometry", [])]
+        return [to_world(p) for p in item.get("geometry", [])]
 
     route_samples = collections.defaultdict(set)
     centerlines = collections.defaultdict(list)
@@ -175,7 +240,14 @@ def main():
     if len(blocks) > original_count:
         source += " · Overture Maps Foundation 2026-12-16.0 (ODbL)"
     out = {"source": source, "land": land, "blocks": blocks, "walls": walls}
-    (args.map_dir / "frontages.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    target = args.map_dir / "frontages.json"
+    street = args.source / "thanh-nien-osm.json"
+    if street.exists():
+        out.update(thanh_nien_surfaces(street, to_world))
+    elif target.exists():
+        previous = json.loads(target.read_text())
+        out.update({key: previous[key] for key in ("carriageways", "medians", "crosswalks") if key in previous})
+    target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
 
 

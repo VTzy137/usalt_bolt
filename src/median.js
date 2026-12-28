@@ -10,7 +10,8 @@ import { photo } from './photo.js';
 
 const NARROW = 0;
 export const ISLE = 3; // đảo cây giữa hai lượt đường, vẽ phẳng trong city.js
-const HALF = [0.35, 1.5, 2.3];
+export const THANH_NIEN_DIVIDER = 4; // chân đỏ trắng, lan can thấp trên đường Thanh Niên
+const HALF = [0.35, 1.5, 2.3, 0, 0.19];
 const LIP = 0.2; // bó vỉa cao hơn mặt đường
 const STEP = 90; // mét cho một khúc lưới
 
@@ -30,7 +31,7 @@ function walk(p) {
 }
 
 /** Mặt cắt [[lệch ngang, cao, sáng]...] kéo dọc theo một mép; side: mép trái hay phải. */
-function sweep(m, line, side, half, cut, color) {
+function sweep(m, line, side, half, cut, color, alternate) {
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]];
     const at = (q, [o, y]) => [q.x - q.u[1] * (half - o) * side, y, q.z + q.u[0] * (half - o) * side];
@@ -40,7 +41,8 @@ function sweep(m, line, side, half, cut, color) {
       const l = Math.hypot(dx, dy);
       const n = [-a.u[1] * side * (dy / l), dx / l, a.u[0] * side * (dy / l)];
       const [p, q, r, s] = [at(a, e), at(b, e), at(b, f), at(a, f)];
-      const c = color.map((v) => v * ((e[2] + f[2]) / 2));
+      const tint = alternate && i % 2 ? alternate : color;
+      const c = tint.map((v) => v * ((e[2] + f[2]) / 2));
       const uv = [i % 40, j * 0.2, (i % 40) + 1, j * 0.2 + l];
       m.quad(...(side > 0 ? [q, p, s, r] : [p, q, r, s]), n, side > 0 ? [uv[2], uv[1], uv[0], uv[3]] : uv, c);
     }
@@ -82,6 +84,7 @@ export function buildMedians(tiles, data) {
     tube(0, 0, 13, h, true);
   }, true) });
   const [grey, pale, green] = ['#c9c5ba', '#d9d2bf', '#8a9a62'].map(rgb);
+  const red = rgb('#a84138');
 
   for (const l of data.medians) {
     const kind = l[0];
@@ -96,13 +99,17 @@ export function buildMedians(tiles, data) {
       const top = new Mesher(c.x, c.z);
       const bars = new Mesher(c.x, c.z);
       const ends = [from ? null : [line[0], -1], from + STEP + 1 >= all.length ? [line.at(-1), 1] : null].filter(Boolean);
-      if (kind === NARROW) {
-        const cut = [[0, 0, 0.6], [0.04, 0.12, 0.9], [0.16, 0.34, 1], [half, 0.34, 1]];
-        for (const side of [-1, 1]) sweep(m, line, side, half, cut, pale);
-        for (const [q, k] of ends) nose(m, q, k, half - 0.12, 0.34, half - 0.12, pale);
+      if (kind === NARROW || kind === THANH_NIEN_DIVIDER) {
+        const painted = kind === THANH_NIEN_DIVIDER;
+        const h = painted ? 0.21 : 0.34;
+        const cut = [[0, 0, 0.6], [0.04, 0.12, 0.9], [painted ? 0.07 : 0.16, h, 1], [half, h, 1]];
+        for (const side of [-1, 1]) sweep(m, line, side, half, cut, pale, painted ? red : undefined);
+        const cap = painted ? half : half - 0.12;
+        for (const [q, k] of ends) nose(m, q, k, cap, h, cap, pale);
         for (let i = 2; i < line.length; i += 2) {
           const [a, b] = [line[i - 2], line[i]];
-          bars.quad([a.x, 0.32, a.z], [b.x, 0.32, b.z], [b.x, 1.12, b.z], [a.x, 1.12, a.z], [-a.u[1], 0.3, a.u[0]]);
+          const top = painted ? 0.66 : 1.12;
+          bars.quad([a.x, h - 0.02, a.z], [b.x, h - 0.02, b.z], [b.x, top, b.z], [a.x, top, a.z], [-a.u[1], 0.3, a.u[0]]);
         }
       } else {
         const cut = [[0, 0, 0.55], [0, LIP - 0.03, 0.85], [0.03, LIP, 1.05], [0.17, LIP, 1], [0.17, LIP - 0.06, 0.6]];
