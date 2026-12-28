@@ -99,9 +99,11 @@ function buildFlats(tiles, data, road, U) {
   layer('water', 2, canvas(256, 256, (x, w, h) => { x.fillStyle = '#f4f7f8'; x.fillRect(0, 0, w, h); speck(x, w, h, 900, ['rgba(255,255,255,.35)', 'rgba(30,60,80,.10)'], 6); }, true));
   layer('land', 1.5, photo.soil);
   layer('pave', 2.3, photo.pave);
-  if (data.shorePaving?.length) {
+  if (data.shorePaving?.length || data.shoreRepairs?.length) {
     layer('shore4', 2.55, granitePaving(false));
     layer('shore5', 2.55, granitePaving(true));
+    // Ở nút ven hồ, mép hè đã rà phủ lên đầu đường nhựa vẽ từ tim OSM.
+    if (data.shoreRepairs?.length) layer('shoreRepair', 5.2, layers.shore5.mat.map);
   }
   layer('lawn', 2.6, photo.grass);
   layer('walk', 3, photo.walk);
@@ -143,14 +145,14 @@ function buildFlats(tiles, data, road, U) {
     polygon(at(name, p[0]), p, tile, rgb(color));
   }
   const stone = rgb('#e3e0db');
-  for (const row of data.shorePaving ?? []) {
+  const shoreStrip = (row, layerName) => {
     const points = unpack(row, 1);
     let u = 0;
     for (let i = 2; i + 1 < points.length; i += 2) {
       const [a, b, c, d] = points.slice(i - 2, i + 2);
       const length = Math.hypot(c[0] - a[0], c[1] - a[1]);
       const width = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(d[0] - c[0], d[1] - c[1])) * 0.5;
-      const m = at(`shore${row[0]}`, a);
+      const m = at(layerName, a);
       const xyz = ([x, z]) => [x, 0, z];
       if (length < 0.04) {
         if (Math.hypot(d[0] - b[0], d[1] - b[1]) < 0.04) continue;
@@ -165,7 +167,9 @@ function buildFlats(tiles, data, road, U) {
       m.quad(xyz(a), xyz(c), xyz(d), xyz(b), [0, 1, 0], [u, 0, next, width / 3.2], stone);
       u = next;
     }
-  }
+  };
+  for (const row of data.shorePaving ?? []) shoreStrip(row, `shore${row[0]}`);
+  for (const row of data.shoreRepairs ?? []) shoreStrip(row, 'shoreRepair');
   for (const l of data.medians) if (l[0] === ISLE) {
     const p = unpack(l, 1);
     polygon(at('median', p[0]), p, 4, rgb('#7c8f55'));
@@ -413,8 +417,14 @@ export class City {
     ]);
     if (!res.ok) throw new Error('Không tải được bản đồ');
     const data = await res.json();
-    if (frontage) for (const key of ['blocks', 'land', 'walls', 'carriageways', 'medians', 'crosswalks']) {
-      if (frontage[key]?.length) (data[key] ??= []).push(...frontage[key]);
+    if (frontage) {
+      for (const key of ['blocks', 'land', 'walls', 'trees', 'carriageways', 'medians', 'crosswalks', 'shoreRepairs']) {
+        if (frontage[key]?.length) (data[key] ??= []).push(...frontage[key]);
+      }
+      if (frontage.removedBlocks?.length) {
+        const cleared = new Set(frontage.removedBlocks.map(([x, z]) => `${x},${z}`));
+        data.blocks = data.blocks.filter((row) => !cleared.has(`${row[4]},${row[5]}`));
+      }
     }
     return new City(scene, data, ads);
   }

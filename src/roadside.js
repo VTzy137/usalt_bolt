@@ -203,15 +203,19 @@ export function buildWalls(tiles, data) {
     return metal.get(color);
   };
   const solidMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true, map: photo.wall });
+  const hoardingMat = data.walls.some(([kind]) => kind === 6)
+    ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true, map: photo.tin }) : null;
   const LOOK = [
     { h: 0.62, c: rgb('#e9d6a4'), bars: '#4c5a52' }, { h: 2.3, c: rgb('#4f86a8') },
     { h: 2.1, c: rgb('#ddc894') }, { h: 0.08, c: rgb('#9a9a91'), bars: '#4c5a52' },
     { h: 0.055, c: rgb('#bdbab4') }, { h: 0.10, c: rgb('#a8a39a') },
+    { h: 1.95, c: rgb('#c4cbd0') }, // Rào tôn công trường Quảng An
   ];
   for (const w of data.walls) {
     const p = unpack(w, 1);
     if (p.length < 2) continue;
-    const { h, c, bars: color } = LOOK[w[0]];
+    const kind = w[0];
+    const { h, c, bars: color } = LOOK[kind];
     const m = new Mesher(p[0][0], p[0][1]);
     const r = new Mesher(p[0][0], p[0][1]);
     const post = [];
@@ -220,13 +224,13 @@ export function buildWalls(tiles, data) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      m.box(mid, u, [-u[1], u[0]], l + 0.05, h, w[0] === 1 ? 0.06 : 0.22, c);
-      if (w[0] === 0 || w[0] === 2) post.push([a[0], a[1], u]);
+      m.box(mid, u, [-u[1], u[0]], l + 0.05, h, kind === 1 || kind === 6 ? 0.06 : 0.22, c);
+      if (kind === 0 || kind === 2) post.push([a[0], a[1], u]);
       if (color) r.quad([a[0], h, a[1]], [b[0], h, b[1]], [b[0], h + 1.15, b[1]], [a[0], h + 1.15, a[1]], [-u[1], 0, u[0]], [0, 0, l / 2.2, 1]);
     }
     for (const [x, z, u] of post) m.box([x, z], u, [-u[1], u[0]], 0.34, w[0] ? 2.3 : 1.95, 0.34, c.map((v) => v * 0.94));
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(m.geometry(), solidMat));
+    g.add(new THREE.Mesh(m.geometry(), kind === 6 ? hoardingMat : solidMat));
     if (r.n) g.add(new THREE.Mesh(r.geometry(), rail(color)));
     g.children.forEach((k) => { k.position.set(m.ox, 0, m.oz); k.castShadow = k.receiveShadow = true; });
     const e = p.at(-1);

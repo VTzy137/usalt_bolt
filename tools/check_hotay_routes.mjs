@@ -12,13 +12,34 @@ assert.ok(frontage.land.some(([kind]) => kind === 11), 'Cần nền đô thị �
 assert.ok(frontage.land.some(([kind]) => kind === 1 || kind === 2 || kind === 10), 'Cần giữ các khoảng vườn và đất trống');
 for (const [rows, offset] of [
   [frontage.land, 1], [frontage.blocks, 4], [frontage.walls, 1],
-  [frontage.carriageways, 0], [frontage.medians, 1], [frontage.crosswalks, 0],
+  [frontage.carriageways, 0], [frontage.medians, 1], [frontage.crosswalks, 0], [frontage.shoreRepairs, 1],
 ]) {
   for (const row of rows) {
     assert.ok((row.length - offset) % 2 === 0);
     assert.ok(unpack(row, offset).every((p) => p.every(Number.isFinite)));
   }
 }
+const shoreEdges = new Set(map.shorePaving.flatMap((row) => {
+  const points = unpack(row, 1);
+  return [points.slice(0, 2).join(), points.slice(-2).join()];
+}));
+assert.equal(frontage.shoreRepairs.length, 2);
+for (const row of frontage.shoreRepairs) {
+  const points = unpack(row, 1);
+  assert.ok(shoreEdges.has(points.slice(0, 2).join()) && shoreEdges.has(points.slice(-2).join()), 'Hè mới phải nối đúng hai mép hè cũ');
+  for (let i = 0; i < points.length; i += 2) {
+    const [x, z] = points[i];
+    const [a, b] = points[i + 1];
+    const width = Math.hypot(x - a, z - b);
+    assert.ok(width > 1.1 && width < 2, 'Hè ven hồ Quảng An rộng khoảng 1–2 m');
+  }
+}
+for (const [x, z] of frontage.removedBlocks) {
+  assert.equal([...map.blocks, ...frontage.blocks].filter((row) => row[4] === x && row[5] === z).length, 1);
+}
+const hoardings = frontage.walls.filter(([kind]) => kind === 6).map((row) => unpack(row, 1));
+assert.equal(hoardings.length, 2);
+assert.ok(Math.hypot(...hoardings[1][0].map((v, i) => v - hoardings[0].at(-1)[i])) > 8, 'Chừa lối vào công trường');
 const carriageways = frontage.carriageways.map((row) => unpack(row));
 assert.ok(carriageways.length > 1, 'Mặt nhựa nối hai lượt đường Thanh Niên');
 for (let i = 0; i < carriageways.length; i++) {
@@ -100,6 +121,16 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const quangAn = { '15k': [4274, 4640], hm: [10425, 10790] }[id];
+  if (quangAn) {
+    const [start, end] = quangAn;
+    const fences = hoardings.flatMap((line) => line.slice(1).map((b, i) => [line[i], b]));
+    for (let s = start; s <= end; s++) {
+      const { x, z } = road.at(s);
+      const distance = Math.min(...fences.map((segment) => distToLine(x, z, segment)));
+      assert.ok(distance > road.lateral(s) * HALF_W, `${id} · rào công trường lấn cung ở mét ${s}`);
+    }
+  }
   const laneChange = { '15k': 8070, hm: 14195 }[id];
   if (laneChange) {
     const points = dividers.flatMap((line) => line.slice(1).map((b, i) => [line[i], b]));

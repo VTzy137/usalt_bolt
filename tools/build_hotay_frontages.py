@@ -22,6 +22,37 @@ THANH_NIEN_OPENINGS = (*THANH_NIEN_CROSSINGS, 1218673091, 1596794877)
 THANH_NIEN_DIVIDER = 4
 # Hai tim cự ly 15 km và HM đổi lượt đường tại đây trong bản đồ mô phỏng.
 THANH_NIEN_COURSE_PASS = (1534.2, 1001.5)
+QUANG_AN_HOARDING = 6
+
+# Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
+# rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
+QUANG_AN_FENCES = (
+    ((112.2, -115.8), (122.0, -121.1)),
+    ((131.5, -126.4), (204.3, -166.1), (284.2, -210.2), (344.6, -260.3),
+     (346.6, -264.1), (351.2, -278.8), (354.9, -286.4), (370.0, -304.3),
+     (366.2, -308.2)),
+)
+# Chỉ tô các khoảnh đất đã dọn thấy rõ trong ảnh, giữ vườn và nhà ngoài ranh.
+QUANG_AN_CLEARINGS = (
+    ((144, -195), (169, -216), (194, -227), (211, -217), (224, -196),
+     (215, -180), (197, -170), (180, -174), (172, -189)),
+    ((283, -307), (294, -331), (319, -346), (360, -331), (373, -314),
+     (370, -302), (357, -292), (340, -289), (327, -282), (305, -292)),
+)
+# Vị trí xấp xỉ theo cụm tán ở đầu dãy vườn và những cây thưa ven kè.
+QUANG_AN_TREES = (
+    (121, -130, 1), (132, -140, 0), (138, -152, 1), (153, -147, 1),
+    (168, -168, 0), (176, -157, 1), (226, -180, 1), (243, -194, 1),
+    (270, -213, 1), (298, -239, 1), (318, -253, 0), (338, -269, 1),
+    (350, -283, 1), (392, -344, 0), (398, -335, 1), (416, -352, 1),
+)
+# Từ mép kè OSM vào mép hè. Hai đầu mỗi dải khớp với cặp điểm trong map.json.
+QUANG_AN_SHORE = (
+    (((77.6, -82.1), (76.8, -83.2)), ((90.4, -92.5), (89.6, -93.7)),
+     ((107.2, -102.0), (106.4, -103.5)), ((114.6, -106.0), (113.8, -107.6))),
+    (((355.1, -259.8), (353.3, -260.2)), ((359.3, -278.9), (357.8, -279.5)),
+     ((362.8, -284.5), (361.6, -285.6)), ((374.9, -296.6), (374.1, -297.5))),
+)
 
 
 def packed(coords):
@@ -81,6 +112,25 @@ def area(poly):
 
 def elements(path):
     return sorted(json.loads(path.read_text())["elements"], key=lambda e: e["id"])
+
+
+def quang_an_frontage(base, blocks):
+    cleared = []
+    for row in [*base["blocks"], *blocks]:
+        shape = points(row, 4)
+        if shape and any(all(inside(p, patch) for p in shape) for patch in QUANG_AN_CLEARINGS):
+            cleared.append(row[4:6])
+    return {
+        "land": [[4, *packed(poly)] for poly in QUANG_AN_CLEARINGS],
+        "walls": [
+            *([QUANG_AN_HOARDING, *packed(line)] for line in QUANG_AN_FENCES),
+            *([5, *packed([((5 * a[0] + b[0]) / 6, (5 * a[1] + b[1]) / 6) for a, b in section])]
+              for section in QUANG_AN_SHORE),
+        ],
+        "shoreRepairs": [[5, *packed([p for pair in section for p in pair])] for section in QUANG_AN_SHORE],
+        "trees": [v for x, z, kind in QUANG_AN_TREES for v in (round(x * 10), round(z * 10), kind)],
+        "removedBlocks": cleared,
+    }
 
 
 def thanh_nien_surfaces(source, to_world):
@@ -239,7 +289,9 @@ def main():
     source = "© OpenStreetMap contributors (ODbL)"
     if len(blocks) > original_count:
         source += " · Overture Maps Foundation 2026-12-16.0 (ODbL)"
-    out = {"source": source, "land": land, "blocks": blocks, "walls": walls}
+    reviewed = quang_an_frontage(base, blocks)
+    out = {"source": source, "land": [*land, *reviewed.pop("land")],
+           "blocks": blocks, "walls": [*walls, *reviewed.pop("walls")], **reviewed}
     target = args.map_dir / "frontages.json"
     street = args.source / "thanh-nien-osm.json"
     if street.exists():

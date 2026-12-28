@@ -2,9 +2,26 @@
 
 ## Mốc đang làm
 
-- Tây Hồ 15 km, km 4,3–4,7 ở Quảng An. Tại km 4,44 (21,057551° Bắc, 105,824168° Đông), thấy một mảng cỏ trống lớn phía bên đường. OpenStreetMap ghi vùng sát đoạn này là đất dự án công viên. Đối chiếu phạm vi, loại bề mặt và ảnh trước khi dựng. [OpenStreetMap](https://www.openstreetmap.org/way/1446451348)
-- Sau Quảng An, rà khu Tượng đài Lý Thái Tổ và Hồ Văn Miếu của Bắc Ninh 21 km.
-- Bản `bef67fc` đã có gói GitHub Release `website-build`. VPS cần cài bộ tự cập nhật lần đầu qua phiên SSH dùng chung. Dùng `https://run.vtrera.com/build-revision.txt` để xác nhận commit thực sự đang phục vụ.
+- Lượt kế tiếp là Bắc Ninh 21 km, km 1,30–2,10, từ Hồ Đôi qua hai góc nhìn về Tượng đài Lý Thái Tổ. Xem lại cùng vị trí ở lượt về km 19,05–19,80. Sau đó rà điểm quay đầu Huyền Quang km 10,40–10,65 và các lượt qua Hồ Văn Miếu ở km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80.
+- Gói GitHub Release `website-build` có từ workflow 52337357757. Lần kiểm tra trước khi sửa Quảng An, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS.
+
+## Chia đoạn cho các lượt tiếp theo
+
+Mở đầu mỗi cung bằng đoạn km 0–0,5 và 0,5 km cuối. Rà mỗi nút rẽ, quay đầu, địa danh, cột km và trạm nước trong khoảng 100–150 m về mỗi phía. Gộp các mốc liền nhau khi có thể đối chiếu cùng một nhóm ảnh. Sau các mốc ưu tiên, quét từng đoạn đường còn lại dài tối đa 1 km.
+
+| Cung | Nhóm ưu tiên đã có mốc |
+| --- | --- |
+| Bắc Ninh 21 km | Tượng đài Lý Thái Tổ, Hồ Văn Miếu, điểm quay đầu Huyền Quang ở các đoạn ghi trên |
+| Bắc Ninh 42 km | Tượng đài Lý Thái Tổ km 1,80–2,10, Hồ Văn Miếu km 9,20–9,50, Lầu Sao Khuê km 11,60–11,90 |
+| Tây Hồ 5 km | Tô Ngọc Vân km 0,80–1,10, hai điểm quay đầu Quảng Bá và các lượt qua CP4, CP11, CP12 |
+| Tây Hồ 15 km | Quảng An km 4,30–4,70, CP6 km 4,84, Thanh Niên km 7,70–8,40 và CP8 km 8,29 |
+| Tây Hồ 21,0975 km | Quảng An km 10,44–10,84, CP6 km 10,98, Thanh Niên km 13,85–14,55 và CP8 km 14,41 |
+
+## Quảng An và nút Đặng Thai Mai
+
+- Cung 15 km chạy hướng đông bắc từ km 4,30 đến 4,70. Hồ ở bên phải, công trường và vườn ở bên trái. Cung 21,0975 km đi cùng chiều qua đoạn này ở km 10,44–10,84. Mốc 4,44 ở khoảng 21,057551° Bắc, 105,824168° Đông, cách CP6 của tuyến mô phỏng khoảng 400 m. Ảnh từ phía hồ tháng 2/2026 cho thấy rào tôn sáng màu, nền công trường, cụm cây thưa và lan can xanh ở mép kè. Ảnh Báo Công Thương tại nút Đặng Thai Mai cho thấy nhựa không có vạch giữa, hè đá hẹp và các mái thấp sát đường. [OpenStreetMap, phố Quảng An](https://www.openstreetmap.org/way/28378551) · [Ranh dự án](https://www.openstreetmap.org/way/1446451348) · [Ảnh công trường tháng 2/2026](https://vietnamfinance.vn/can-canh-hai-cong-trinh-thay-doi-dien-mao-ban-dao-quang-an--ho-tay-d140181.html) · [Ảnh nút Đặng Thai Mai](https://congthuong.vn/can-canh-khu-vuc-ven-ho-tay-sap-khoac-ao-moi-377752.html)
+- So ranh dự án và mặt bằng nhà với ảnh Esri trong khung 105,82268–105,82632° Đông và 21,05656–21,05942° Bắc. Ở km 4,36 và từ km 4,65, mái và mặt bằng nhà lại nằm sát đường. Ở giữa, dải rào bám dọc mép đất dự án khoảng 300 m, chừa lối vào khoảng 10 m ở đầu phía Đặng Thai Mai. Tô hai khoảnh đất trống, bỏ bốn mặt bằng cũ nằm trọn trong đó và thêm 16 cây theo cụm tán. Vị trí gốc, loài cây, cao độ rào và bề rộng lối công trường còn ước lượng. Lớp mô phỏng công trường bám theo ảnh đã đối chiếu, tiến độ có thể thay đổi sau ngày chụp. [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)
+- Bổ sung hai đoạn hè và lan can phía hồ ở khoảng km 4,27–4,32 và 4,59–4,63. Chiều rộng hè trong cảnh khoảng 1,2–1,9 m, dựa trên mép nước OSM, hai đầu hè hiện có và ảnh. Mẫu lan can và chi tiết kè tiếp tục dùng hình giản lược. Dữ liệu mới nằm trong `frontages.json` và được sinh bởi `tools/build_hotay_frontages.py`. [OpenStreetMap, mép Hồ Tây](https://www.openstreetmap.org/way/9635863)
 
 ## Thanh Niên và Chùa Trấn Quốc
 
@@ -13,6 +30,7 @@
 - Đã dựng 8 mảng mặt nhựa nối hai tim đường, 5 đoạn lan can trên chân bê tông đỏ trắng và hai vạch qua đường theo OSM. Các đoạn lan can hở ở chỗ qua đường và nối làn. Dữ liệu sinh từ `tools/build_hotay_frontages.py`, đọc tệp `thanh-nien-osm.json` và lưu vào `public/hotay/frontages.json`. [Bản trích qua API OSM](https://api.openstreetmap.org/api/0.6/map.json?bbox=105.8344,21.0418,105.8397,21.0501)
 - Kiểm tra hình học sau ảnh km 8 cho thấy tim mô phỏng đổi làn ở km 8,070 của cung 15 km và km 14,195 của cung HM, cùng tại tọa độ cục bộ x 1534,2 và z 1001,5. Điểm này cách vạch sang chùa đã ghi trên OSM vài chục mét. Dùng một khe dành riêng cho mô phỏng để người chạy không xuyên qua lan can; tại đây chưa có nguồn xác nhận khe thật.
 - Đã xem trong Chrome ở km 8,00, 8,04, 8,07, 8,33 của cung 15 km và km 13,93, 14,195 của cung HM. Đã qua `npm run build` và hai script kiểm tra cung Tây Hồ, Bắc Ninh. Script Tây Hồ kiểm tra cả mặt nhựa, vạch qua đường và khoảng hở lan can tại chỗ đổi làn.
+- Rà lại bản build sau Quảng An ở km 7,70, 8,00, 8,07, 8,29 và 8,40 của cung 15 km, cùng km 14,195 của cung 21,0975 km. Cột km 8, mặt nhựa qua dải phân cách và trạm CP8 hiện đúng trong cảnh. Tán cây còn thưa so với ảnh và mô hình Chùa Trấn Quốc đang dựng bảo tháp. Cổng và lối dẫn từ đường ven hồ còn cần một lượt rà riêng. [Báo Ảnh Việt Nam](https://vietnam.vnanet.vn/vietnamese/long-form/duong-thanh-nien-trong-nhip-song-thu-do-483439.html)
 
 ## Lượt đã hoàn tất
 
