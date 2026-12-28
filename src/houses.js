@@ -30,6 +30,12 @@ export function facades() {
   const wall = (x, w, h) => {
     x.fillStyle = '#f7f6f2';
     x.fillRect(0, 0, w, h);
+    const plaster = x.createLinearGradient(0, 0, 0, h);
+    plaster.addColorStop(0, 'rgba(255,255,255,.16)');
+    plaster.addColorStop(0.65, 'rgba(255,255,255,0)');
+    plaster.addColorStop(1, 'rgba(117,103,86,.16)');
+    x.fillStyle = plaster;
+    x.fillRect(0, 0, w, h);
     x.fillStyle = 'rgba(80,60,40,.10)';
     for (let i = 0; i < 6; i++) x.fillRect(rnd() * w, 0, 3 + rnd() * 10, h);
     x.fillStyle = 'rgba(0,0,0,.20)';
@@ -505,11 +511,12 @@ export function buildHouses(tiles, data, mats) {
     if (THREE.ShapeUtils.area(p) < 0) p.reverse();
     const part = cell(p[0].x, p[0].y);
     const shed = style === SHED && lv < 4;
-    const kind = shed ? 6 : { [GLASS]: 3, [FLATS]: 4, [HOTEL]: 11, [STRIP]: 10, [CLASSIC]: 8, [MANSARD]: 11, [TERRACE]: 8 }[style] ?? 5;
+    const home = style === TUBE;
+    const kind = shed ? 6 : { [GLASS]: 3, [FLATS]: 4, [HOTEL]: 11, [STRIP]: 10, [CLASSIC]: 8, [MANSARD]: 11, [TERRACE]: 8 }[style] ?? (home ? [0, 1, 2, 7][Math.abs(Math.round(p[0].x + p[0].y)) % 4] : 5);
     const paint = WALLS[wall] ?? (shed ? pick([rgb('#cfd8dc'), rgb('#e3e0d6')]) : kind === 3 ? [1, 1, 1] : kind === 5 ? pick(YELLOWS) : pick([WALLS[1], WALLS[2]]));
     const h = shed ? Math.max(6, lv * 3.6) : BASE_H + (lv - 1) * FLOOR;
     const front = part(`f${kind}`);
-    const slope = style === MANSARD || (kind === 5 || shed ? top <= TILED : kind === 8 && style === TERRACE);
+    const slope = style === MANSARD || (kind === 5 || shed || home ? top <= TILED : kind === 8 && style === TERRACE);
     const roof = shade(TOPS[top || (slope ? 1 : 7)]);
     const N = p.length;
     const dir = p.map((q, i) => p[(i + 1) % N].clone().sub(q).normalize());
@@ -525,7 +532,8 @@ export function buildHouses(tiles, data, mats) {
       const r = p[(i + 1) % N];
       const l = q.distanceTo(r);
       if (l < 0.3) return;
-      front.quad([r.x, 0, r.y], [q.x, 0, q.y], [q.x, h, q.y], [r.x, h, r.y], [dir[i].y, 0, -dir[i].x], [0, 0, Math.max(1, Math.round(l / 5)), shed ? 1 : lv], paint);
+      const bays = Math.max(1, Math.round(l / (home ? 3.8 : 5)));
+      front.quad([r.x, 0, r.y], [q.x, 0, q.y], [q.x, h, q.y], [r.x, h, r.y], [dir[i].y, 0, -dir[i].x], [0, 0, bays, shed ? 1 : lv], paint);
     });
     const [lo, hi] = [shift(-0.6), shift(2.6)];
     if (slope) p.forEach((q, i) => {

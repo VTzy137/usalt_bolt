@@ -182,6 +182,7 @@ export function scatter(tiles, list, geo, mat, { shadow = true, tint = null, siz
       m.onBeforeShadow = () => geo.setDrawRange(0, geo.userData.shade);
       m.onAfterShadow = () => geo.setDrawRange(0, Infinity);
     }
-    tiles.push({ x: cx, z: cz, r: size * 0.75, g: m, far });
+    const { center, radius } = m.boundingSphere;
+    tiles.push({ x: cx + center.x, z: cz + center.z, r: radius, g: m, far });
   }
 }

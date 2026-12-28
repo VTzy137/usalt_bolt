@@ -46,7 +46,7 @@ export async function loadAthletes(names, onProgress = () => {}) {
     return (textures[name] = t);
   }));
   await Promise.all([
-    tex('parts').then(step),
+    Promise.resolve(tex('parts')).then(step),
     ...names.map(async (name) => {
       const res = await fetch(`${BASE}${name}.bin`);
       if (!res.ok) throw new Error(`Không tải được vận động viên ${name}`);

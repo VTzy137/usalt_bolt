@@ -13,6 +13,12 @@ Cho người cùng mạng Wi-Fi/LAN vào chơi: `npm run share`, rồi gửi h�
 
 Đóng gói để đưa lên web: `npm run build`, kết quả nằm trong `dist/`.
 
+## Triển khai tự động
+
+Mỗi lần push lên `main`, GitHub Actions kiểm tra cung đường và đóng gói `dist/` vào bản phát hành `website-build`. VPS kiểm tra bản mới mỗi hai phút, đối chiếu mã SHA-256 rồi chuyển đường dẫn phục vụ sang bản đã giải nén. Nginx tiếp tục dùng web root hiện tại qua `/srv/usalt-bolt/current`. Kho mã nguồn công khai nên VPS tải gói web qua HTTPS bằng tài khoản dịch vụ riêng.
+
+Sau khi GitHub Actions đóng gói lần đầu, chép `tools/install_website_deploy.sh` và `tools/pull_website.py` vào cùng một thư mục trên VPS rồi chạy `sudo sh install_website_deploy.sh`. Xem trạng thái bằng `systemctl status usalt-bolt-deploy.timer` và `journalctl -u usalt-bolt-deploy.service -n 30`. Phiên bản đang phục vụ được ghi tại `https://run.vtrera.com/build-revision.txt`.
+
 ## Điều khiển
 
 | Phím | Tác dụng |
@@ -41,7 +47,7 @@ Trên điện thoại, giữ cần điều khiển sang trái hoặc phải đ�
 
 ## Nhân vật
 
-Bấm "Tùy chỉnh người chạy" ở màn hình đầu để mở phòng chỉnh nhân vật. Đổi cung đường, cự ly thì bấm "Đường chạy"; cách điều khiển nằm sau nút "Hướng dẫn". Có 10 mẫu người Việt chọn sẵn và nút ngẫu nhiên, sau đó sửa tiếp từng thứ:
+Mở **Công cụ khác** rồi chọn **Tùy chỉnh người chạy** để vào phòng chỉnh nhân vật. Trên màn hình chính, **Đổi cung** cho chọn đường và cự ly, còn **Hướng dẫn** mở phần làm quen. Có 10 mẫu người Việt chọn sẵn và nút ngẫu nhiên, sau đó sửa tiếp từng thứ.
 
 | Trang | Chỉnh được |
 | --- | --- |
@@ -129,6 +135,8 @@ Trong **Đường chạy**, chọn **Xem** hoặc **Đua** 5 km, 15 km hay 21,09
 Hai hồ, phố và cây đã được ghi nhận trong [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL) nằm trong `public/hotay/map.json`. Mặt bằng nhà kết hợp OpenStreetMap và [Overture Maps Foundation, bản 2026-12-16.0, gồm dữ liệu Google Open Buildings và Microsoft Global ML Building Footprints](https://docs.overturemaps.org/attribution/#buildings). Lan can, hè đá và hàng cây Thanh Niên được bổ sung ở những đoạn có ảnh đối chiếu. Mô hình các địa danh, kích thước cây, chiều cao nhà thiếu dữ liệu và một phần vỉa hè là ước lượng. [Ảnh đối chiếu lan can ven hồ](https://vnexpress.net/ha-noi-chinh-trang-ven-ho-tay-4533815.html) · [Ảnh đường Thanh Niên](https://vietnam.vnanet.vn/vietnamese/long-form/duong-thanh-nien-trong-nhip-song-thu-do-483439.html).
 
 Các tệp `5k.json`, `15k.json` và `hm.json` lưu tim đường, bề rộng, tên phố, trạm và các điểm quay đầu riêng cho từng cung. Cung 5 km quay đầu hai lần ở Quảng Bá. Tim đường được dựng theo sơ đồ người dùng cung cấp và mạng đường OpenStreetMap. Trò chơi dùng chiều dài cự ly của giải cho đồng hồ và mốc km. Vị trí cổng, trạm và mốc là xấp xỉ. Cung Hồ Tây dùng ánh sáng theo giờ chạy ngày 12/04/2026. [Thông tin giải](https://sovhtt.hanoi.gov.vn/giai-chay-tay-ho-half-marathon-chinh-thuc-tro-lai/).
+
+`frontages.json` bổ sung mặt bằng nhà và các khoảng đất sát cung chạy theo dữ liệu bản đồ. Nền khu dân cư, sân lát, vườn và đất canh tác dùng vật liệu khác nhau. Ảnh đường phố giúp đối chiếu nhà sát ngõ Tô Ngọc Vân, khoảng thoáng ven Quảng An và lan can dọc Thanh Niên. [Tô Ngọc Vân](https://www.youtube.com/watch?v=xJiKmSVLgNM) · [Quảng An](https://nhandan.vn/quang-an-mot-trong-nhung-tuyen-duong-thu-vi-nhat-the-gioi-post800964.html) · [Thanh Niên](https://vietnam.vnanet.vn/vietnamese/long-form/duong-thanh-nien-trong-nhip-song-thu-do-483439.html).
 
 Khi thêm giải mới trên cùng khu vực, đặt tệp tuyến mới dưới `public/hotay/`, khai báo thông số trong `src/races.js` và thêm lựa chọn trong `index.html`. Để tạo lại dữ liệu, cài NumPy và DuckDB rồi chạy `python3 tools/build_hotay.py <thư mục lưu dữ liệu> --download --overture`. Chạy `node tools/check_hotay_routes.mjs` để kiểm tra.
 

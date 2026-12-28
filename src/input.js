@@ -24,6 +24,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code !== 'Escape' && e.target.matches?.('select, input, textarea, [contenteditable=true]')) return;
+      if (e.code === 'Space' && e.target.closest?.('button, summary, a[href]')) return;
       const a = MAP[e.code];
       if (this.active && a) e.preventDefault();
       if (e.repeat) return;

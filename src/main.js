@@ -4,7 +4,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/700-italic.css';
 import '@fontsource/barlow-condensed/800-italic.css';
 import './style.css';
-import { CAST, Game } from './game.js';
+import { Game } from './game.js';
 import { loadAthletes } from './athlete.js';
 import { loadCrowd } from './crowd.js';
 import { Editor, PAGES, summary } from './editor.js';
@@ -21,7 +21,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- lưu lựa chọn và kỷ lục ----------
 const KEY = 'chay-di-3d';
-const store = { mode: 'bnwalk', level: 'normal', time: 'dawn', sky: 'gio', prep: null, training: null, me: null, muted: false, coins: 0, best: {} };
+const store = { mode: 'bnwalk', level: 'normal', time: 'dawn', sky: 'ngay', prep: null, training: null, me: null, muted: false, coins: 0, best: {} };
 try {
   Object.assign(store, JSON.parse(localStorage.getItem(KEY)) ?? {});
 } catch { /* dữ liệu hỏng hoặc bị chặn: dùng mặc định */ }
@@ -50,10 +50,10 @@ try {
   await Promise.all([
     loadCrowd(),
     prepare(store.me),
-    loadAthletes(CAST, (k) => { $('loading').textContent = `Đang gọi vận động viên ra sân… ${Math.round(k * 100)}%`; }),
+    loadAthletes([]),
   ]);
 } catch (e) {
-  $('loading').textContent = 'Không tải được vận động viên. Kiểm tra mạng rồi tải lại trang.';
+  $('loading').textContent = 'Không tải được cảnh 3D. Kiểm tra mạng rồi tải lại trang.';
   throw e;
 }
 
@@ -72,28 +72,62 @@ $('meTabs').addEventListener('click', (e) => { const b = e.target.closest('butto
 $('planBtn').onclick = () => planner.open();
 $('tourPlanBtn').onclick = () => planner.open();
 
-// Các bảng mở từ màn hình chính và đóng bằng nút, Esc hoặc bấm ra ngoài.
+// Các bảng đóng bằng nút, Esc hoặc bấm ra ngoài, rồi trả focus về nút mở.
 let sheet = null;
-function openSheet(id, from) {
-  sheet = { id, from };
-  $('menu').inert = true;
+const sheetBackground = ['menu', 'hud', 'touch', 'pause', 'adLink'];
+function openSheet(id, from, onClose) {
+  sheet = { id, from, onClose };
+  for (const name of sheetBackground) $(name).inert = true;
   $(id).hidden = false;
   $(id).scrollTop = 0;
   $(id).querySelector('[data-shut]').focus({ preventScroll: true });
 }
 function shutSheet() {
   if (!sheet) return;
-  $(sheet.id).hidden = true;
-  $('menu').inert = false;
-  $(sheet.from).focus();
+  const { id, from, onClose } = sheet;
   sheet = null;
+  $(id).hidden = true;
+  for (const name of sheetBackground) $(name).inert = false;
+  onClose?.();
+  $(from).focus({ preventScroll: true });
 }
-$('pickBtn').onclick = () => openSheet('picker', 'pickBtn');
-$('helpBtn').onclick = () => openSheet('help', 'helpBtn');
+$('pickBtn').onclick = () => {
+  $('pickExtras').open = !RACES[store.mode]?.solo;
+  openSheet('picker', 'pickBtn');
+};
+$('pickGo').onclick = () => { shutSheet(); $('setup').requestSubmit(); };
+function openHelp(from) {
+  const home = from === 'helpBtn';
+  if (!home && game.loading) return;
+  const solo = game.tour.on;
+  $('helpTour').hidden = !home && !solo;
+  $('helpRun').hidden = home || solo;
+  $('helpStart').hidden = !home;
+  $('helpManual').hidden = home || !game.tour.followsPlan;
+  $('helpKeys').open = false;
+  if (home) openSheet('help', from);
+  else {
+    game.setPaused(true);
+    $('pause').hidden = true;
+    openSheet('help', from, () => game.setPaused(false));
+  }
+}
+$('helpBtn').onclick = () => openHelp('helpBtn');
+$('btnHelp').onclick = () => openHelp('btnHelp');
 $('shopBtn').onclick = () => openSheet('shop', 'shopBtn');
 const showTraining = bindTraining(store);
 $('trainingBtn').onclick = () => { showTraining(); openSheet('training', 'trainingBtn'); };
 for (const id of ['picker', 'help', 'shop', 'training']) $(id).addEventListener('click', (e) => { if (e.target.id === id || e.target.closest('[data-shut]')) shutSheet(); });
+document.addEventListener('keydown', (e) => {
+  if (!sheet || e.key !== 'Tab') return;
+  const controls = [...$(sheet.id).querySelectorAll('button, input, select, a[href], summary')]
+    .filter((el) => !el.disabled && el.getClientRects().length);
+  const from = e.shiftKey ? controls.at(0) : controls.at(-1);
+  const to = e.shiftKey ? controls.at(-1) : controls.at(0);
+  if (e.target !== from) return;
+  e.preventDefault();
+  to?.focus();
+});
 SHOP_ITEMS.forEach(({ name, link }) => {
   const item = document.createElement('li');
   const a = document.createElement('a');
@@ -107,7 +141,6 @@ SHOP_ITEMS.forEach(({ name, link }) => {
 $('shopBtn').hidden = !SHOP_ITEMS.length;
 
 const lasts = (s) => (s < 5400 ? `${Math.round(s / 60)} phút` : `${Math.floor(s / 3600)} giờ ${String(Math.round(s / 60) % 60).padStart(2, '0')} phút`);
-const MODES = { bnwalk: 'Xem cung Bắc Ninh Legacy 42 km', free: 'Chạy tự do trong sân' };
 
 function refreshMenu() {
   document.querySelectorAll('#picker .opts').forEach((g) => {
@@ -120,14 +153,23 @@ function refreshMenu() {
   $('meInfo').textContent = summary(store.me);
   $('meCard').style.setProperty('--c', store.me.color);
   $('planInfo').textContent = planLine(plan);
-  $('pickInfo').textContent = event?.map ? `${event.solo ? 'Xem trước ' : ''}${event.label}` : MODES[store.mode] ?? `${event.label} trong sân vận động`;
+  const mode = event?.solo ? 'Xem trước bằng 3D' : event?.city ? 'Đua mô phỏng' : 'Sân vận động';
+  const label = event?.label ?? 'Chạy tự do';
+  const action = event?.solo ? 'Xem đường 3D' : 'Bắt đầu chạy';
+  $('pickKind').textContent = mode;
+  $('pickInfo').textContent = label;
+  $('pickCurrent').textContent = `${mode} · ${label}`;
+  $('routeHint').textContent = event?.solo
+    ? 'Tự chạy từ vạch xuất phát. Kéo thanh km để tới bất kỳ đoạn nào.'
+    : 'Tự điều khiển người chạy bằng bàn phím hoặc cần cảm ứng.';
   $('fsLevel').hidden = free || !!event.solo;
   $('fsSky').hidden = !event?.city;
   $('skyRace').textContent = event?.map ? 'Ánh sáng theo giờ chạy' : 'Đúng giờ và thời tiết ngày chạy';
   $('fsTime').hidden = !!event?.city;
-  $('goBtn').textContent = event?.solo ? 'Đi xem đường' : event?.city ? 'Ra phố chạy' : 'Vào sân';
+  $('goBtn').textContent = action;
+  $('pickGo').textContent = action;
   const best = store.best[`${store.mode}-${store.level}`];
-  $('record').textContent = best ? `Kỷ lục ${event.label}: ${fmtTime(best, event.long)}.` : '';
+  $('record').textContent = best && event ? `Kỷ lục ${event.label}: ${fmtTime(best, event.long)}.` : '';
   $('pickNote').textContent = about(event, plan);
 }
 
@@ -150,17 +192,29 @@ document.querySelectorAll('#picker .opts').forEach((g) =>
     store[g.dataset.key] = b.dataset.v;
     store.save();
     refreshMenu();
+    if (g.dataset.key === 'mode') $('routeStatus').textContent = '';
     if (g.dataset.key === 'time') game.relight();
   }));
-$('setup').addEventListener('submit', (e) => {
+$('setup').addEventListener('submit', async (e) => {
   e.preventDefault();
-  game.start();
+  if (game.loading) return;
+  $('routeStatus').textContent = 'Đang mở cung đường…';
+  try {
+    await game.start();
+    $('routeStatus').textContent = game.state === 'menu' ? 'Không mở được cung đường. Hãy kiểm tra mạng và thử lại.' : '';
+  } catch (error) {
+    $('routeStatus').textContent = 'Có lỗi khi mở cung đường. Hãy thử tải lại trang.';
+    console.error(error);
+  }
 });
 document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'resume') game.setPaused(false);
   if (act === 'restart') game.start();
-  if (act === 'menu') game.toMenu();
+  if (act === 'menu') {
+    game.toMenu();
+    $('goBtn').focus({ preventScroll: true });
+  }
 });
 
 // ---------- phím tắt và nút HUD ----------
@@ -171,24 +225,29 @@ function toggleMute() {
   $('btnMute').textContent = store.muted ? 'Bật tiếng' : 'Tắt tiếng';
 }
 $('btnMute').textContent = store.muted ? 'Bật tiếng' : 'Tắt tiếng';
-$('btnMute').onclick = (e) => { toggleMute(); e.currentTarget.blur(); };
-$('btnCam').onclick = (e) => { game.nextCamera(); e.currentTarget.blur(); };
+$('btnMute').onclick = () => toggleMute();
+$('btnCam').onclick = () => game.nextCamera();
 $('btnPause').onclick = () => game.setPaused(true);
 
 const ACTS = { KeyF: 'breath', KeyE: 'grab', KeyG: 'gel', KeyH: 'wave', KeyJ: 'J', KeyK: 'K', KeyL: 'L' };
 game.input.onKey = (code) => {
   const playing = game.state !== 'menu';
-  if (code === 'KeyM') toggleMute();
   if (sheet || planner.on || editor.on) {
     if (code === 'Escape') sheet ? shutSheet() : planner.on ? planner.close() : editor.close();
     return;
   }
+  if (code === 'KeyM') toggleMute();
   if (!playing) {
-    if (code === 'Enter' && !document.activeElement?.closest('button')) game.start();
+    if (code === 'Enter' && !document.activeElement?.closest('button, summary, a[href]')) $('setup').requestSubmit();
     return;
   }
   if (game.atlas.on) {
     game.atlas.key(code);
+    return;
+  }
+  if (code === 'Escape' && $('tourExtras').open) {
+    $('tourExtras').open = false;
+    $('tourExtras').querySelector('summary').focus();
     return;
   }
   if (code === 'Escape' || code === 'KeyP') game.setPaused(!game.paused);
@@ -273,6 +332,7 @@ document.addEventListener('game:state', () => {
   $('touch').hidden = !touch || game.state === 'menu';
   $('touch').classList.toggle('tour-touch', !!game.event.solo);
   $('tTurn').hidden = !!game.event.city;
+  $('btnPause').hidden = !!game.event.solo;
 });
 
 addEventListener('resize', () => game.resize());

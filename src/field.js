@@ -95,7 +95,7 @@ export class Field {
   step(dt, me) {
     this.t += dt;
     const { distance, solo } = this.event;
-    this.near = [];
+    this.near.length = 0;
     for (const r of this.runners) {
       if (r.corral && (!this.racing || (r.wait -= dt) > 0)) {
         if (Math.abs(r.p - me.progress) < 60) this.near.push(r);
@@ -151,13 +151,19 @@ export class Field {
   /** last: bước cuối trước khi vẽ. Một khung hình có thể chia vài bước, chỉ bước cuối mới cần gửi hình cho card đồ họa. */
   draw(dt, camera, me, last = true) {
     const { way, herd } = this;
-    camera.updateMatrixWorld();
-    VIEW.setFromProjectionMatrix(LOOK.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (last) {
+      camera.updateMatrixWorld();
+      VIEW.setFromProjectionMatrix(LOOK.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    }
     const put = (r, speed) => {
       r.gait = gaitOf(speed);
       r.phase = (r.phase + (r.gait ? speed * dt : 0.35 * dt) / (herd.stride(r.key, r.gait) * r.size)) % 1;
-      r.far = Math.hypot(r.x - camera.position.x, r.z - camera.position.z);
-      if (r.far >= SEE || !last) return;
+      if (!last) return;
+      const dx = r.x - camera.position.x;
+      const dz = r.z - camera.position.z;
+      const square = dx * dx + dz * dz;
+      if (square >= SEE * SEE) return;
+      r.far = Math.sqrt(square);
       BODY.center.set(r.x, 0.9, r.z);
       r.seen = VIEW.intersectsSphere(BODY);
       herd.add(r);

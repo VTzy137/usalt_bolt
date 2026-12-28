@@ -6,6 +6,15 @@ import { HALF_W, MID, Road, unpack } from '../src/road.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../public/hotay/${file}.json`, import.meta.url)));
 const map = read('map');
+const frontage = read('frontages');
+assert.ok(frontage.land.some(([kind]) => kind === 11), 'Cần nền đô thị ở khu có nhà');
+assert.ok(frontage.land.some(([kind]) => kind === 1 || kind === 2 || kind === 10), 'Cần giữ các khoảng vườn và đất trống');
+for (const [rows, offset] of [[frontage.land, 1], [frontage.blocks, 4], [frontage.walls, 1]]) {
+  for (const row of rows) {
+    assert.ok((row.length - offset) % 2 === 0);
+    assert.ok(unpack(row, offset).every((p) => p.every(Number.isFinite)));
+  }
+}
 const references = [
   ['Phủ Tây Hồ', 4.02, 10.16, 160],
   ['Chùa Kim Liên', 6.46, 12.59, 100],

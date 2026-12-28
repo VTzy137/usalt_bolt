@@ -732,5 +732,12 @@ export function buildStadium(scene) {
     setCrowdDensity(k) {
       for (const m of crowd) m.geometry.instanceCount = Math.floor(m.userData.full * k);
     },
+    setShadowSize(size) {
+      if (sun.shadow.mapSize.x === size) return;
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.needsUpdate = true;
+    },
   };
 }

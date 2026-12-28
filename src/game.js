@@ -4,7 +4,7 @@ import {
   angleDiff, isCurve, laneD, paceScale, project, sample, sampleStraight,
 } from './track.js';
 import { buildStadium } from './stadium.js';
-import { createAthlete } from './athlete.js';
+import { createAthlete, loadAthletes } from './athlete.js';
 import { createMe } from './mannequin.js';
 import { GOALS, feel, heart, kcal, subOf, subText, tuned } from './me.js';
 import { START_HOUR, TIMES, lightAt, veil } from './times.js';
@@ -59,6 +59,9 @@ const RIVALS = [
 export const CAST = RIVALS.map((r) => r.key);
 
 const HERD_DETAIL = [1, 0.72, 0.5, 0.4]; // theo mức tự hạ chất lượng: tầm vẽ kỹ của đoàn chạy
+const RENDER_SCALE = [1, 0.86, 0.72, 0.58];
+const CITY_REACH = [1, 0.85, 0.66, 0.54];
+const SHADOW_SIZE = [2048, 1536, 1024, 768];
 // Phòng thay đồ: mỗi trang nhìn gần vào phần đang chỉnh. span: khung hình cao bao nhiêu mét; at: nhìn vào đâu so với chiều cao người.
 const VIEWS = {
   nguoi: { span: 2.15, at: 0.5, yaw: 0.35 }, mat: { span: 0.56, at: 0.925, yaw: 0.16 }, ao: { span: 1.5, at: 0.62, yaw: 0.35 },
@@ -125,7 +128,9 @@ export class Game {
     this.hop = null;
     this.screenT = 0;
     this.perf = { t: 0, n: 0, level: 0 };
-    this.warmed = new Map();
+    this.frameElapsed = 0;
+    this.redraw = true;
+    this.warmed = new Set();
     this.cities = new Map();
     this.tmp = {};
     this.resize();
@@ -244,28 +249,21 @@ export class Game {
       this.warmed.clear();
     }
     if (city && city.routeId === event.routeId) return city;
-    this.hud.wait(map === 'hotay' ? 'Đang dựng Hồ Tây…' : 'Đang dựng phố Bắc Ninh…');
-    try {
-      if (!city) {
-        const [{ City }, { Field }] = await Promise.all([import('./city.js'), import('./field.js')]);
-        await new Promise((r) => { setTimeout(r, 30); });
-        city = await City.load(this.scene, map);
-        city.root.visible = false;
-        city.lamps.show(false);
-        this.cities.set(map, city);
-        this.field ??= new Field(this.scene);
-        this.field.herd.detail = HERD_DETAIL[this.perf.level];
-        if (this.perf.level > 1) city.setQuality(0.6);
-      }
-      await city.selectRoute(event);
-      return city;
-    } finally {
-      this.hud.wait('');
+    if (!city) {
+      const { City } = await import('./city.js');
+      await new Promise((r) => { setTimeout(r, 30); });
+      city = await City.load(this.scene, map);
+      city.root.visible = false;
+      city.lamps.show(false);
+      this.cities.set(map, city);
     }
+    await city.selectRoute(event);
+    return city;
   }
 
   enterCity(event) {
     const { road } = this.city;
+    this.city.setQuality(CITY_REACH[this.perf.level]);
     this.way = event.legs ? new Highlights(road, event.legs) : road;
     this.city.root.visible = true;
     this.city.lamps.show(this.store.sky === 'gio');
@@ -322,11 +320,23 @@ export class Game {
     const event = base ? tuned(base, plan ? { ...this.store.me, pace: plan.mean } : this.store.me) : FREE;
     this.studio = null;
     let city;
-    if (event.city) {
+    if (base) {
       this.loading = true;
+      this.hud.wait(event.city ? (event.map === 'hotay' ? 'Đang dựng Hồ Tây…' : 'Đang dựng phố Bắc Ninh…') : 'Đang tải đối thủ…');
+      this.rivalAssets ??= loadAthletes(CAST).catch((error) => {
+        this.rivalAssets = null;
+        throw error;
+      });
       try {
-        city = await this.loadCity(event);
-        if (city.route) {
+        if (event.city) {
+          const [loadedCity, { Field }] = await Promise.all([this.loadCity(event), import('./field.js'), this.rivalAssets]);
+          city = loadedCity;
+          this.field ??= new Field(this.scene);
+          this.field.herd.detail = HERD_DETAIL[this.perf.level];
+        } else {
+          await this.rivalAssets;
+        }
+        if (city?.route) {
           event.features = city.route.features;
           event.aid = Object.fromEntries(event.features.filter(([, label]) => label.startsWith('CP')).map(([s, label]) => [s / 1000, label]));
           event.stations = city.route.stations ?? Object.keys(event.aid).map(Number).sort((a, b) => a - b);
@@ -334,10 +344,11 @@ export class Game {
         }
       } catch (e) {
         console.error(e);
-        this.hud.note(`Không tải được bản đồ ${event.map === 'hotay' ? 'Hồ Tây' : 'Bắc Ninh'}. Kiểm tra mạng rồi thử lại.`);
+        this.hud.note('Không tải được cảnh 3D. Kiểm tra mạng rồi thử lại.');
         return;
       } finally {
         this.loading = false;
+        this.hud.wait('');
       }
     }
     this.leaveCity();
@@ -367,60 +378,34 @@ export class Game {
     if (event.city) await this.ready(event.map === 'hotay' ? 'Đang dựng Hồ Tây…' : 'Đang dựng phố Bắc Ninh…');
   }
 
-  /**
-   * Dịch sẵn mọi shader và đưa ảnh vào card đồ họa trong lúc che màn hình, để ra phố không bị khựng.
-   * Shader phụ thuộc số đèn trong cảnh, nên trời tối và trời sáng mỗi kiểu phải làm một lần.
-   */
+  /** Dịch shader của phố với ánh sáng hiện tại. Chỉ các ô đi vào tầm nhìn mới đưa lưới lên GPU. */
   async ready(msg) {
     const { renderer, scene, camera, city } = this;
     const key = `${this.event.map ?? 'bacninh'}-${this.store.sky}`;
-    if (!this.warmed.has(key)) this.warmed.set(key, new Set());
-    const seen = this.warmed.get(key);
-    const cast = this.event.solo ? 'một mình' : 'có đối thủ';
-    if (seen.has(cast)) return;
-    this.loading = true; // lúc này vòng lặp đứng yên, xem frame()
+    if (this.warmed.has(key)) return;
+    this.loading = true;
     this.hud.wait(msg);
-    const undo = [];
-    const set = (o, props) => {
-      undo.push([o, Object.fromEntries(Object.keys(props).map((k) => [k, o[k]]))]);
-      Object.assign(o, props);
-    };
     try {
       this.course.sample();
-      this.stadium.root.removeFromParent(); // sân vận động đang cất, khỏi dịch
-      const wait = renderer.compileAsync(scene, camera); // card đồ họa dịch song song, trang không đứng hình
-      scene.add(this.stadium.root);
-      await wait;
-      // Shader bóng đổ và ảnh thì phải vẽ thử mới có: mỗi loại vật liệu một món, vài món một lượt.
-      for (const t of city.tiles) set(t.g, { visible: true });
-      const all = [];
-      const unusedCities = new Set([...this.cities.values()].filter((other) => other !== city).map((other) => other.root));
-      (function walk(o) {
-        if (unusedCities.has(o)) return;
-        if (!o.visible && !o.isMesh) {
-          if (o.getObjectByProperty('isLight', true)) return; // bật thêm đèn là phải dịch lại hết
-          set(o, { visible: true });
+      await Promise.all([
+        renderer.compileAsync(city.root, camera, scene),
+        renderer.compileAsync(this.course.group, camera, scene),
+      ]);
+      // Khung đầu chỉ đưa các ô quanh vị trí hiện tại lên GPU.
+      if (this.camSnap) {
+        for (const r of this.racers) {
+          this.placeOnTrack(r);
+          this.animate(r, 0);
         }
-        if (o.isMesh || o.isPoints || o.isLine) all.push(o);
-        o.children.forEach(walk);
-      })(scene);
-      const first = all.filter((o) => {
-        const kind = [[o.material].flat().map((m) => m.uuid), o.isInstancedMesh, !!o.instanceColor, o.castShadow].join();
-        return !seen.has(kind) && seen.add(kind);
-      });
-      for (const o of all) set(o, { visible: false, frustumCulled: false });
-      for (let i = 0; i < first.length; i += 3) {
-        const some = first.slice(i, i + 3);
-        for (const o of some) o.visible = true;
-        renderer.render(scene, camera);
-        for (const o of some) o.visible = false;
-        await new Promise((r) => { setTimeout(r); });
+        this.updateCamera(0);
       }
-      seen.add(cast);
+      this.stadium.update(0, this.player, this.excite);
+      city.update(0, this.player, this.excite, true);
+      renderer.render(scene, camera);
+      this.warmed.add(key);
     } catch (e) {
       console.error(e); // không dịch sẵn được thì vẫn chạy, chỉ khựng ở vài chỗ
     } finally {
-      for (const [o, was] of undo.reverse()) Object.assign(o, was);
       this.loading = false;
       this.hud.wait('');
     }
@@ -459,7 +444,6 @@ export class Game {
     this.order = this.ranking();
     if (event.solo) {
       this.cd = 0.01;
-      this.hud.toast(event.followPlan ? 'Tự chạy theo kế hoạch. Dùng phím di chuyển để điều khiển tay.' : 'Kéo thanh bên dưới để xem bất kỳ đoạn nào', '', 4);
     } else this.hud.toast('Nhóm phong trào đã xuất phát trước, đuổi theo nào!', '', 3);
   }
 
@@ -497,51 +481,60 @@ export class Game {
   // ---------- vòng lặp ----------
 
   frame(elapsed) {
-    if (this.loading) return;
+    if (this.loading || document.hidden || this.paused && !this.redraw) {
+      this.frameElapsed = 0;
+      return;
+    }
+    this.frameElapsed += elapsed;
+    if (!this.redraw && this.state === 'menu' && !this.studio && this.frameElapsed < 0.033) return;
+    elapsed = this.frameElapsed;
+    this.frameElapsed = 0;
+    this.redraw = false;
     const dt = Math.min(elapsed, 0.25);
     if (!this.paused) {
       // chia nhỏ bước để máy yếu vẫn tính va chạm và thời gian đúng
       const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.2));
       for (let i = 1; i <= n; i++) this.step(dt / n, i === n);
+      if (!this.hop) for (const r of this.racers) this.animate(r, dt);
+      this.stadium.update(dt, this.player, this.excite);
+      if (this.way) this.city.update(dt, this.player, this.excite, this.camSnap || this.tour.v > 30);
       this.updateCamera(dt);
       this.updateHud(dt);
     }
     this.renderer.render(this.scene, this.camera);
     while (this.trash.length) this.trash.pop().dispose();
-    this.adapt(elapsed);
+    if (!this.paused) this.adapt(elapsed, this.state === 'menu' && !this.studio);
   }
 
   /** Tự hạ chất lượng nếu máy không giữ nổi khung hình. */
-  adapt(elapsed) {
+  adapt(elapsed, preview) {
     const p = this.perf;
-    if (elapsed > 0.2 || document.hidden) return;
+    if (p.level === RENDER_SCALE.length - 1) return;
     p.t += elapsed;
     p.n++;
-    if (p.t < 2.5) return;
+    if (p.n < 4 || p.t < 1.5) return;
     const avg = p.t / p.n;
     p.t = p.n = 0;
-    if (avg > (p.level < 2 ? 1 / 50 : 1 / 32) && p.level < 3) {
-      p.level++;
-      if (p.level === 1) this.resize();
+    const target = preview ? 1 / 21 : p.level < 2 ? 1 / 50 : 1 / 32;
+    if (avg > target) {
+      const previous = p.level;
+      p.level = Math.min(RENDER_SCALE.length - 1, p.level + (avg > 1 / 22 ? 2 : 1));
+      this.resize();
       if (this.field) this.field.herd.detail = HERD_DETAIL[p.level];
-      if (p.level === 2) this.stadium.setCrowdDensity(0.5);
-      if (p.level === 2) this.city?.setQuality(0.6);
-      if (p.level === 3) this.dropShadows();
+      if (previous < 2 && p.level >= 2) this.stadium.setCrowdDensity(0.5);
+      this.city?.setQuality(CITY_REACH[p.level]);
+      this.stadium.setShadowSize(SHADOW_SIZE[p.level]);
     }
-  }
-
-  /** Chỉ còn người chạy đổ bóng. Không tắt hẳn bóng đổ, vì tắt thì mọi vật liệu phải dịch lại, khựng vài giây. */
-  dropShadows() {
-    const keep = new Set();
-    for (const r of this.racers) r.runner?.root?.traverse((o) => keep.add(o));
-    this.scene.traverse((o) => { if (o.castShadow && !o.isLight && !keep.has(o)) o.castShadow = false; });
   }
 
   resize() {
     const w = innerWidth;
     const h = innerHeight;
     // đặt cỡ và độ nét một lần: gọi riêng từng cái thì màn vẽ bị cấp lại hai lượt, khựng nửa giây
-    this.renderer.setDrawingBufferSize(w, h, this.perf.level ? Math.min(devicePixelRatio, 1.1) * 0.85 : Math.min(devicePixelRatio, 1.75));
+    const limit = matchMedia('(pointer: coarse)').matches ? 1.35 : 1.75;
+    const ratio = Math.min(devicePixelRatio, limit, Math.sqrt(2300000 / (w * h))) * RENDER_SCALE[this.perf.level];
+    this.renderer.setDrawingBufferSize(w, h, ratio);
+    this.redraw = true;
     if (this.tour.on) this.tour.size();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -607,17 +600,12 @@ export class Game {
     }
 
     if (this.live && (this.lightT -= dt) <= 0) this.relight();
-    if (!this.hop) for (const r of this.racers) this.animate(r, dt);
     const rush = me.boost > 0 ? 1 : me.sprint && me.speed > this.event.sprint * 0.83 ? 0.45 : 0;
     this.fx.update(dt, this.state === 'menu' ? 0 : rush, me.speed);
     const facing = this.way ? Math.cos(me.turn - this.orbit.yaw) : (me.back ? -1 : 1);
     if (!this.tour.rushing) this.course.update(dt, this.state === 'free' ? 0 : me.progress, facing);
-    this.stadium.update(dt, me, this.excite);
     this.rain.update(dt, this.camLook);
-    if (this.way) {
-      this.city.update(dt, me, this.excite, this.camSnap || this.tour.v > 30);
-      this.field.draw(this.hop ? 0 : dt, this.camera, me, last);
-    }
+    if (this.way) this.field.draw(this.hop ? 0 : dt, this.camera, me, last);
   }
 
   stepCountdown(dt) {
@@ -1474,7 +1462,7 @@ export class Game {
     if (on) this.atlas.open();
     else {
       this.atlas.close();
-      document.activeElement?.blur();
+      document.getElementById('mapBtn').focus({ preventScroll: true });
     }
   }
 

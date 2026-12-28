@@ -31,7 +31,7 @@ export class Tour {
     const bar = $('tourBar');
     const rail = $('tourRail');
     bar.addEventListener('input', () => { this.goal = null; this.drag = +bar.value; this.held = true; this.tip(+bar.value); });
-    for (const t of ['change', 'pointerup', 'pointercancel']) bar.addEventListener(t, () => { this.held = false; bar.blur(); });
+    for (const t of ['change', 'pointerup', 'pointercancel']) bar.addEventListener(t, () => { this.held = false; });
     rail.addEventListener('pointermove', (e) => this.tip(this.at(e)));
     rail.addEventListener('pointerleave', () => { if (!this.held) $('tourTip').hidden = true; });
     rail.addEventListener('wheel', (e) => { this.nudge(e.deltaY > 0 || e.deltaX > 0 ? 25 : -25); this.tip(this.drag); }, { passive: true });
@@ -43,19 +43,25 @@ export class Tour {
       const select = e.currentTarget;
       if (select.value !== '') this.glide(Number(select.value));
       select.selectedIndex = 0;
-      select.blur();
     };
-    $('tourPlay').onclick = (e) => { this.setAuto(!game.input.auto); e.currentTarget.blur(); };
+    $('tourPlay').onclick = () => this.setAuto(!game.input.auto);
     $('tourRate').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       this.rate = +b.dataset.x;
       this.halt();
       this.setAuto(true);
-      b.blur();
+      $('tourExtras').open = false;
+      $('tourExtras').querySelector('summary').focus({ preventScroll: true });
     });
-    $('tourSky').onclick = (e) => { game.setSky(game.store.sky === 'gio' ? 'ngay' : 'gio'); e.currentTarget.blur(); };
+    $('tourSky').onclick = () => game.setSky(game.store.sky === 'gio' ? 'ngay' : 'gio');
     $('tourReal').addEventListener('click', () => { $('tourReal').href = this.real(); });
+    $('tourHintDone').onclick = () => {
+      game.store.tourHintSeen = true;
+      game.store.save();
+      $('tourHint').hidden = true;
+      $('tourStops').focus({ preventScroll: true });
+    };
   }
 
   open(event, city) {
@@ -64,9 +70,12 @@ export class Tour {
     bar.max = String(Math.floor(this.end));
     const put = this.put;
     $('tourMarks').innerHTML = city.passes.map((p) => `<button type="button" tabindex="-1" ${put(p.s)} data-s="${p.s}" aria-label="Tới ${p.name}, km ${km(p.s / 1000)}"></button>`).join('');
-    $('tourStops').replaceChildren(new Option('Địa danh', ''), ...city.passes.map((p) => new Option(`Km ${km(p.s / 1000, 2)} · ${p.name}`, String(p.s))));
+    $('tourStops').replaceChildren(new Option('Tới địa danh', ''), ...city.passes.map((p) => new Option(`Km ${km(p.s / 1000, 2)} · ${p.name}`, String(p.s))));
     $('tour').hidden = false;
+    $('tourHint').hidden = !!this.game.store.tourHintSeen;
+    $('tourExtras').open = false;
     $('tourPlanBtn').hidden = !!event.map;
+    $('tourPlan').hidden = !event.followPlan;
     $('tourControl').hidden = !event.followPlan;
     for (const b of $('tourRate').children) if (b.dataset.x > 1) b.title = `Cả cung đường mất khoảng ${Math.round(event.distance / event.cruise / b.dataset.x / 60)} phút`;
     this.shown = {};
@@ -86,7 +95,9 @@ export class Tour {
   paint() {
     const { event, end, put } = this;
     const { plan } = this.game;
-    $('tourPlan').innerHTML = strip({ ...plan, hourAt: (s) => this.hourAt(s) }, end, 46, 'tourSkyFill', 17) + plan.splits.map((x) => `<b ${put(((x.a + x.b) / 2) * 1000)}>${fmtTime(Math.round(x.pace), true)}</b>`).join('');
+    if (event.followPlan) {
+      $('tourPlan').innerHTML = strip({ ...plan, hourAt: (s) => this.hourAt(s) }, end, 46, 'tourSkyFill', 17) + plan.splits.map((x) => `<b ${put(((x.a + x.b) / 2) * 1000)}>${fmtTime(Math.round(x.pace), true)}</b>`).join('');
+    }
     const mark = (s, t) => `<b ${put(s)}>${t}<small>${clockText(this.hourAt(s))}</small></b>`;
     const spacing = event.km <= 5 ? 1 : event.km <= 15 ? 3 : 5;
     $('tourTicks').innerHTML = [
@@ -131,6 +142,7 @@ export class Tour {
     this.manual = false;
     this.v = 0;
     $('tour').hidden = true;
+    $('tourExtras').open = false;
     $('tourTip').hidden = true;
   }
 
@@ -210,7 +222,10 @@ export class Tour {
       if (g.k >= 1) this.goal = null;
     } else if (this.drag !== null) {
       const gap = this.drag - before;
-      me.progress = Math.abs(gap) > 900 ? this.drag : before + gap * (1 - Math.exp(-16 * dt));
+      if (Math.abs(gap) > 900) {
+        me.progress = this.drag;
+        game.camSnap = true;
+      } else me.progress = before + gap * (1 - Math.exp(-16 * dt));
       if (Math.abs(gap) < 0.5 && !this.held) this.drag = null;
     } else if (this.following) {
       const { plan } = game;
@@ -269,12 +284,12 @@ export class Tour {
     const set = (k, v, f) => { if (this.shown[k] !== v) { this.shown[k] = v; f(v); } };
     if (!this.held) set('bar', String(Math.round(s)), (v) => { $('tourBar').value = v; });
     set('fill', (s / this.end).toFixed(4), (v) => $('tourRail').style.setProperty('--p', v));
-    const play = input.auto ? 'Tạm dừng' : this.followsPlan ? 'Tự chạy' : 'Chạy';
+    const play = input.auto ? 'Tạm dừng' : this.manual ? 'Tự chạy lại' : 'Tiếp tục';
     set('play', play, (v) => { $('tourPlay').textContent = v; });
     const control = this.manual ? 'Điều khiển tay' : input.auto ? 'Theo pace kế hoạch' : 'Đang dừng';
     set('control', control, (v) => { $('tourControl').textContent = v; });
     set('rate', this.rate, (v) => $('tourRate').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.x === v))));
-    set('sky', this.game.store.sky, (v) => { $('tourSky').textContent = v === 'gio' ? 'Xem lúc sáng' : 'Trời đúng giờ'; });
+    set('sky', this.game.store.sky, (v) => { $('tourSky').textContent = v === 'gio' ? 'Xem ban ngày' : 'Trời giờ chạy'; });
     const at = this.near(s + 20 * this.direction, NEAR)?.name;
     set('at', at ?? this.after(s), (v) => { $('tourAt').textContent = v; });
   }

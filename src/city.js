@@ -136,7 +136,7 @@ function buildFlats(tiles, data, road, U) {
     polygon(at('lawn', p[0]), p, 8, rgb('#9f9b7f'));
   }
   // đất hai bên đường: cỏ, ruộng, bãi hoang, đất trống, sân lát, vỉa hè gạch, sân thể thao, cát, ao
-  const LAND = [null, ['land', 4, '#8a9a62'], ['land', 7, '#a3a95a'], ['land', 6, '#87905a'], ['land', 7, '#b39f7c'], ['pave', 3, '#cfc6b6'], ['pave', 2.4, '#b98d7a'], ['pave', 9, '#4f86a8'], ['land', 8, '#d8c69c'], ['water', 14, '#6d9382'], ['lawn', 4, '#8a9a62']];
+  const LAND = [null, ['land', 4, '#8a9a62'], ['land', 7, '#a3a95a'], ['land', 6, '#87905a'], ['land', 7, '#b39f7c'], ['pave', 3, '#cfc6b6'], ['pave', 2.4, '#b98d7a'], ['pave', 9, '#4f86a8'], ['land', 8, '#d8c69c'], ['water', 14, '#6d9382'], ['lawn', 4, '#8a9a62'], ['land', 5, '#b6aa9b']];
   for (const l of data.land) {
     const p = unpack(l, 1);
     const [name, tile, color] = LAND[l[0]];
@@ -386,9 +386,17 @@ function buildFences(tiles, data, road, gaps, ads) {
 export class City {
   static async load(scene, map) {
     const file = map === 'hotay' ? 'hotay/map.json' : 'bacninh.json';
-    const [res, ads] = await Promise.all([fetch(`${import.meta.env.BASE_URL}${file}`), map === 'hotay' ? {} : loadAds(), loadPhotos()]);
+    const base = import.meta.env.BASE_URL;
+    const [res, ads, frontage] = await Promise.all([
+      fetch(base + file),
+      map === 'hotay' ? {} : loadAds(),
+      map === 'hotay' ? fetch(base + 'hotay/frontages.json').then((r) => r.ok ? r.json() : null) : null,
+      loadPhotos(),
+    ]);
     if (!res.ok) throw new Error('Không tải được bản đồ');
-    return new City(scene, await res.json(), ads);
+    const data = await res.json();
+    if (frontage) for (const key of ['blocks', 'land', 'walls']) data[key].push(...frontage[key]);
+    return new City(scene, data, ads);
   }
 
   constructor(scene, data, ads) {
@@ -436,7 +444,7 @@ export class City {
       tiles.push({ x: arch.position.x, z: arch.position.z, r: 10, g: arch });
     }
     this.marks = buildMarks(data.marks, this.U.uTime);
-    for (const m of this.marks) tiles.push({ x: m.position.x, z: m.position.z, r: 60, g: m });
+    for (const m of this.marks) tiles.push({ x: m.position.x, z: m.position.z, r: 60, g: m, landmark: true });
     for (const t of tiles) {
       t.g.visible = false;
       this.root.add(t.g);
@@ -778,7 +786,14 @@ export class City {
   /** Máy yếu thì bớt người xem và nhìn gần lại. */
   setQuality(k) {
     this.reach = k;
-    for (const t of this.tiles) if (t.g.userData.full) t.g.geometry.instanceCount = Math.floor(t.g.userData.full * k);
+    this.sight = 0;
+    for (const t of this.tiles) {
+      if (t.g.userData.full) t.g.geometry.instanceCount = Math.floor(t.g.userData.full * k);
+      if (t.g.isMesh) {
+        t.casts ??= t.g.castShadow;
+        t.g.castShadow = t.casts && k > 0.6;
+      }
+    }
   }
 
   update(dt, focus, excite, now = false) {
@@ -787,7 +802,14 @@ export class City {
     this.U.uExcite.value += (excite - this.U.uExcite.value) * Math.min(1, dt * 2);
     if ((this.sight -= dt) > 0 && !now) return;
     this.sight = 0.25;
-    for (const t of this.tiles) t.g.visible = Math.hypot(t.x - focus.x, t.z - focus.z) < (t.far ?? FAR) * (this.reach ?? 1) + t.r;
+    const reach = this.reach ?? 1;
+    const terrain = Math.max(0.8, reach);
+    for (const t of this.tiles) {
+      const dx = t.x - focus.x;
+      const dz = t.z - focus.z;
+      const limit = (t.far ?? FAR) * (t.landmark ? 1 : t.far ? reach : terrain) + t.r;
+      t.g.visible = dx * dx + dz * dz < limit * limit;
+    }
   }
 
   // ---------- bản đồ ----------
