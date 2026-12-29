@@ -38,6 +38,9 @@ for (const row of quangAnShore) {
 for (const [x, z] of frontage.removedBlocks) {
   assert.equal([...map.blocks, ...frontage.blocks].filter((row) => row[4] === x && row[5] === z).length, 1);
 }
+const quangBaFronts = frontage.blocks.filter(row => row[4] > -320 && row[4] < -190
+  && row[5] > -17400 && row[5] < -17000).map(row => unpack(row, 4));
+assert.equal(quangBaFronts.length, 3, 'Giữ ba nhà sau khi chỉnh cạnh phía phố Quảng Bá');
 const hoardings = frontage.walls.filter(([kind]) => kind === 6).map((row) => unpack(row, 1));
 assert.equal(hoardings.length, 2);
 assert.ok(Math.hypot(...hoardings[1][0].map((v, i) => v - hoardings[0].at(-1)[i])) > 8, 'Chừa lối vào công trường');
@@ -148,6 +151,15 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const quangBa = { '5k': [4465, 4540], '15k': [460, 530] }[id];
+  if (quangBa) {
+    const faces = quangBaFronts.flatMap(poly => poly.map((point, i) => [point, poly[(i + 1) % poly.length]]));
+    for (let s = quangBa[0]; s <= quangBa[1]; s++) {
+      const { x, z } = road.at(s);
+      const clearance = Math.min(...faces.map(face => distToLine(x, z, face)));
+      assert.ok(clearance > road.lateral(s) * HALF_W + 0.5, `${id} · mặt đứng lấn đường ở mét ${s}`);
+    }
+  }
   if (id === 'hm') {
     const [[x, z]] = parkSign;
     const point = road.at(501);

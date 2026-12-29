@@ -80,6 +80,27 @@ NHAT_CHIEU_PARK_TREES = (
     (-485.2, -1812.1, 1), (-493.0, -1804.6, 0), (-512.8, -1779.4, 2), (-523.3, -1779.2, 2),
 )
 
+# Hai khoảnh cây giữa các nhánh OSM 1558259860 và 156295844,
+# chừa mặt đường mở ngay miệng ngã ba trong ảnh Esri.
+QUANG_BA_FORK_GROVES = (
+    ((-59.4, -1844.2), (-51.6, -1831.8), (-42.7, -1811.8), (-34.9, -1792.1),
+     (-25.1, -1770.5), (-17.6, -1753.6), (-20.4, -1748.6), (-27.6, -1752.5),
+     (-34.6, -1761.7), (-40.4, -1775.8), (-47.7, -1794.3), (-53.8, -1814.9), (-59.7, -1831.2)),
+    ((-64.1, -1867.2), (-59.7, -1870.0), (-56.0, -1865.3),
+     (-59.1, -1860.6), (-63.9, -1859.2), (-67.8, -1862.5)),
+)
+QUANG_BA_FORK_TREES = (
+    (-60.5, -1866.4, 1), (-59.1, -1835.1, 2), (-51.3, -1820.4, 1), (-45.7, -1807.4, 1),
+    (-41.8, -1794.1, 0), (-39.9, -1782.7, 1), (-30.7, -1767.5, 0), (-24.6, -1752.5, 1),
+)
+# Mặt bằng Overture phủ sát tim Quảng Bá ở ba nhà. Gọt cạnh phía đường
+# theo lề mô phỏng, giữ các cạnh còn lại và khoảng hở giữa từng nhà.
+QUANG_BA_FORK_FACADES = {
+    (-340, -17445): ((-30.9, -1738.3), (-30.8, -1738.1), (-21.8, -1742.6), (-25.0, -1749.0), (-30.9, -1746.0)),
+    (-125, -17175): ((-27.1, -1717.0), (-24.2, -1713.3), (-12.5, -1717.5), (-14.3, -1722.5), (-27.4, -1717.8)),
+    (-248, -17133): ((-20.2, -1708.2), (-7.6, -1711.6), (-9.2, -1717.5), (-24.3, -1713.4)),
+}
+
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
 QUANG_AN_FENCES = (
@@ -385,8 +406,14 @@ def main():
     out["shoreRepairs"].extend(shore for shore, _ in reviewed_shores)
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
-    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES)
+    out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
+    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
+    for row in base["blocks"]:
+        frontage = QUANG_BA_FORK_FACADES.get(tuple(row[4:6]))
+        if frontage:
+            out["removedBlocks"].append(row[4:6])
+            out["blocks"].append([*row[:4], *packed(frontage)])
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
 
