@@ -1081,6 +1081,13 @@ for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
     crosswalks.extend(lines)
     junctions.append((centre, opening))
+nga_sau_crossings = []
+for crossing in look.NGA_SAU_CROSSWALKS:
+    a, b = (np.array(xy(*end)) for end in crossing)
+    centre = (a + b) / 2
+    crosswalks.append([a, b])
+    junctions.append((centre, np.linalg.norm(b - a) / 2 + 1))
+    nga_sau_crossings.append(centre)
 # Hai miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in look.LY_THAI_TONG_OPENINGS)
 seen = set()
@@ -1101,7 +1108,9 @@ for wd, kd, q, nm, t in roads:
     if key in seen:
         continue
     seen.add(key)
-    if all(np.linalg.norm(F[k] - centre) > 18 for centre, _opening in junctions):
+    if all(np.linalg.norm(F[k] - centre) > 18 for centre, _opening in junctions) and all(
+        np.linalg.norm(F[k] - centre) > 27 for centre in nga_sau_crossings
+    ):
         zebra.append(k)
     for off in (-1, 1):
         i = int(np.clip(k + off * (wd / 2 + 4), 0, L))
@@ -1313,7 +1322,7 @@ out = dict(
     walls=[[k] + pack(q, 0.2) for k, q in walls],
     walkways=[
         [round(width * 10)] + pack([xy(*point) for point in path])
-        for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS
+        for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],

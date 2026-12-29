@@ -133,6 +133,24 @@ for (const { x, z, radius, name, out, back } of lyThaiTongBranches) {
   }
   assert.equal(data.fence[0][Math.round(out / 2)], '1', `Giữ rào ở phía đối diện ${name}`);
 }
+const ngaSau = [
+  { x: 586.4, z: 457.5, passes: [6211, 24700] },
+  { x: 548.35, z: 498.05, passes: [6298, 24630] },
+];
+for (const { x, z, passes: crossingPasses } of ngaSau) {
+  const distance = p => Math.hypot(p.x - x, p.z - z);
+  const line = data.crosswalks.map(row => unpack(row)).find(points =>
+    distance({ x: (points[0][0] + points[1][0]) / 2, z: (points[0][1] + points[1][1]) / 2 }) < 0.2);
+  assert.ok(line, 'Vạch tại đúng miệng Trần Hưng Đạo hoặc Nguyễn Đăng Đạo');
+  const width = Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]);
+  assert.ok(width > 27 && width < 29, 'Vạch phủ ngang mặt đường Ngã 6');
+  assert.ok(data.zebra.every(s => distance(road.at(s)) > 26.8), 'Bỏ vạch tự sinh trong góc rẽ');
+  for (const s of crossingPasses) {
+    const even = Math.round(s / 2) * 2;
+    assert.ok(distance(road.at(even)) < 8);
+    assert.ok(data.fence.every(mask => mask[even / 2] === '0'), 'Chừa rào qua vạch ở hai chiều');
+  }
+}
 const yards = [[947, 148], [866, 244], [857, 222]];
 for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>
