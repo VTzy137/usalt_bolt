@@ -83,6 +83,25 @@ for (const [side, mask] of data.fence.entries()) {
   }
 }
 assert.ok(openFenceSamples > 40, 'Khoảng hở rào phải bao trọn nút giao');
+const gate = road.at(0);
+const nearGate = ({ x, z }) => Math.hypot(x - gate.x, z - gate.z);
+const gateCrossings = data.crosswalks.map(row => unpack(row)).filter(line =>
+  line.every(([x, z]) => nearGate({ x, z }) < 36));
+assert.equal(gateCrossings.length, 4, 'Bốn vạch qua đường tại nút Hồ Đôi');
+for (const [[x, z], [a, b]] of gateCrossings) {
+  const width = Math.hypot(x - a, z - b);
+  assert.ok(width > 15 && width < 19, 'Vạch tại Hồ Đôi bám bề rộng hai làn');
+}
+let gateOpeningSamples = 0;
+for (const [side, mask] of data.fence.entries()) {
+  const lane = MID + (side ? -1 : 1) * (HALF_W + 0.35);
+  for (let i = 0; i < mask.length; i++) {
+    if (nearGate(road.at(i * 2, lane)) >= 9) continue;
+    assert.equal(mask[i], '0', 'Khoảng hở rào tại vạch Hồ Đôi');
+    gateOpeningSamples++;
+  }
+}
+assert.ok(gateOpeningSamples >= 12, 'Khoảng mở ở cả hai lượt qua cổng');
 assert.deepEqual(half.stations, [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975]);
 assert.deepEqual(half.services, [0, 3000, 5500, 8000, 13100, 15600, 18100, 21097.5].map(s => [s, 'Y tế']));
 for (const event of [RACES.bnhm, RACES.bnhmwalk]) {
