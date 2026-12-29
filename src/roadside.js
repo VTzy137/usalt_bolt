@@ -210,6 +210,7 @@ export function buildWalls(tiles, data) {
     { h: 2.1, c: rgb('#ddc894') }, { h: 0.08, c: rgb('#9a9a91'), bars: '#4c5a52' },
     { h: 0.055, c: rgb('#bdbab4') }, { h: 0.10, c: rgb('#a8a39a') },
     { h: 1.95, c: rgb('#c4cbd0') }, // Rào tôn công trường Quảng An
+    { h: 0.12, c: rgb('#a5a19a'), bars: '#d6d8d5' }, // Lan can sân tròn Hồ Văn Miếu
   ];
   for (const w of data.walls) {
     const p = unpack(w, 1);

@@ -1207,7 +1207,8 @@ for i, (s0, s1, d0, d1, kind) in enumerate(look.LAND):
     if kind == look.LAWN and any(k == look.PAVE and a_ < s1 and s0 < b_ and d0 < e1 and e0 < d1 for a_, b_, e0, e1, k in look.LAND[:i]):
         kind = 10  # bãi cỏ nằm giữa sân lát gạch
     land.append((kind, strip(s0, s1, d0, d1)))
-land.extend((look.PAVE, [xy(*point) for point in pad]) for pad in look.VAN_MIEU_SOUTH_PAVING)
+for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA]:
+    land.append((look.PAVE, [xy(*point) for point in pad]))
 walls = []
 for s0, s1, d, kind in look.WALLS:
     run = []
@@ -1221,6 +1222,10 @@ for s0, s1, d, kind in look.WALLS:
             run.append(p)
     if len(run) > 1:
         walls.append((kind, run))
+walls.append((7, [xy(*point) for point in look.VAN_MIEU_PLAZA_RAIL]))
+for lat, lon, kind in look.VAN_MIEU_PARK_TREES:
+    x, z = xy(lat, lon)
+    trees.append((x, z, kind))
 # ---------- rào hai bên, làn ngược chiều ----------
 fence = []
 seenf = {}
@@ -1300,7 +1305,10 @@ out = dict(
     medians=[[k] + pack(q, 0.08) for k, q in medians],
     fill=[[r1(w)] + pack(q, 0.2) for w, q in fill],
     walls=[[k] + pack(q, 0.2) for k, q in walls],
-    walkways=[[round(width * 10)] + pack([xy(*point) for point in path]) for width, path in look.VAN_MIEU_SOUTH_WALKS],
+    walkways=[
+        [round(width * 10)] + pack([xy(*point) for point in path])
+        for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS
+    ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
     spans=spans,

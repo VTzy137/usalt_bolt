@@ -123,4 +123,14 @@ for (const [s, side] of [[8400, -1], [12650, 1]]) {
     side * ((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) > 10), 'Lối dạo tách khỏi đường chạy, về phía hồ');
 }
 assert.equal(data.marks.filter(([id, name]) => id === 'lakeShelter' && !name).length, 2);
+const lakeRails = data.walls.filter(([kind]) => kind === 7);
+assert.equal(lakeRails.length, 1, 'Lan can mép sân tròn Hồ Văn Miếu');
+const arc = unpack(lakeRails[0], 1);
+const arcLength = arc.slice(1).reduce((length, [x, z], i) =>
+  length + Math.hypot(x - arc[i][0], z - arc[i][1]), 0);
+assert.ok(arcLength > 64 && arcLength < 67, 'Lan can chỉ chạy ở cung tròn đã đối chiếu');
+assert.ok(arc.every(([x, z]) => x > 450 && x < 498 && z > 1770 && z < 1805), 'Lan can ở mép nước cạnh Nguyễn Quyền');
+const northWalk = data.walkways.map(row => unpack(row, 1)).find(line =>
+  line[0][0] < 110 && line.at(-1)[0] > 420 && line.every(([, z]) => z > 1700 && z < 1820));
+assert.ok(northWalk, 'Lối dạo đi qua bãi cỏ phía Nguyễn Quyền tới sân tròn');
 console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);
