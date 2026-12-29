@@ -23,8 +23,9 @@ const shoreEdges = new Set(map.shorePaving.flatMap((row) => {
   const points = unpack(row, 1);
   return [points.slice(0, 2).join(), points.slice(-2).join()];
 }));
-assert.equal(frontage.shoreRepairs.length, 2);
-for (const row of frontage.shoreRepairs) {
+const quangAnShore = frontage.shoreRepairs.filter(row => row[2] > -10000);
+assert.equal(quangAnShore.length, 2);
+for (const row of quangAnShore) {
   const points = unpack(row, 1);
   assert.ok(shoreEdges.has(points.slice(0, 2).join()) && shoreEdges.has(points.slice(-2).join()), 'Hè mới phải nối đúng hai mép hè cũ');
   for (let i = 0; i < points.length; i += 2) {
@@ -40,7 +41,19 @@ for (const [x, z] of frontage.removedBlocks) {
 const hoardings = frontage.walls.filter(([kind]) => kind === 6).map((row) => unpack(row, 1));
 assert.equal(hoardings.length, 2);
 assert.ok(Math.hypot(...hoardings[1][0].map((v, i) => v - hoardings[0].at(-1)[i])) > 8, 'Chừa lối vào công trường');
-const carriageways = frontage.carriageways.map((row) => unpack(row));
+const senShore = frontage.shoreRepairs.filter(row => row[2] < -19000).map(row => unpack(row, 1));
+assert.equal(senShore.length, 1, 'Một đoạn hè từ Nhật Chiêu đến trước ngõ 52 Tô Ngọc Vân');
+const senAsphalt = frontage.carriageways.filter(row => row[1] < -19000).map(row => unpack(row));
+assert.equal(senAsphalt.length, 2, 'Mặt nhựa liền ở cổng và sát hè phía hồ');
+const [senBank] = senShore;
+for (let i = 0; i < senBank.length; i += 2) {
+  const [x, z] = senBank[i];
+  const [a, b] = senBank[i + 1];
+  const width = Math.hypot(x - a, z - b);
+  assert.ok(width > 1.15 && width < 1.45, 'Hè rộng khoảng 1,3 m');
+  assert.deepEqual(senAsphalt[1][i / 2], [a, b], 'Mặt nhựa phải chạm mép hè');
+}
+const carriageways = frontage.carriageways.filter(row => row[1] > 0).map(row => unpack(row));
 assert.ok(carriageways.length > 1, 'Mặt nhựa nối hai lượt đường Thanh Niên');
 for (let i = 0; i < carriageways.length; i++) {
   const panel = carriageways[i];
@@ -141,6 +154,14 @@ for (const [id, turnCount, codes] of [
     }
   }
   const { passes } = locateLandmarks(road, map.marks);
+  const flowerGarden = passes.filter(p => p.name === 'Thung lũng hoa Hồ Tây');
+  assert.equal(flowerGarden.length, 2);
+  for (const [i, pass] of flowerGarden.entries()) {
+    const point = road.at(pass.s);
+    const side = -(pass.x - point.x) * Math.cos(point.yaw) + (pass.z - point.z) * Math.sin(point.yaw);
+    assert.ok(Math.abs(pass.s - (i ? road.length - 110 : 110)) < 5 && Math.abs(side) > 24);
+    assert.equal(Math.sign(side), i ? 1 : -1, 'Vườn ở bên trái khi xuất phát, bên phải khi về');
+  }
   const rows = id === '5k' ? [['Đầm sen Hồ Tây', 0.05, 0, 30], ['Hồ Quảng Bá', 0.49, 0, 185]] : references;
   for (const [name, km15, kmHm, reach] of rows) {
     const expected = 1000 * (id === 'hm' ? kmHm : km15);

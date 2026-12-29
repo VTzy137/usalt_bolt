@@ -253,6 +253,7 @@ places = [
     ("hotay-chuvanan", "Trường Chu Văn An", (731, 1064), 2.95),
     ("hotay-quanthanh", "Đền Quán Thánh", (847, 1060), -1.23),
     ("", "Đầm sen Hồ Tây", (393, 244), 0),
+    ("", "Thung lũng hoa Hồ Tây", plot(21.0743999, 105.8197632), 0),  # OSM 8318010619
     ("", "Hồ Quảng Bá", (499, 302), 0),
     ("", "Hồ Trúc Bạch", (880, 1011), 0),
 ]

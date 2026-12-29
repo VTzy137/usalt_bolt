@@ -24,6 +24,38 @@ THANH_NIEN_DIVIDER = 4
 THANH_NIEN_COURSE_PASS = (1534.2, 1001.5)
 QUANG_AN_HOARDING = 6
 
+# Phố Nguyễn Long giữa cổng giải và chỗ hai tim OSM nhập một
+# (1237224915, 1285819770, 1285819772). Mặt nhựa nối liền trong ảnh Esri.
+SEN_START_ASPHALT = (
+    (-328.6, -2112.1), (-292.6, -2069.2), (-254.4, -2023.6),
+    (-259.0, -2024.6), (-296.3, -2065.9), (-322.9, -2095.3), (-333.9, -2108.0),
+)
+# Mép lát ước lượng từ ảnh Esri, từ góc Nhật Chiêu tới trước ngõ 52 Tô Ngọc Vân.
+SEN_SHORE = (
+    (-235.1, -1992.9), (-229.5, -1989.1), (-216.7, -1970.0),
+    (-194.4, -1935.7), (-172.8, -1901.1), (-158.1, -1877.2),
+    (-151.9, -1867.5), (-144.2, -1862.3), (-133.7, -1858.5),
+    (-111.1, -1853.0), (-88.5, -1847.4), (-77.3, -1845.0),
+)
+# Khoảng lát trước cổng và sân, luống đất và sân cát trong ranh vườn OSM 194445558.
+SEN_GARDEN_LAND = (
+    (5, ((-255.0, -2030.0), (-246.6, -2028.2), (-238.3, -2017.8), (-230.2, -2012.0),
+         (-230.2, -2007.8), (-236.2, -2005.7), (-248.4, -2015.8), (-254.3, -2023.7))),
+    (5, ((-208.6, -2016.5), (-198.9, -2001.2), (-199.6, -1997.1),
+         (-206.6, -1991.5), (-218.7, -2007.5), (-217.0, -2014.0))),
+    (4, ((-176.6, -1999.5), (-171.7, -1997.4), (-158.8, -1984.2), (-153.3, -1971.1),
+         (-145.9, -1958.3), (-152.6, -1952.0), (-165.1, -1965.9), (-171.7, -1981.8), (-179.7, -1992.6))),
+    (8, ((-120.9, -1926.0), (-113.9, -1929.9), (-104.5, -1928.8), (-93.7, -1932.3),
+         (-90.5, -1925.4), (-91.2, -1913.2), (-88.1, -1907.3), (-93.3, -1899.7),
+         (-104.5, -1900.1), (-111.1, -1909.1), (-118.4, -1912.9))),
+)
+SEN_GARDEN_TREES = (
+    (-295.4, -2082.6, 0), (-282.5, -2066.0, 0), (-272.4, -2053.8, 1),
+    (-261.6, -2044.8, 0), (-220.5, -2000.5, 1), (-205.9, -1981.1, 1),
+    (-188.1, -1956.2, 1), (-174.2, -1939.2, 0), (-154.6, -1907.3, 1),
+    (-149.8, -1893.8, 1), (-142.1, -1883.8, 2),
+)
+
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
 QUANG_AN_FENCES = (
@@ -131,6 +163,20 @@ def quang_an_frontage(base, blocks):
         "trees": [v for x, z, kind in QUANG_AN_TREES for v in (round(x * 10), round(z * 10), kind)],
         "removedBlocks": cleared,
     }
+
+
+def sen_shore_surfaces():
+    pairs = []
+    inside_road = []
+    for i, (x, z) in enumerate(SEN_SHORE):
+        a = SEN_SHORE[max(i - 1, 0)]
+        b = SEN_SHORE[min(i + 1, len(SEN_SHORE) - 1)]
+        length = math.dist(a, b)
+        # Từ cạnh phía hồ vào phía đường.
+        dx, dz = (b[1] - a[1]) / length, (a[0] - b[0]) / length
+        pairs.extend(((x, z), (x + dx * 1.3, z + dz * 1.3)))
+        inside_road.append((x + dx * 5.5, z + dz * 5.5))
+    return [5, *packed(pairs)], packed([*pairs[1::2], *reversed(inside_road)])
 
 
 def thanh_nien_surfaces(source, to_world):
@@ -299,6 +345,14 @@ def main():
     elif target.exists():
         previous = json.loads(target.read_text())
         out.update({key: previous[key] for key in ("carriageways", "medians", "crosswalks") if key in previous})
+    sen_shore, sen_bank_asphalt = sen_shore_surfaces()
+    carriageways = out.setdefault("carriageways", [])
+    for panel in (packed(SEN_START_ASPHALT), sen_bank_asphalt):
+        if panel not in carriageways:
+            carriageways.append(panel)
+    out["shoreRepairs"].append(sen_shore)
+    out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
+    out["trees"].extend(v for x, z, kind in SEN_GARDEN_TREES for v in (round(x * 10), round(z * 10), kind))
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
 
