@@ -75,6 +75,14 @@ for (let s = 1; s <= halfRoad.length; s++) {
 }
 assert.ok(halfStep < 1.3);
 const visits = locateLandmarks(halfRoad, data.marks).passes;
-assert.ok(visits.filter((p) => p.name === 'Tượng đài Lý Thái Tổ' && p.dist < 40).length >= 4);
+const statuePasses = visits.filter((p) => p.id === 'statue');
+assert.equal(statuePasses.length, 4);
+const statueWindows = [[1300, 1400], [1900, 2050], [19050, 19150], [19650, 19800]];
+for (const [i, pass] of statuePasses.entries()) {
+  const [from, to] = statueWindows[i];
+  assert.ok(pass.s >= from && pass.s <= to && pass.dist < 32, `Tượng đài · lượt ${i + 1}`);
+  const { x, z, yaw } = halfRoad.at(pass.s);
+  assert.ok((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw) > 0, `Tượng đài bên trái · lượt ${i + 1}`);
+}
 assert.ok(visits.some((p) => p.name === 'Hồ Văn Miếu' && p.s > 8000 && p.s < 9400));
 console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, hai lượt qua Tượng đài và Hồ Văn Miếu.`);

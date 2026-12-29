@@ -347,21 +347,72 @@ function triple(b, { wall, tile, door, gap, side, z = 0 }) {
 }
 
 const BUILD = {
-  // Vua đứng trên bệ đá cao thon, đội mũ miện mặt phẳng, hai tay nâng chiếu trước ngực. Quảng trường lát đá dài, thềm thấp có lan can.
+  // Tượng đá cao 10,8 m cả bệ. Mặt chính nhìn dọc sân lát, tay phải đưa chiếu dời đô ra trước.
   statue(g) {
     const b = new Block();
-    const s = '#9aa3a6';
-    const pale = '#c9ccca';
-    b.box(27, 0.14, 62, '#b4b6b4', 0, 0, 10).box(19, 0.5, 19, '#bfc1be', 0, 0.14, -1).box(15, 0.5, 15, '#c6c8c5', 0, 0.64, -1);
-    four((a, at) => { for (const x of [-1, 1]) for (let i = 0; i < 3; i++) { const [p, q] = at(x * (3.2 + i * 2.5), 9.2); b.box(0.5, 1.5, 0.5, pale, p, 0.6, q - 1); if (i < 2) { const [c, d] = at(x * (4.45 + i * 2.5), 9.2); b.box(2.1, 0.8, 0.22, pale, c, 0.75, d - 1, a); } } });
-    b.box(4.6, 0.6, 4.6, pale, 0, 1.1, -1).box(3.1, 4.4, 3.1, '#b9bdbc', 0, 1.7, -1).box(3.7, 0.4, 3.7, pale, 0, 6.1, -1);
-    const y = 6.5;
-    b.turn([[0, 0], [1.42, 0], [1.38, 0.5], [1.28, 1.9], [1.2, 3.1], [1.26, 4], [1.2, 4.5], [0.8, 4.95], [0.34, 5.15], [0.3, 5.4]], s, 0, y, -1);
-    b.ball(0.46, s, 0, y + 5.7, -0.96).cyl(0.44, 0.5, 0.42, s, 0, y + 5.98, -1).box(0.95, 0.1, 1.7, s, 0, y + 6.4, -0.95);
-    for (const x of [-1, 1]) b.rod([x * 1.05, y + 4.4, -0.95], [x * 1.3, y + 3.3, -0.4], 0.46, 0.5, s).rod([x * 1.3, y + 3.3, -0.4], [x * 0.3, y + 3.35, 0.35], 0.5, 0.42, s);
-    b.box(0.85, 1.1, 0.3, pale, 0, y + 3.05, 0.45); // cuộn chiếu
-    for (const x of [-12.6, 12.6]) for (let i = 0; i < 5; i++) b.box(1.6, 0.35, 8, '#7c8f55', x, 0.05, -14 + i * 11.5);
-    g.add(b.mesh());
+    const stone = '#797d79';
+    const edge = '#959993';
+    const step = '#938f87';
+    const paving = canvas(256, 256, (ctx) => {
+      ctx.fillStyle = '#85817a';
+      ctx.fillRect(0, 0, 256, 256);
+      const slabs = ['#a19c92', '#a6a096', '#a49f96', '#99958e', '#a9a398'];
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+        ctx.fillStyle = slabs[(row * 7 + col * 3) % slabs.length];
+        ctx.fillRect(col * 64 + 1, row * 64 + 1, 62, 62);
+      }
+    }, true);
+    paving.repeat.set(9, 20);
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(27, 62).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: paving }));
+    plaza.position.set(0, 0.15, 10);
+    plaza.receiveShadow = true;
+
+    b.steps(17.2, 15.4, 5, 0.17, 0.36, step, 0, -1);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const x = side * (3.15 + i * 1.26);
+        b.box(0.24, 0.73, 0.29, edge, x, 0.85, 6.32).box(0.34, 0.1, 0.41, stone, x, 1.56, 6.32);
+        if (i === 4) continue;
+        const middle = x + side * 0.63;
+        b.box(1.27, 0.13, 0.2, edge, middle, 1.43, 6.32);
+        b.box(1.27, 0.14, 0.28, stone, middle, 0.86, 6.32);
+        for (const u of [-0.31, 0, 0.31]) b.box(0.11, 0.52, 0.12, edge, middle + u, 0.96, 6.32);
+      }
+      for (const z of [-6.7, 6.2]) {
+        b.box(2.75, 0.2, 2.4, step, side * 10.1, 0, z);
+        b.add(new THREE.SphereGeometry(0.91, 12, 7).scale(1.32, 0.48, 0.78), '#54754c', side * 10.1, 0.55, z);
+      }
+    }
+
+    b.box(4.5, 0.28, 4.25, stone, 0, 0.85, -1).box(3.95, 0.33, 3.86, edge, 0, 1.13, -1);
+    b.box(3.25, 3.1, 3.18, stone, 0, 1.46, -1).box(3.62, 0.12, 3.53, '#6b706d', 0, 4.56, -1);
+    b.box(3.78, 0.33, 3.68, edge, 0, 4.68, -1);
+    four((a, at) => {
+      for (let i = -4; i <= 4; i++) {
+        const [x, z] = at(i * 0.36, 1.84);
+        b.add(new THREE.SphereGeometry(0.14, 8, 5).scale(0.9, 1, 0.38), '#8a8f86', x, 4.845, z - 1, a);
+      }
+    });
+    const name = sign(2.05, 0.74, 'LÝ THÁI TỔ', '#484b47', '#d8c7a0', 148);
+    name.position.set(0, 3.25, 0.597);
+
+    const foot = 5.01;
+    const robe = [[0, 0], [1.2, 0], [1.29, 0.25], [1.19, 1.48], [1.08, 2.65], [1.08, 3.2], [1.02, 3.9], [0.6, 4.34], [0.33, 4.48], [0.33, 4.68], [0, 4.68]];
+    b.add(new THREE.LatheGeometry(robe.map(([r, y]) => new THREE.Vector2(r, y)), 22).scale(1, 1, 0.69), stone, 0, foot, -1);
+    for (const x of [-0.36, 0.36]) b.box(0.49, 0.22, 0.44, '#717670', x, foot, -0.21);
+    for (const x of [-0.68, -0.36, 0, 0.36, 0.68]) {
+      b.rod([x, foot + 0.26, -0.19], [x * 0.84, foot + 2.47, -0.28], 0.025, 0.034, '#898d85', 6);
+    }
+    b.rod([0.84, foot + 4.04, -1.01], [1.24, foot + 2.24, -1.22], 0.26, 0.35, '#767a75', 10);
+    b.rod([1.24, foot + 2.24, -1.22], [1.25, foot + 0.72, -1.04], 0.35, 0.25, '#767a75', 10);
+    b.rod([-0.82, foot + 4.02, -0.96], [-1.22, foot + 3.08, -0.61], 0.34, 0.43, stone, 10);
+    b.rod([-1.22, foot + 3.08, -0.61], [-1.02, foot + 3.33, -0.01], 0.43, 0.25, stone, 10);
+    b.ball(0.22, edge, -1.04, foot + 3.35, 0.04);
+    b.rod([-1.00, foot + 3.34, 0.02], [-1.9, foot + 3.82, 0.2], 0.105, 0.10, '#8e9087', 12);
+    b.add(new THREE.SphereGeometry(0.37, 16, 12).scale(0.86, 1.22, 0.88), '#828681', 0, 9.84, -0.91);
+    b.add(new THREE.SphereGeometry(0.115, 9, 6).scale(0.8, 1.24, 0.88), edge, 0, 9.87, -0.59);
+    b.box(0.61, 0.51, 0.58, '#555b56', 0, 10.19, -0.99).box(0.82, 0.1, 0.83, '#717771', 0, 10.7, -0.83);
+    g.add(plaza, b.mesh(), name);
   },
 
   // Hồ tròn lớn, giữa là vòm kính xanh hình vỏ sò; nửa sau là khán đài đá trắng bậc cong, trước có bốn trụ trắng

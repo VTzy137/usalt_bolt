@@ -2,8 +2,15 @@
 
 ## Mốc đang làm
 
-- Lượt kế tiếp là Bắc Ninh 21 km, km 1,30–2,10, từ Hồ Đôi qua hai góc nhìn về Tượng đài Lý Thái Tổ. Xem lại cùng vị trí ở lượt về km 19,05–19,80. Sau đó rà điểm quay đầu Huyền Quang km 10,40–10,65 và các lượt qua Hồ Văn Miếu ở km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80.
-- Gói GitHub Release `website-build` có từ workflow 52337357757. Lần kiểm tra trước khi sửa Quảng An, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS.
+- Lượt kế tiếp là Bắc Ninh 21 km, điểm quay đầu Huyền Quang km 10,40–10,65. Khi hoàn tất, chuyển sang các lượt qua Hồ Văn Miếu ở km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80.
+- Đã ghép ảnh vệ tinh mức phóng 18 cho nút Huyền Quang giao Lý Thái Tổ. Tim mô phỏng quay đầu ngay sau vạch sang đường trên nhánh đông nam; hai dải nhựa trên nhánh này tách bởi dải cây hẹp, mở ở giao lộ. Công viên Văn Miếu nằm ở góc đông, ba góc còn lại có khối đô thị. OSM có bốn đường ngang cho người đi bộ ở giao lộ, lần lượt là các đường 1324127864, 1324127865, 1324127868 và 1339159012. Chưa sửa cảnh Huyền Quang trong lượt tượng đài. [OpenStreetMap, nút giao](https://www.openstreetmap.org/way/1579057782) · [Ảnh vệ tinh Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115289/208306)
+- Bản Quảng An `5903f28` đã có trong gói GitHub Release `website-build`. Lần kiểm tra ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [GitHub Actions](https://github.com/VTzy137/usalt_bolt/actions/runs/52391597610)
+
+## Tượng đài Lý Thái Tổ
+
+- Trên cung Bắc Ninh 21 km, bốn điểm sát tượng đài là km 1,345, 1,974, 19,108 và 19,737. Cự ly ngang 24–28 m. Đã lấy ảnh Chrome trước khi sửa và đối chiếu với ảnh tượng đài tại Suối Hoa. Ảnh năm 2022 cho thấy tay phải cầm cuộn chiếu vươn ra, tay trái xuôi bên áo, mũ bình thiên dựng cao và mặt bệ khắc tên. Ảnh năm 2026 cho thấy bậc thềm rộng, lan can đá thấp và mặt sân lát. Hoa, phông chúc Tết trong ảnh là trang trí theo dịp. Báo Nhân Dân ghi công trình cao 10,8 m, dựng bằng đá xanh. [Ảnh tượng đài năm 2022](https://v.daum.net/v/GJ2XpG8CLw?f=p) · [Ảnh sân năm 2026](https://laodong.vn/van-hoa-giai-tri/nguoi-dan-no-nuc-check-in-ben-tuong-dai-ly-thai-to-o-bac-ninh-1658145.ldo) · [Báo Nhân Dân](https://nhandan.vn/khanh-thanh-tuong-dai-vua-ly-thai-to-tai-bac-ninh-post601726.html)
+- Dựng lại hình tượng, bệ đá, năm bậc thềm, lan can mặt trước và sân lát. Bề rộng thềm, họa tiết và tỉ lệ từng phần còn ước lượng theo ảnh. Dữ liệu tim đường giữ nguyên; script Bắc Ninh kiểm tra riêng bốn cửa sổ km, khoảng cách ngang và tượng đài nằm bên trái theo hướng chạy. Bản xem 42 km dùng cùng mô hình.
+- Đã qua bản build và hai script kiểm tra cung. Chrome hiển thị đủ bốn góc đi ngang trên desktop sau khi camera ổn định, cùng hai mẫu màn hình rộng 390 px ở km 1,318 và 19,700. Ở km 19,700, bảng thông tin tạm khi kéo thanh km chồng một phần lên cần điều khiển cảm ứng. Ghi lại để rà giao diện điện thoại ở lượt riêng.
 
 ## Chia đoạn cho các lượt tiếp theo
 
@@ -37,5 +44,7 @@ Mở đầu mỗi cung bằng đoạn km 0–0,5 và 0,5 km cuối. Rà mỗi n�
 | Commit | Đoạn đã xem từ góc người chạy | Kết quả |
 | --- | --- | --- |
 | `bef67fc` | Tây Hồ 5 km tại km 0,95, Tây Hồ 15 km tại km 4,44 và 8,00 | Thêm 6 mặt bằng nhà và 89 vùng mặt đất có dữ liệu nguồn. Đã xem Tô Ngọc Vân, Quảng An, Thanh Niên. Sửa hướng camera và tải cảnh khi nhảy xa. Thời gian mở cảnh trong Chrome dùng GPU phần mềm giảm từ 11,5 xuống 3,3 giây ở Bắc Ninh 42 km và từ 8,9 xuống 3,2 giây ở Tây Hồ 5 km. Đã kiểm tra desktop, mobile và màn hình rộng 320 px. |
+| `f1938b8` | Tây Hồ 15 km, km 7,70–8,40 và đoạn tương ứng cung HM | Mặt nhựa, dải phân cách và vạch sang đường Thanh Niên. |
+| `5903f28` | Tây Hồ 15 km, km 4,30–4,70 và đoạn tương ứng cung HM | Hè, lan can ven hồ, rào và nền công trường Quảng An. |
 
 Các mốc trên ghi những điểm đã kiểm tra bằng mắt trong mô hình. Các script quét tim đường, mốc km, trạm nước và chốt giờ được chạy riêng cho toàn cung.
