@@ -53,6 +53,20 @@ for (let i = 0; i < senBank.length; i += 2) {
   assert.ok(width > 1.15 && width < 1.45, 'Hè rộng khoảng 1,3 m');
   assert.deepEqual(senAsphalt[1][i / 2], [a, b], 'Mặt nhựa phải chạm mép hè');
 }
+const nhatChieuShore = frontage.shoreRepairs.filter(row => row[2] >= -19000 && row[2] < -17000);
+assert.equal(nhatChieuShore.length, 2);
+for (const row of nhatChieuShore) {
+  const points = unpack(row, 1);
+  assert.ok(shoreEdges.has(points.slice(0, 2).join()) && shoreEdges.has(points.slice(-2).join()),
+    'Hè trước Công viên nước phải nối hai đầu hè cũ');
+  for (let i = 0; i < points.length - 2; i += 2) {
+    const [[x, z], , [a, b], [c, d]] = points.slice(i, i + 4);
+    assert.ok((b - z) * (c - a) - (a - x) * (d - b) > 0, 'Mặt hè phải hướng lên trên');
+  }
+}
+const parkSign = map.signs.filter(([x, z, , name]) =>
+  name === 'Phố Nhật Chiêu' && Math.hypot(x / 10 + 527.4, z / 10 + 1779.8) < 20);
+assert.equal(parkSign.length, 1);
 const carriageways = frontage.carriageways.filter(row => row[1] > 0).map(row => unpack(row));
 assert.ok(carriageways.length > 1, 'Mặt nhựa nối hai lượt đường Thanh Niên');
 for (let i = 0; i < carriageways.length; i++) {
@@ -134,6 +148,12 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  if (id === 'hm') {
+    const [[x, z]] = parkSign;
+    const point = road.at(501);
+    const side = -(x / 10 - point.x) * Math.cos(point.yaw) + (z / 10 - point.z) * Math.sin(point.yaw);
+    assert.ok(side > 5 && side < 8, 'Biển Nhật Chiêu ở lề phía công viên');
+  }
   const quangAn = { '15k': [4274, 4640], hm: [10425, 10790] }[id];
   if (quangAn) {
     const [start, end] = quangAn;

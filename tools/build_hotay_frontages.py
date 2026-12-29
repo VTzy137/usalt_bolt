@@ -55,6 +55,30 @@ SEN_GARDEN_TREES = (
     (-188.1, -1956.2, 1), (-174.2, -1939.2, 0), (-154.6, -1907.3, 1),
     (-149.8, -1893.8, 1), (-142.1, -1883.8, 2),
 )
+# Hai đoạn mép lát ở khúc cong Công viên nước. Điểm đầu và cuối nối vào
+# mép hè hiện có trên bờ OSM 9635863, đường cong giữa đọc từ ảnh Esri.
+NHAT_CHIEU_SHORE = (
+    (
+        ((-422.6, -1841.0), (-433.6, -1832.9), (-445.6, -1822.6), (-457.6, -1812.4),
+         (-470.7, -1800.7), (-475.7, -1793.5), (-479.4, -1787.0)),
+        ((-423.2, -1841.9), (-480.8, -1787.6)),
+    ),
+    (
+        ((-502.4, -1767.5), (-510.2, -1765.8), (-518.3, -1765.5), (-525.0, -1766.9),
+         (-531.1, -1769.4), (-536.2, -1772.7), (-541.0, -1778.3)),
+        ((-502.5, -1768.7), (-539.9, -1779.8)),
+    ),
+)
+NHAT_CHIEU_PARK_LAND = (
+    ((-465.9, -1822.6), (-464.0, -1820.9), (-471.5, -1813.7), (-479.9, -1804.6),
+     (-485.4, -1800.7), (-488.8, -1801.8), (-483.5, -1808.2), (-477.1, -1810.7)),
+    ((-502.4, -1793.2), (-499.1, -1794.6), (-496.9, -1793.2), (-499.4, -1788.3),
+     (-501.0, -1784.4), (-504.1, -1782.4), (-507.2, -1784.1)),
+)
+NHAT_CHIEU_PARK_TREES = (
+    (-457.9, -1837.6, 0), (-465.1, -1830.9, 1), (-471.8, -1824.5, 1), (-477.6, -1818.2, 0),
+    (-485.2, -1812.1, 1), (-493.0, -1804.6, 0), (-512.8, -1779.4, 2), (-523.3, -1779.2, 2),
+)
 
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
@@ -165,18 +189,24 @@ def quang_an_frontage(base, blocks):
     }
 
 
-def sen_shore_surfaces():
+def shore_surfaces(outline, end_inset=None, land_on_right=False):
     pairs = []
     inside_road = []
-    for i, (x, z) in enumerate(SEN_SHORE):
-        a = SEN_SHORE[max(i - 1, 0)]
-        b = SEN_SHORE[min(i + 1, len(SEN_SHORE) - 1)]
+    for i, (x, z) in enumerate(outline):
+        a = outline[max(i - 1, 0)]
+        b = outline[min(i + 1, len(outline) - 1)]
         length = math.dist(a, b)
         # Từ cạnh phía hồ vào phía đường.
-        dx, dz = (b[1] - a[1]) / length, (a[0] - b[0]) / length
+        side = -1 if land_on_right else 1
+        dx, dz = side * (b[1] - a[1]) / length, side * (a[0] - b[0]) / length
         pairs.extend(((x, z), (x + dx * 1.3, z + dz * 1.3)))
         inside_road.append((x + dx * 5.5, z + dz * 5.5))
-    return [5, *packed(pairs)], packed([*pairs[1::2], *reversed(inside_road)])
+    if end_inset:
+        pairs[1], pairs[-1] = end_inset
+    asphalt = packed([*pairs[1::2], *reversed(inside_road)])
+    if land_on_right:
+        pairs = [p for i in range(len(pairs) - 2, -1, -2) for p in pairs[i:i + 2]]
+    return [5, *packed(pairs)], asphalt
 
 
 def thanh_nien_surfaces(source, to_world):
@@ -345,14 +375,18 @@ def main():
     elif target.exists():
         previous = json.loads(target.read_text())
         out.update({key: previous[key] for key in ("carriageways", "medians", "crosswalks") if key in previous})
-    sen_shore, sen_bank_asphalt = sen_shore_surfaces()
+    reviewed_shores = [shore_surfaces(SEN_SHORE), *(
+        shore_surfaces(outline, end_inset, land_on_right=True) for outline, end_inset in NHAT_CHIEU_SHORE
+    )]
     carriageways = out.setdefault("carriageways", [])
-    for panel in (packed(SEN_START_ASPHALT), sen_bank_asphalt):
+    for panel in [packed(SEN_START_ASPHALT), *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
-    out["shoreRepairs"].append(sen_shore)
+    out["shoreRepairs"].extend(shore for shore, _ in reviewed_shores)
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
-    out["trees"].extend(v for x, z, kind in SEN_GARDEN_TREES for v in (round(x * 10), round(z * 10), kind))
+    out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
+    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES)
+                        for v in (round(x * 10), round(z * 10), kind))
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
 

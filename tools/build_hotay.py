@@ -491,6 +491,9 @@ for w in roads:
         yaw=math.atan2(b[0]-a[0],b[1]-a[1])
         x=a[0]+math.sin(yaw)*7+math.cos(yaw)*(half+0.6)
         z=a[1]+math.cos(yaw)*7-math.sin(yaw)*(half+0.6)
+        if name == "Phố Nhật Chiêu" and math.dist((x,z), (-535.9,-1771.8)) < 8:
+            # Ở khúc cong sát Công viên nước, đặt biển mô phỏng lên lề phía đất.
+            x,z = -527.4,-1779.8
         if not any(math.hypot(x-s[0]/10,z-s[1]/10)<47 for s in signs):
             signs.append([round(x*10),round(z*10),round(math.degrees(yaw)),name])
     if tags.get("lit")!="yes" or name not in main_names:
