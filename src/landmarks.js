@@ -489,6 +489,19 @@ const BUILD = {
     g.add(b.mesh());
   },
 
+  lakeShelter(g) {
+    const b = new Block();
+    b.cyl(4.4, 4.4, 0.25, '#c9c0af', 0, 0, 0, 8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const x = Math.sin(a) * 3.25, z = Math.cos(a) * 3.25;
+      b.cyl(0.17, 0.15, 2.9, '#d2c5ad', x, 0.25, z, 8);
+    }
+    b.cyl(4.25, 4.25, 0.18, '#b16b4b', 0, 3.1, 0, 8);
+    b.cyl(4.25, 0.65, 1.65, '#a95437', 0, 3.28, 0, 8);
+    g.add(b.mesh());
+  },
+
   // Đảo hoa giữa ngã sáu: thảm cỏ lớn, tám bồn hoa xếp hình cánh, cây nhỏ viền quanh
   six(g) {
     const b = new Block();

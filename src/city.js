@@ -145,6 +145,10 @@ function buildFlats(tiles, data, road, U) {
     polygon(at(name, p[0]), p, tile, rgb(color));
   }
   const stone = rgb('#e3e0db');
+  for (const row of data.walkways ?? []) {
+    const points = unpack(row, 1);
+    ribbon(at('walk', mid(points)), points, row[0] / 20, PAVER_TILE, SIDEWALK);
+  }
   const shoreStrip = (row, layerName) => {
     const points = unpack(row, 1);
     let u = 0;

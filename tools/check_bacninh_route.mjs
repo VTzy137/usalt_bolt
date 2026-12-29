@@ -105,5 +105,22 @@ for (const [i, pass] of statuePasses.entries()) {
   const { x, z, yaw } = halfRoad.at(pass.s);
   assert.ok((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw) > 0, `Tượng đài bên trái · lượt ${i + 1}`);
 }
-assert.ok(visits.some((p) => p.name === 'Hồ Văn Miếu' && p.s > 8000 && p.s < 9400));
-console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, hai lượt qua Tượng đài và Hồ Văn Miếu.`);
+const lakePasses = visits.filter((p) => p.id === 'lake');
+const lakeWindows = [[8250, 8550, -1], [9250, 9550, -1], [11450, 11750, 1], [12500, 12800, 1]];
+assert.equal(lakePasses.length, lakeWindows.length);
+for (const [i, pass] of lakePasses.entries()) {
+  const [from, to, side] = lakeWindows[i];
+  assert.ok(pass.s >= from && pass.s <= to, `Hồ Văn Miếu · lượt ${i + 1}`);
+  const { x, z, yaw } = halfRoad.at(pass.s);
+  assert.ok(side * ((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw)) > 0, 'Đúng bên hồ theo chiều chạy');
+}
+const lakeShore = data.walkways.map(row => unpack(row, 1)).find(line =>
+  line.at(0)[0] > 200 && line.at(-1)[0] > 600 && line.every(([, z]) => z > 1900));
+assert.ok(lakeShore, 'Lối dạo sát mép nam Hồ Văn Miếu');
+for (const [s, side] of [[8400, -1], [12650, 1]]) {
+  const { x, z, yaw } = halfRoad.at(s);
+  assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&
+    side * ((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) > 10), 'Lối dạo tách khỏi đường chạy, về phía hồ');
+}
+assert.equal(data.marks.filter(([id, name]) => id === 'lakeShelter' && !name).length, 2);
+console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);
