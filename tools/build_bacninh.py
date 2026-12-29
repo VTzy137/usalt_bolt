@@ -1076,7 +1076,8 @@ def use(p, r):
 signs = []
 zebra = []
 crosswalks, junctions = [], []
-for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS):
+for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS,
+                  look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1

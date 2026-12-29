@@ -167,6 +167,20 @@ for (const [i, pass] of college.entries()) {
   assert.ok(Math.abs(pass.s - [6743, 14294][i]) < 6 && pass.dist < 65);
   assert.match(guide.detail, i ? /^Bên phải/ : /^Bên trái/);
 }
+for (const { x, z, radius, visits } of [
+  { x: 815.28, z: 1271.51, radius: 22.4, visits: [7116, 23810] },
+  { x: 884.01, z: 1487.03, radius: 18.2, visits: [7344, 23584] },
+]) {
+  const distance = p => Math.hypot(p.x - x, p.z - z);
+  const lines = data.crosswalks.map(row => unpack(row)).filter(line =>
+    line.every(([a, b]) => distance({ x: a, z: b }) < radius));
+  assert.equal(lines.length, 4, 'Bốn lối sang đường ở nút Nguyễn Đăng Đạo');
+  assert.ok(data.zebra.every(s => distance(road.at(s)) > 18));
+  for (const s of visits) {
+    assert.ok(distance(road.at(s)) < 7);
+    assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Mở rào tại nút ở cả hai lượt');
+  }
+}
 const yards = [[947, 148], [866, 244], [857, 222]];
 for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>
