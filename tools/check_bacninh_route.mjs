@@ -259,6 +259,15 @@ assert.ok(westLakePath && Math.hypot(westLakePath.at(-1)[0] - 246.7, westLakePat
   'Lối qua chòi phía tây nối hè ở góc hồ');
 assert.equal(data.fence[0][22430 / 2], '0', 'Chừa miệng nhánh đường gom phía nam');
 assert.equal(data.fence[0][8486 / 2], '1', 'Giữ rào phía công viên đối diện nhánh đường gom');
+const westParkWalk = data.walkways.map(row => unpack(row, 1)).find(line =>
+  Math.hypot(line[0][0] - 10.2, line[0][1] - 1957.7) < 0.3);
+assert.ok(westParkWalk && Math.hypot(westParkWalk.at(-1)[0] - 228.6, westParkWalk.at(-1)[1] - 2035.4) < 0.3,
+  'Lối dạo phía tây bám hai đầu tim OSM');
+for (const [s, side] of [[8710, 1], [12315, -1]]) {
+  const { x, z, yaw } = halfRoad.at(s);
+  assert.ok(westParkWalk.some(([a, b]) => Math.hypot(a - x, b - z) < 16 &&
+    side * (-(a - x) * Math.cos(yaw) + (b - z) * Math.sin(yaw)) > 8), 'Lối dạo nằm về phía hồ ở cả hai chiều');
+}
 for (const [s, side] of [[8400, -1], [12650, 1]]) {
   const { x, z, yaw } = halfRoad.at(s);
   assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&
