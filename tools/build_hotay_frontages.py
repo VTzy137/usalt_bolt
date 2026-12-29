@@ -109,6 +109,20 @@ TO_NGOC_VAN_FACADES = {
     (2633, -13811): ((254.5, -1386.8), (250.2, -1382.9), (259.4, -1373.0), (253.8, -1367.9),
                     (264.8, -1356.1), (269.2, -1360.1), (263.3, -1366.4), (271.1, -1373.6)),
 }
+# Bờ cây Hồ Quảng Bá và mép dãy mái sáng đối diện trong ngõ 52.
+# Mặt bằng mái đọc từ Esri. Mép tường lùi vào trong mái để chừa lòng ngõ
+# và lối có mái che OSM 706440771 ở đầu dãy.
+TO_NGOC_VAN_LAKE_GROVE = (
+    (16.5, -1707.3), (26.4, -1696.7), (40.5, -1680.3), (57.9, -1660.1),
+    (76.3, -1638.4), (88.0, -1629.0), (94.8, -1630.0), (80.8, -1641.1),
+    (63.0, -1662.6), (45.4, -1683.4), (30.2, -1700.9), (20.1, -1711.5),
+)
+TO_NGOC_VAN_LAKE_TREES = (
+    (20.8, -1707.4, 1), (30.2, -1695.0, 1), (42.4, -1681.5, 2),
+    (51.3, -1670.2, 1), (65.0, -1654.9, 1), (77.6, -1639.4, 0),
+    (88.8, -1631.9, 1), (107.0, -1611.9, 1), (120.4, -1611.6, 0),
+)
+TO_NGOC_VAN_LOW_ROOF = ((23.0, -1667.0), (32.1, -1673.2), (60.9, -1640.5), (51.7, -1633.0))
 # Hai góc vỉa hè Xuân Diệu định vị bằng ảnh Esri và ảnh nhìn vào Tô Ngọc Vân năm 2024.
 XUAN_DIEU_CORNER_PAVING = (
     ((402.6, -1334.1), (411.0, -1333.6), (418.8, -1330.8),
@@ -417,7 +431,7 @@ def main():
                 existing[cell].append(poly)
     blocks = []
 
-    def add_building(poly, levels, apartment, variant, tight):
+    def add_building(poly, levels, apartment, variant, tight, roof=7):
         mid = center(poly)
         if area(poly) < 9 or not near(poly, 48) or any(inside(mid, lake) for lake in water):
             return
@@ -431,7 +445,7 @@ def main():
             return
         levels = max(1, min(42, levels)) if levels is not None else 2 if area(poly) < 48 else 3
         style = 7 if apartment or levels >= 6 else 0
-        blocks.append([levels, style, [1, 2, 3, 7][variant % 4], 7, *packed(poly)])
+        blocks.append([levels, style, [1, 2, 3, 7][variant % 4], roof, *packed(poly)])
         for cell in cells(poly):
             existing[cell].append(poly)
 
@@ -471,6 +485,7 @@ def main():
     source = "© OpenStreetMap contributors (ODbL)"
     if len(blocks) > original_count:
         source += " · Overture Maps Foundation 2026-12-16.0 (ODbL)"
+    add_building(TO_NGOC_VAN_LOW_ROOF, 1, False, 1, tight=False, roof=6)
     reviewed = quang_an_frontage(base, blocks)
     out = {"source": source, "land": [*land, *reviewed.pop("land")],
            "blocks": blocks, "walls": [*walls, *reviewed.pop("walls")], **reviewed}
@@ -497,6 +512,7 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
+    out["land"].append([1, *packed(TO_NGOC_VAN_LAKE_GROVE)])
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
@@ -504,7 +520,7 @@ def main():
     out["walkways"] = [[15, *packed(THUY_SU_WALK)]]
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
-                                           *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES)
+                                           *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

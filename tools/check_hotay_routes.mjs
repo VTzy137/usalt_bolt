@@ -210,6 +210,9 @@ assert.equal(cp2Asphalt.length, 1, 'Mặt nhựa nối hai lượt Lạc Long Qu
 assert.equal(cp2Medians.length, 1, 'Dải cây Lạc Long Quân có đầu sau lối sang đường');
 const cp2Road = unpack(cp2Asphalt[0]);
 const cp2Median = unpack(cp2Medians[0], 1);
+const alleyRoof = frontage.blocks.find(([levels, , , roof, x, z]) => levels === 1 && roof === 6 && x === 230 && z === -16670);
+assert.ok(alleyRoof, 'Dãy mái thấp phía tây nam Ngõ 52 Tô Ngọc Vân');
+const alleyRoofPoints = unpack(alleyRoof, 4);
 
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
@@ -262,6 +265,13 @@ for (const [id, turnCount, codes] of [
     }
   }
   if (id === '5k') {
+    const roofEdges = alleyRoofPoints.map((p, i) => [p, alleyRoofPoints[(i + 1) % alleyRoofPoints.length]]);
+    for (let s = 580; s <= 640; s++) {
+      const { x, z, yaw } = road.at(s);
+      const side = -(alleyRoofPoints[0][0] - x) * Math.cos(yaw) + (alleyRoofPoints[0][1] - z) * Math.sin(yaw);
+      assert.ok(side > 0 && Math.min(...roofEdges.map(edge => distToLine(x, z, edge))) > road.lateral(s) * HALF_W + 0.5,
+        'Dãy mái ở bên phải, chừa lòng ngõ');
+    }
     for (const [code, paving] of [['CP11', cp11Paving], ['CP12', cp12Paving]]) {
       const [station] = data.features.find(([, label]) => label === code);
       for (const s of [station, station + 8]) {
