@@ -100,8 +100,11 @@ export class Tour {
     }
     const mark = (s, t) => `<b ${put(s)}>${t}<small>${clockText(this.hourAt(s))}</small></b>`;
     const spacing = event.km <= 5 ? 1 : event.km <= 15 ? 3 : 5;
-    $('tourTicks').innerHTML = [
-      ...Array.from({ length: Math.ceil(event.km / spacing) }, (_, i) => mark(i * spacing * 1000, i * spacing)),
+    const tickCount = Math.ceil(event.km / spacing);
+    const ticks = $('tourTicks');
+    ticks.classList.toggle('tight-end', (end - (tickCount - 1) * spacing * 1000) / end < 0.1);
+    ticks.innerHTML = [
+      ...Array.from({ length: tickCount }, (_, i) => mark(i * spacing * 1000, i * spacing)),
       mark(end, event.km % 1 ? km(event.km, 1) : event.km),
       ...event.stations.map((k) => `<i ${put(k * 1000)}></i>`), ...event.cots.map(([k]) => `<i class="cot" ${put(k * 1000)}></i>`),
       ...plan.gels.map((k) => `<i class="gel" ${put(k * 1000)}></i>`),

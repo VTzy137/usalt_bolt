@@ -517,8 +517,9 @@ tr.me td { background: rgb(217 245 59 / 0.18); color: var(--paper); font-weight:
 #loading.done { opacity: 0; pointer-events: none; }
 
 /* ---------- cảm ứng ---------- */
+body.touch { --touch-stick-left: calc(22px + env(safe-area-inset-left)); --tour-stick-width: 105px; }
 #touch button, #stick { position: fixed; touch-action: none; }
-#stick { left: calc(22px + env(safe-area-inset-left)); bottom: 26px; width: 132px; height: 132px; border-radius: 50%; background: rgb(16 27 24 / 0.45); border: 2px solid rgb(246 243 234 / 0.35); }
+#stick { left: var(--touch-stick-left); bottom: 26px; width: 132px; height: 132px; border-radius: 50%; background: rgb(16 27 24 / 0.45); border: 2px solid rgb(246 243 234 / 0.35); }
 #knob { position: absolute; inset: 36px; border-radius: 50%; background: var(--paper); opacity: 0.85; }
 #tSprint, #tJump { border-radius: 50%; background: var(--ink-glass); font: italic 700 19px/1.05 var(--font); }
 #tSprint { right: calc(20px + env(safe-area-inset-right)); bottom: 26px; width: 104px; height: 104px; background: var(--volt); color: var(--ink); }
@@ -529,9 +530,18 @@ tr.me td { background: rgb(217 245 59 / 0.18); color: var(--paper); font-weight:
 #tGel { right: calc(110px + env(safe-area-inset-right)); bottom: 108px; width: 62px; height: 62px; border-radius: 50%; background: #ff9d3c; color: var(--ink); font: italic 700 18px/1 var(--font); padding: 0; }
 
 #tTurn { left: calc(28px + env(safe-area-inset-left)); bottom: 172px; padding: 11px 10px; background: var(--ink-glass); font-size: 16px; }
-.tour-touch #stick { bottom: calc(var(--tour-height, 150px) + 24px + env(safe-area-inset-bottom)); width: 105px; height: 105px; }
+.tour-touch #stick { bottom: calc(var(--tour-height, 150px) + 24px + env(safe-area-inset-bottom)); width: var(--tour-stick-width); height: var(--tour-stick-width); }
 .tour-touch #knob { inset: 29px; }
 .tour-touch #tSprint, .tour-touch #tJump, .tour-touch #tWave, .tour-touch #tGel { display: none; }
+body.touch #tourTip {
+  left: calc(var(--touch-stick-left) + var(--tour-stick-width));
+  right: env(safe-area-inset-right);
+  width: auto;
+  margin-inline-start: auto;
+  transform: none;
+  overflow-wrap: anywhere;
+}
+body.touch #hud:has(#tourTip:not([hidden])) #place { visibility: hidden; }
 body.touch #troublePad { display: flex; }
 body.touch #breath { left: auto; right: calc(118px + env(safe-area-inset-right)); bottom: 128px; }
 body.touch #breath em { display: none; }
@@ -595,6 +605,7 @@ body.touch .speed { min-width: 66px; }
   #tourHint { font-size: 16px; }
   #tourHintDone { padding-inline: 8px; }
   #tourTicks b:nth-child(even):not(:last-of-type), #tourTicks b:nth-child(9) { display: none; }
+  #tourTicks.tight-end b:has(+ b:last-of-type) { display: none; }
   .solo #prompt, body.touch .solo #prompt { bottom: 292px; }
   #place, .solo #place { top: 226px; font-size: 25px; }
   #tourPlan b:nth-of-type(9) { display: none; }

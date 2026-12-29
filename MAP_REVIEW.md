@@ -3,7 +3,9 @@
 ## Mốc đang làm
 
 - Lượt kế tiếp là các lần qua Hồ Văn Miếu trên cung Bắc Ninh 21 km. Rà km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80. So sánh mặt hè và lan can kè, các cụm nhà theo từng bờ, khoảng thoáng và hướng nhìn hồ từ hai chiều.
-- Workflow của bản Tượng đài `b7c2346` đã cập nhật GitHub Release `website-build`. Lần kiểm tra ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [GitHub Actions](https://github.com/VTzy137/usalt_bolt/actions/runs/52419070234)
+- Nguồn cho lượt Hồ Văn Miếu. Cổng thông tin thành phố có video Hồ điều hòa Văn Miếu tháng 1/2026, trước ngày giải tháng 3. Đền thờ Bác Hồ và công viên mới ở gần nút Huyền Quang khánh thành tháng 9/2026, nên kiểm tra mốc thời gian trước khi dùng ảnh của công viên mới để sửa cảnh của giải. [Video Hồ điều hòa](https://www.youtube.com/watch?v=tgiA-zpCtCQ) · [Ngày giải](https://nhandan.vn/bac-ninh-legacy-marathon-2026-danh-thuc-di-san-van-hoa-qua-lang-kinh-the-thao-post947049.html) · [Tin khánh thành tháng 9](https://nhandan.vn/khanh-thanh-cong-trinh-den-tho-bac-ho-va-cong-vien-van-mieu-tai-bac-ninh-post988832.html)
+- Đã đối chiếu tim chạy với OSM. Km 8,40 và 12,65 nằm trên cùng một đường ven hồ mà OSM để trống tên. Km 9,40 và 11,60 cách tim đường Nguyễn Quyền khoảng 5,5 m, ở phía bên kia hồ. Lượt sau dùng đúng các điểm này để xem mép kè và đối chiếu cách đặt tên đoạn ven hồ trên bản đồ giải. [Mặt nước](https://www.openstreetmap.org/way/579320126) · [Đường ven hồ](https://www.openstreetmap.org/way/480692632) · [Đường Nguyễn Quyền](https://www.openstreetmap.org/way/1503819062)
+- Workflow của bản Huyền Quang `5005a47` đã cập nhật GitHub Release `website-build`. Lần kiểm tra ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [GitHub Actions](https://github.com/VTzy137/usalt_bolt/actions/runs/52419699080)
 
 ## Điểm quay đầu Huyền Quang
 
@@ -15,7 +17,11 @@
 
 - Trên cung Bắc Ninh 21 km, bốn điểm sát tượng đài là km 1,345, 1,974, 19,108 và 19,737. Cự ly ngang 24–28 m. Đã lấy ảnh Chrome trước khi sửa và đối chiếu với ảnh tượng đài tại Suối Hoa. Ảnh năm 2022 cho thấy tay phải cầm cuộn chiếu vươn ra, tay trái xuôi bên áo, mũ bình thiên dựng cao và mặt bệ khắc tên. Ảnh năm 2026 cho thấy bậc thềm rộng, lan can đá thấp và mặt sân lát. Hoa, phông chúc Tết trong ảnh là trang trí theo dịp. Báo Nhân Dân ghi công trình cao 10,8 m, dựng bằng đá xanh. [Ảnh tượng đài năm 2022](https://v.daum.net/v/GJ2XpG8CLw?f=p) · [Ảnh sân năm 2026](https://laodong.vn/van-hoa-giai-tri/nguoi-dan-no-nuc-check-in-ben-tuong-dai-ly-thai-to-o-bac-ninh-1658145.ldo) · [Báo Nhân Dân](https://nhandan.vn/khanh-thanh-tuong-dai-vua-ly-thai-to-tai-bac-ninh-post601726.html)
 - Dựng lại hình tượng, bệ đá, năm bậc thềm, lan can mặt trước và sân lát. Bề rộng thềm, họa tiết và tỉ lệ từng phần còn ước lượng theo ảnh. Dữ liệu tim đường giữ nguyên; script Bắc Ninh kiểm tra riêng bốn cửa sổ km, khoảng cách ngang và tượng đài nằm bên trái theo hướng chạy. Bản xem 42 km dùng cùng mô hình.
-- Đã qua bản build và hai script kiểm tra cung. Chrome hiển thị đủ bốn góc đi ngang trên desktop sau khi camera ổn định, cùng hai mẫu màn hình rộng 390 px ở km 1,318 và 19,700. Ở km 19,700, bảng thông tin tạm khi kéo thanh km chồng một phần lên cần điều khiển cảm ứng. Ghi lại để rà giao diện điện thoại ở lượt riêng.
+- Đã qua bản build và hai script kiểm tra cung. Chrome hiển thị đủ bốn góc đi ngang trên desktop sau khi camera ổn định, cùng hai mẫu màn hình rộng 390 px ở km 1,318 và 19,700.
+
+## Thanh km trên điện thoại
+
+- Trước khi sửa, bảng tạm khi kéo thanh km che một phần cần điều khiển ở km 19,700 và 10,513. Trên thiết bị cảm ứng, đặt bảng sang bên phải, tạm ẩn thẻ địa danh trùng bên dưới và cho nội dung dài xuống dòng. Ở màn hình hẹp, giữ nhãn đích khi mốc trước nằm sát nhãn đích. Đã kiểm tra kéo tới điểm quay đầu, thả thanh, nút Tiếp tục và khả năng chạm cần điều khiển trong Chrome ở 320 × 568, 390 × 844 và 740 × 390. Mẫu ngang 740 × 390 vẫn còn chỗ giao giữa cần điều khiển và bảng pace phía trên.
 
 ## Chia đoạn cho các lượt tiếp theo
 
@@ -52,5 +58,6 @@ Mở đầu mỗi cung bằng đoạn km 0–0,5 và 0,5 km cuối. Rà mỗi n�
 | `f1938b8` | Tây Hồ 15 km, km 7,70–8,40 và đoạn tương ứng cung HM | Mặt nhựa, dải phân cách và vạch sang đường Thanh Niên. |
 | `5903f28` | Tây Hồ 15 km, km 4,30–4,70 và đoạn tương ứng cung HM | Hè, lan can ven hồ, rào và nền công trường Quảng An. |
 | `b7c2346` | Bắc Ninh 21 km, km 1,30–2,10 và km 19,05–19,80 | Hình tượng Lý Thái Tổ, bệ, thềm, lan can và sân lát. |
+| `5005a47` | Bắc Ninh 21 km, km 10,40–10,65 | Vạch qua đường và khoảng mở tại điểm quay đầu Huyền Quang. |
 
 Các mốc trên ghi những điểm đã kiểm tra bằng mắt trong mô hình. Các script quét tim đường, mốc km, trạm nước và chốt giờ được chạy riêng cho toàn cung.
