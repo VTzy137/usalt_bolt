@@ -195,6 +195,15 @@ assert.ok(data.zebra.every(s => {
   const { x, z } = road.at(s);
   return Math.hypot(x - 987.2, z - 1819.2) > 17.8;
 }), 'Dùng vị trí vạch nguồn ở lối vào hồ');
+for (const [outbound, inbound] of [[7750, 23164], [7872, 23044], [7924, 22992], [7982, 22934], [8024, 22892]]) {
+  assert.equal(data.fence[0][outbound / 2], '0', 'Mở rào bên phải ở nhánh ven hồ chiều đi');
+  assert.equal(data.fence[1][inbound / 2], '0', 'Mở cùng nhánh bên trái ở chiều về');
+  assert.equal(data.fence[0][inbound / 2], '1', 'Giữ rào phía dải cây ngăn cao tốc');
+  assert.ok(data.zebra.every(s => Math.hypot(road.x[s] - road.x[outbound], road.z[s] - road.z[outbound]) > 10),
+    'Bỏ vạch tự sinh tại miệng nhánh chưa có vạch đối chiếu');
+}
+assert.ok(data.land.some(row => row[0] === 2 && unpack(row, 1).every(([x, z]) =>
+  x > 845 && x < 930 && z > 1835 && z < 1880)), 'Giữ thửa vườn phía tây Mạc Đĩnh Chi');
 const yards = [[947, 148], [866, 244], [857, 222]];
 for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>
@@ -208,6 +217,9 @@ for (const event of [RACES.bnhm, RACES.bnhmwalk]) {
   assert.equal(event.close, '08:00');
 }
 assert.ok(!half.streets.some(([, name]) => ['Nguyễn Văn Cừ', 'Lạc Long Quân', 'Vua Bà'].includes(name)));
+for (const s of [7823, 8000, 12926, 13203]) {
+  assert.equal(half.streets.findLast(([at]) => at <= s)?.[1], 'Ven hồ Văn Miếu');
+}
 assert.ok(Math.hypot(halfRoad.x[0] - road.x[0], halfRoad.z[0] - road.z[0]) < 0.1);
 assert.ok(Math.abs(halfRoad.yaw[0] - road.yaw[0]) < 0.02);
 assert.ok(Math.hypot(halfRoad.x[half.length] - road.x[road.length], halfRoad.z[half.length] - road.z[road.length]) < 0.1);
@@ -236,8 +248,11 @@ for (const [i, pass] of lakePasses.entries()) {
   assert.ok(side * ((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw)) > 0, 'Đúng bên hồ theo chiều chạy');
 }
 const lakeShore = data.walkways.map(row => unpack(row, 1)).find(line =>
-  line.at(0)[0] > 200 && line.at(-1)[0] > 600 && line.every(([, z]) => z > 1900));
+  line[0][0] > 200 && line[0][1] > 2000 && line.at(-1)[0] > 600 && line.length > 10);
 assert.ok(lakeShore, 'Lối dạo sát mép nam Hồ Văn Miếu');
+const [eastPathX, eastPathZ] = lakeShore.at(-1);
+assert.ok(Math.hypot(eastPathX - 654.4, eastPathZ - 1868.7) < 0.3,
+  'Lối dạo bờ nam nối lề bờ đông tại nút OSM');
 for (const [s, side] of [[8400, -1], [12650, 1]]) {
   const { x, z, yaw } = halfRoad.at(s);
   assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&

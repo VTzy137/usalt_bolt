@@ -206,7 +206,13 @@ def poly(pts):
             i = max(1, i - 1)
         else:
             i += 1
-    return [P[i] for i in n], [(offs(e), e["tags"].get("name", "").replace("Đường ", "")) for e in w]
+    labels = []
+    for way in w:
+        name = way["tags"].get("name", "").replace("Đường ", "")
+        if not name and way["id"] == 480692632:
+            name = "Ven hồ Văn Miếu"
+        labels.append((offs(way), name))
+    return [P[i] for i in n], labels
 
 
 S2b = [p for p in S2 if p[:2] != (-1500, 1690)]
@@ -1092,7 +1098,8 @@ for crossing in look.NGA_SAU_CROSSWALKS:
     nga_sau_crossings.append(centre)
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
-                 look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS)
+                 look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
+                 + look.VAN_MIEU_SOUTH_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1227,6 +1234,7 @@ for i, (s0, s1, d0, d1, kind) in enumerate(look.LAND):
     land.append((kind, strip(s0, s1, d0, d1)))
 for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING, *look.NGUYEN_DANG_DAO_PAVING]:
     land.append((look.PAVE, [xy(*point) for point in pad]))
+land.append((look.FIELD, [xy(*point) for point in look.VAN_MIEU_SOUTH_GARDEN]))
 walls = []
 for s0, s1, d, kind in look.WALLS:
     run = []
