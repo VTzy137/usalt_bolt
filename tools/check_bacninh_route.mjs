@@ -151,6 +151,22 @@ for (const { x, z, passes: crossingPasses } of ngaSau) {
     assert.ok(data.fence.every(mask => mask[even / 2] === '0'), 'Chừa rào qua vạch ở hai chiều');
   }
 }
+for (const { x, z, s } of [{ x: 666.15, z: 835.60, s: 6656 }, { x: 689.65, z: 917.80, s: 6742 }]) {
+  const distance = p => Math.hypot(p.x - x, p.z - z);
+  const right = road.at(s, MID + HALF_W + 0.35);
+  assert.ok(distance(right) < 4, 'Miệng ngõ ở bên phải khi tới Đại Phúc');
+  assert.equal(data.fence[0][s / 2], '0', 'Chừa rào ở miệng ngõ');
+  assert.ok(data.zebra.every(at => distance(road.at(at)) > 18), 'Không đặt vạch tự sinh ở miệng ngõ');
+}
+const college = locateLandmarks(halfRoad, data.marks).passes.filter(p => p.name === 'Trường Cao đẳng Sư phạm Bắc Ninh');
+assert.equal(college.length, 2);
+for (const [i, pass] of college.entries()) {
+  const runner = halfRoad.at(pass.s);
+  const guide = guideAt([{ ...pass, p: pass.s, kind: 'place' }],
+    { ...runner, progress: pass.s, head: runner.yaw, back: false });
+  assert.ok(Math.abs(pass.s - [6743, 14294][i]) < 6 && pass.dist < 65);
+  assert.match(guide.detail, i ? /^Bên phải/ : /^Bên trái/);
+}
 const yards = [[947, 148], [866, 244], [857, 222]];
 for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>

@@ -558,6 +558,7 @@ MARK = [  # loại, tên, tâm, hướng mặt trước, chỗ chiếm: vòng tr
     ("six", "Ngã 6", look.ISLANDS[0][:2], 0.786, [look.ISLANDS[0]]),
     ("vincom", "Vincom Plaza", (672, 400), 0, [[(617, 391), (679, 312), (720, 344), (672, 405), (709, 434), (691, 456), (656, 429), (620, 432)]]),
     ("vinpearl", "Khách sạn Vinpearl", (847, 503), -0.49, [(847, 503, 28)]),
+    ("", "Trường Cao đẳng Sư phạm Bắc Ninh", xy(21.1744, 106.07308), 0, []),  # Trong ranh OSM 579345020
     ("drum", "Trung tâm Phoenix", (1520, -195), 0, [(1520, -195, 29), (1550, -150, 18), (1572, -160, 20)]),
     ("cu", "Tượng đài Nguyễn Văn Cừ", (511, 1505), -1.2, [(511, 1505, 30), (475, 1520, 26)]),
     ("clock", "Tháp đồng hồ", look.ISLANDS[1][:2], -2.612, [look.ISLANDS[1]]),
@@ -1088,8 +1089,9 @@ for crossing in look.NGA_SAU_CROSSWALKS:
     crosswalks.append([a, b])
     junctions.append((centre, np.linalg.norm(b - a) / 2 + 1))
     nga_sau_crossings.append(centre)
-# Hai miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
-junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in look.LY_THAI_TONG_OPENINGS)
+# Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
+junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
+                 look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1222,7 +1224,7 @@ for i, (s0, s1, d0, d1, kind) in enumerate(look.LAND):
     if kind == look.LAWN and any(k == look.PAVE and a_ < s1 and s0 < b_ and d0 < e1 and e0 < d1 for a_, b_, e0, e1, k in look.LAND[:i]):
         kind = 10  # bãi cỏ nằm giữa sân lát gạch
     land.append((kind, strip(s0, s1, d0, d1)))
-for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING]:
+for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING, *look.NGUYEN_DANG_DAO_PAVING]:
     land.append((look.PAVE, [xy(*point) for point in pad]))
 walls = []
 for s0, s1, d, kind in look.WALLS:
