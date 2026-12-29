@@ -170,7 +170,10 @@ export class Interact {
     const t = this.table;
     const { player: me, sound, hud } = this.game;
     if (!t || this.away(t) > LOOK) return;
-    if (me.d < REACH_D) return hud.toast('Xa bàn quá, ra làn ngoài cùng', 'bad', 1);
+    if (me.d < REACH_D) {
+      const advice = this.event.city ? 'chạy sát lề có bàn' : 'ra làn ngoài cùng';
+      return hud.toast(`Xa bàn quá, ${advice}`, 'bad', 1);
+    }
     const off = Math.abs(t.p - me.progress);
     const info = TABLES[t.kind];
     t.used = true;
@@ -291,8 +294,15 @@ export class Interact {
     else if (racing && this.table) {
       const away = this.away(this.table);
       const reach = me.d >= REACH_D;
-      if (away > LOOK || !reach) prompt = { key: null, text: `Trạm ${km(this.table.km, this.table.km % 1 ? 1 : 0)} km: ${reach ? 'giữ làn này' : 'ra làn ngoài cùng'}`, at: null };
-      else prompt = { key: 'E', act: 'grab', text: TABLES[this.table.kind].verb, at: clamp(0.5 - away / LOOK / 2, 0, 1) };
+      if (away > LOOK || !reach) {
+        const station = this.table.code ?? `Trạm ${km(this.table.km, this.table.km % 1 ? 1 : 0)} km`;
+        const side = me.back ? 'trái' : 'phải';
+        const approach = this.event.city ? `chạy sát lề ${side}` : 'ra làn ngoài cùng';
+        const stay = this.event.city ? 'giữ sát lề' : 'giữ làn này';
+        prompt = { key: null, text: `${station}: ${reach ? stay : approach}`, at: null };
+      } else {
+        prompt = { key: 'E', act: 'grab', text: TABLES[this.table.kind].verb, at: clamp(0.5 - away / LOOK / 2, 0, 1) };
+      }
     }
     if (racing && !prompt && !this.trouble && this.gels && this.event.long && this.energy < 22) prompt = { key: 'G', act: 'gel', text: 'Sắp cạn năng lượng, ăn gel đi', at: null };
     const b = racing ? this.breath : null;

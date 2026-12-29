@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Interact } from '../src/interact.js';
 import { guideAt, locateLandmarks } from '../src/navigation.js';
 import { RACES } from '../src/races.js';
 import { HALF_W, MID, Road, unpack } from '../src/road.js';
+import { OUTER } from '../src/track.js';
 import { THANH_NIEN_DIVIDER } from '../src/median.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../public/hotay/${file}.json`, import.meta.url)));
@@ -146,6 +148,18 @@ function distToRoad(x, z) {
   return min;
 }
 
+const waterPolygons = map.water.map(row => unpack(row));
+function inWater(x, z) {
+  return waterPolygons.some(poly => {
+    let inside = false;
+    for (const [i, [a, b]] of poly.entries()) {
+      const [c, d] = poly[(i + 1) % poly.length];
+      if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) inside = !inside;
+    }
+    return inside;
+  });
+}
+
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
   ['15k', 1, ['CP4', 'CP5', 'CP6', 'CP7', 'CP8', 'CP9', 'CP10', 'CP1']],
@@ -154,6 +168,21 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const [cp4] = data.features.find(([, label]) => label === 'CP4');
+  // Bàn nước và bàn hoa quả ở mép ngoài, cách nhau 8 m như Course.addStation.
+  for (const s of [cp4, cp4 + 8]) {
+    const { x, z } = road.at(s, OUTER + 0.55);
+    assert.ok(!inWater(x, z), `${id} · bàn CP4 phải ở trên bờ`);
+  }
+  const player = { progress: cp4 - 18, d: MID, back: false };
+  const interact = new Interact({ player, state: 'race', store: { me: { gels: 0 } } });
+  interact.reset(event);
+  interact.table = { p: cp4, code: 'CP4', kind: 'water', km: cp4 / 1000 };
+  assert.equal(interact.view().prompt.text, 'CP4: chạy sát lề phải');
+  Object.assign(player, { progress: cp4 + 4, back: true });
+  assert.equal(interact.view().prompt.text, 'CP4: chạy sát lề trái');
+  Object.assign(player, { progress: cp4, d: OUTER, back: false });
+  assert.equal(interact.view().prompt.text, 'Lấy nước');
   const frontages = {
     '5k': [[875, 975, toNgocVanFronts], [4465, 4540, quangBaFronts]],
     '15k': [[460, 530, quangBaFronts]],

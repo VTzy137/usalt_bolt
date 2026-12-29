@@ -115,6 +115,16 @@ XUAN_DIEU_CORNER_PAVING = (
     ((408.7, -1319.7), (418.8, -1318.6), (424.3, -1313.6), (424.9, -1306.4),
      (419.9, -1307.0), (414.3, -1312.0), (407.1, -1313.1)),
 )
+# Dải cây thấp sát kè và khoảnh đất mở phía trong khúc cong CP4 trên ảnh Esri.
+# Chừa mép đường và lối tới hai bàn mô phỏng.
+QUANG_BA_CP4_LAND = (
+    (1, ((28.9, -1471.3), (44.3, -1478.8), (56.2, -1486.8), (64.6, -1496.2),
+         (69.6, -1507.0), (73.0, -1519.2), (76.9, -1517.3), (73.8, -1506.8),
+         (69.9, -1496.2), (62.7, -1485.7), (56.8, -1477.7), (49.0, -1473.2),
+         (34.5, -1465.5), (25.6, -1461.3), (25.0, -1467.7))),
+    (4, ((70.5, -1483.5), (76.3, -1482.4), (82.4, -1479.6), (83.8, -1475.2),
+         (81.0, -1469.9), (74.4, -1475.2), (69.3, -1475.4), (67.9, -1479.9))),
+)
 
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
@@ -423,6 +433,7 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
+    out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
