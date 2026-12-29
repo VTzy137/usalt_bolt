@@ -20,6 +20,7 @@ THANH_NIEN_SOUTHBOUND = (1564297944, 1564297947, 1564297948, 196230406, 15642979
 THANH_NIEN_CROSSINGS = (706522564, 707946994)
 THANH_NIEN_OPENINGS = (*THANH_NIEN_CROSSINGS, 1218673091, 1596794877)
 THANH_NIEN_DIVIDER = 4
+TRAFFIC_ISLAND = 3
 # Hai tim cự ly 15 km và HM đổi lượt đường tại đây trong bản đồ mô phỏng.
 THANH_NIEN_COURSE_PASS = (1534.2, 1001.5)
 QUANG_AN_HOARDING = 6
@@ -144,6 +145,26 @@ TAY_HO_CP11_LAND = (
 TAY_HO_CP11_TREES = (
     (32.8, -926.5, 2), (28.1, -934.4, 1), (22.6, -944.7, 2),
     (17.8, -953.5, 2), (12.6, -962.6, 1),
+)
+
+# Giữa hai tim Lạc Long Quân OSM 477077960 và 691593541.
+# Đầu dải trồng cây chừa lối sang đường 703154921 gần Ngõ 579.
+LAC_LONG_QUAN_CP2_ASPHALT = (
+    (-1219.3, -1086.1), (-1213.5, -1099.0), (-1191.2, -1148.3), (-1181.6, -1169.9),
+    (-1169.0, -1197.9), (-1149.3, -1243.3), (-1140.8, -1278.4), (-1128.4, -1332.1),
+    (-1115.6, -1329.2), (-1127.9, -1275.1), (-1136.9, -1240.1), (-1157.0, -1192.6),
+    (-1169.4, -1164.5), (-1178.9, -1143.2), (-1199.7, -1093.2), (-1205.2, -1080.2),
+)
+LAC_LONG_QUAN_CP2_ISLAND = (
+    (-1204.8, -1103.8), (-1186.3, -1146.3), (-1176.8, -1167.8), (-1164.2, -1195.8),
+    (-1144.5, -1242.0), (-1135.7, -1277.1), (-1123.4, -1330.9), (-1120.6, -1330.3),
+    (-1133.0, -1276.4), (-1141.8, -1241.3), (-1161.7, -1194.7), (-1174.3, -1166.7),
+    (-1183.8, -1145.2), (-1202.2, -1102.8),
+)
+LAC_LONG_QUAN_CP2_TREES = (
+    (-1200.4, -1110.4, 2), (-1190.4, -1133.5, 1), (-1182.5, -1151.4, 2),
+    (-1171.9, -1175.4, 1), (-1149.3, -1226.4, 2), (-1139.4, -1256.5, 2),
+    (-1131.6, -1288.6, 1), (-1125.7, -1314.6, 2),
 )
 
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
@@ -445,9 +466,13 @@ def main():
         shore_surfaces(outline, end_inset, land_on_right=True) for outline, end_inset in NHAT_CHIEU_SHORE
     )]
     carriageways = out.setdefault("carriageways", [])
-    for panel in [packed(SEN_START_ASPHALT), *(panel for _, panel in reviewed_shores)]:
+    for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
+    island = [TRAFFIC_ISLAND, *packed(LAC_LONG_QUAN_CP2_ISLAND)]
+    medians = out.setdefault("medians", [])
+    if island not in medians:
+        medians.append(island)
     out["shoreRepairs"].extend(shore for shore, _ in reviewed_shores)
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
@@ -456,7 +481,8 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
-    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES, *TAY_HO_CP11_TREES)
+    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
+                                           *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

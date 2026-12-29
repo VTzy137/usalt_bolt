@@ -5,7 +5,7 @@ import { guideAt, locateLandmarks } from '../src/navigation.js';
 import { RACES } from '../src/races.js';
 import { HALF_W, MID, Road, unpack } from '../src/road.js';
 import { OUTER } from '../src/track.js';
-import { THANH_NIEN_DIVIDER } from '../src/median.js';
+import { ISLE, THANH_NIEN_DIVIDER } from '../src/median.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../public/hotay/${file}.json`, import.meta.url)));
 const map = read('map');
@@ -180,6 +180,12 @@ const cp11Verge = frontage.land.filter(([kind, x, z]) =>
   kind === 5 && x > 260 && x < 275 && z > -9280 && z < -9240);
 assert.equal(cp11Verge.length, 1, 'Một dải lát ở lề phía đông gần CP11');
 const cp11Paving = unpack(cp11Verge[0], 1);
+const cp2Asphalt = frontage.carriageways.filter(([x, z]) => x < -12100 && z > -10900 && z < -10800);
+const cp2Medians = frontage.medians.filter(([kind, x, z]) => kind === ISLE && x < -12000 && z > -11050 && z < -11000);
+assert.equal(cp2Asphalt.length, 1, 'Mặt nhựa nối hai lượt Lạc Long Quân');
+assert.equal(cp2Medians.length, 1, 'Dải cây Lạc Long Quân có đầu sau lối sang đường');
+const cp2Road = unpack(cp2Asphalt[0]);
+const cp2Median = unpack(cp2Medians[0], 1);
 
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
@@ -240,6 +246,15 @@ for (const [id, turnCount, codes] of [
     assert.match(guide.detail, /Phía trước/);
   }
   if (id === 'hm') {
+    for (let s = 3153; s <= 3162; s++) {
+      const { x, z } = road.at(s);
+      assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Tim đổi lượt qua khe dải phân cách');
+    }
+    const [cp2] = data.features.find(([, label]) => label === 'CP2');
+    for (const s of [cp2, cp2 + 8]) {
+      const { x, z } = road.at(s, OUTER + 0.55);
+      assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Bàn CP2 nằm trên lề nhựa trước bó vỉa');
+    }
     const [[x, z]] = parkSign;
     const point = road.at(501);
     const side = -(x / 10 - point.x) * Math.cos(point.yaw) + (z / 10 - point.z) * Math.sin(point.yaw);

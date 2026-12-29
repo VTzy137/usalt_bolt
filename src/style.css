@@ -547,6 +547,19 @@ body.touch #breath { left: auto; right: calc(118px + env(safe-area-inset-right))
 body.touch #breath em { display: none; }
 body.touch #breath div { left: 50%; bottom: -14px; margin: 0; transform: translateX(-50%); }
 body.touch #prompt { bottom: 152px; }
+body.touch:has(#touch.tour-touch:not([hidden])) #prompt {
+  --stick-edge: calc(var(--touch-stick-left) + var(--tour-stick-width) + 8px);
+  --prompt-right: calc(10px + env(safe-area-inset-right));
+  left: var(--stick-edge);
+  right: var(--prompt-right);
+  width: max-content;
+  max-width: calc(100% - var(--stick-edge) - var(--prompt-right));
+  margin-inline: auto;
+  padding-inline: 10px;
+  transform: none;
+  white-space: normal;
+}
+body.touch:has(#touch.tour-touch:not([hidden])) #promptBar { max-width: 100%; }
 body.touch #trouble { bottom: 112px; }
 body.touch .with-kbd, body.touch #hud #gelBtn { display: none; }
 body.touch #watch .more { display: none; }
@@ -619,6 +632,13 @@ body.touch .speed { min-width: 66px; }
   .icons { grid-template-columns: 1fr; gap: 3px; }
   .icons button { min-height: 34px; }
   .tc { left: 88px; right: 94px; }
+  body.touch .solo #place[data-kind='water'] {
+    top: calc(136px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    width: min(190px, calc(100vw - 106px));
+    transform: none;
+    font-size: 21px;
+  }
   #clock { font-size: 26px; }
   .track-bar { margin-inline: 0; }
   .meter { gap: 10px; padding-inline: 10px; }
