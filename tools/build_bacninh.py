@@ -1077,7 +1077,7 @@ signs = []
 zebra = []
 crosswalks, junctions = [], []
 for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS,
-                  look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS):
+                  look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS, look.VAN_MIEU_APPROACH_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
@@ -1092,7 +1092,7 @@ for crossing in look.NGA_SAU_CROSSWALKS:
     nga_sau_crossings.append(centre)
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
-                 look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS)
+                 look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):

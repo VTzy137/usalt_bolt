@@ -181,6 +181,20 @@ for (const { x, z, radius, visits } of [
     assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Mở rào tại nút ở cả hai lượt');
   }
 }
+for (const { x, z, s } of [{ x: 931.9, z: 1677.2, s: 7538 }, { x: 942.2, z: 1661.4, s: 23400 }]) {
+  const right = road.at(s, MID + HALF_W + 0.35);
+  assert.ok(Math.hypot(right.x - x, right.z - z) < 7, 'Mỗi miệng Đại Tráng ở một phía');
+  assert.equal(data.fence[0][s / 2], '0', 'Chừa từng miệng Đại Tráng theo chiều chạy');
+}
+const lakeApproachCrossing = data.crosswalks.map(row => unpack(row)).filter(line =>
+  line.every(([x, z]) => Math.hypot(x - 987.2, z - 1819.2) < 12));
+assert.equal(lakeApproachCrossing.length, 1, 'Một lối sang đường trước lối vào Hồ Văn Miếu');
+const [lakeWest, lakeEast] = lakeApproachCrossing[0];
+assert.ok(Math.hypot(lakeEast[0] - lakeWest[0], lakeEast[1] - lakeWest[1]) > 16);
+assert.ok(data.zebra.every(s => {
+  const { x, z } = road.at(s);
+  return Math.hypot(x - 987.2, z - 1819.2) > 17.8;
+}), 'Dùng vị trí vạch nguồn ở lối vào hồ');
 const yards = [[947, 148], [866, 244], [857, 222]];
 for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>

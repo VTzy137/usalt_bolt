@@ -995,6 +995,15 @@ NGUYEN_QUYEN_CROSSWALKS = [
     [(21.168588, 106.0743505), (21.1684568, 106.0744002)],  # OSM 1326467153
 ]
 
+# Hai miệng Đại Tráng lệch nhau và lối sang đường trước chỗ vào Hồ Văn Miếu.
+DAI_TRANG_OPENINGS = [
+    (21.1669917, 106.0750761, 7.0),  # Nhánh đông, OSM 1334960604
+    (21.1668470, 106.0749780, 5.5),  # Nhánh tây, OSM 480692634
+]
+VAN_MIEU_APPROACH_CROSSWALKS = [
+    [(21.1655488, 106.0754306), (21.1655837, 106.0755903)],  # OSM 1326467154
+]
+
 # Miệng hai phố nhánh ở bên dãy nhà. Tâm khoảng mở nằm cách tim Lý Thái Tông
 # khoảng 6 m dọc theo nhánh OSM. Bán kính rào ngày giải là ước lượng theo ảnh.
 LY_THAI_TONG_OPENINGS = [
