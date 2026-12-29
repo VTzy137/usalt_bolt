@@ -100,6 +100,21 @@ QUANG_BA_FORK_FACADES = {
     (-125, -17175): ((-27.1, -1717.0), (-24.2, -1713.3), (-12.5, -1717.5), (-14.3, -1722.5), (-27.4, -1717.8)),
     (-248, -17133): ((-20.2, -1708.2), (-7.6, -1711.6), (-9.2, -1717.5), (-24.3, -1713.4)),
 }
+# Cạnh nhà sát tim tại ngõ 52 và Tô Ngọc Vân. Giữ các mặt quay vào trong xóm
+# theo Overture và chừa bề rộng đường đang mô phỏng.
+TO_NGOC_VAN_FACADES = {
+    (2287, -14312): ((229.5, -1431.5), (239.2, -1435.5), (237.3, -1440.1), (227.8, -1436.2)),
+    (2354, -13923): ((242.6, -1397.4), (238.7, -1401.5), (232.2, -1396.9), (235.4, -1392.3)),
+    (2633, -13811): ((254.5, -1386.8), (250.2, -1382.9), (259.4, -1373.0), (253.8, -1367.9),
+                    (264.8, -1356.1), (269.2, -1360.1), (263.3, -1366.4), (271.1, -1373.6)),
+}
+# Hai góc vỉa hè Xuân Diệu định vị bằng ảnh Esri và ảnh nhìn vào Tô Ngọc Vân năm 2024.
+XUAN_DIEU_CORNER_PAVING = (
+    ((402.6, -1334.1), (411.0, -1333.6), (418.8, -1330.8),
+     (419.3, -1325.3), (411.5, -1325.8), (403.2, -1327.5)),
+    ((408.7, -1319.7), (418.8, -1318.6), (424.3, -1313.6), (424.9, -1306.4),
+     (419.9, -1307.0), (414.3, -1312.0), (407.1, -1313.1)),
+)
 
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
@@ -407,10 +422,12 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
+    out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
+    adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
-        frontage = QUANG_BA_FORK_FACADES.get(tuple(row[4:6]))
+        frontage = adjusted_facades.get(tuple(row[4:6]))
         if frontage:
             out["removedBlocks"].append(row[4:6])
             out["blocks"].append([*row[:4], *packed(frontage)])

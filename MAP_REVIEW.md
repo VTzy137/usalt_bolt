@@ -2,7 +2,7 @@
 
 ## Mốc đang làm
 
-- Rà cửa ngõ 52 lên phố Tô Ngọc Vân trên Tây Hồ 5 km, km 0,80–1,12. So đoạn chuyển từ bờ hồ Quảng Bá ở km 0,80, chỗ đổi phố ở km 0,91, cột km 1 và góc rẽ Xuân Diệu ở km 1,12. Đối chiếu mặt nhựa, nhà sát đường và khoảng hở theo từng bên. Kế tiếp kiểm tra Tây Hồ 15 km, km 0,70–0,85 quanh trạm CP4. [Ngõ 52 trên OSM](https://www.openstreetmap.org/way/156295844) · [Ảnh Esri nút Tô Ngọc Vân](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115372/208130)
+- Rà trạm CP4 và khúc cong bờ Hồ Tây gần hồ Quảng Bá. Kiểm tra Tây Hồ 15 km ở km 0,70–0,85, 5 km ở km 4,15–4,30 và 21,0975 km ở km 7,28–7,43. Xem cả bàn nước, bàn hoa quả, bảng chỉ dẫn và lối tiếp cận từ phía trái hoặc phải. Vị trí bàn mô phỏng cần đối chiếu mép kè và khoảng trống; tọa độ đặt bàn thật còn cần ảnh ngày giải hoặc sơ đồ chi tiết. [Phố Quảng Bá](https://www.openstreetmap.org/way/1558259860) · [Ảnh Esri khúc cong](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115371/208129)
 - Sơ đồ cập nhật của Bắc Ninh 42 km ghi 03:00–09:30 và đổi thứ tự các vòng. Cần dựng đối chiếu tim mới trước khi đổi các trạm. Các mốc 42 km trong nhật ký dùng tim đang có. [Sơ đồ 42 km](https://cdn.timanh.vn/zahamarthon/races/content/Untitled-2-05_20261228_131455_f6eaa6c6.png)
 - Cung Bắc Ninh trong repo dùng ngày 10/01/2027. Ảnh trên cao của UBND tháng 1/2026 là nguồn tham chiếu cảnh quan cũ. Đền thờ Bác Hồ và công viên gần nút Huyền Quang khánh thành tháng 9/2026, trước giải 2027. Khi rà góc này, ưu tiên ảnh sau khánh thành và xác nhận đúng khu công viên ở nút giao. [Video Hồ điều hòa](https://www.youtube.com/watch?v=tgiA-zpCtCQ) · [Ngày giải 2027](https://baobacninhtv.vn/bg2/tan-yen/giai-chay-bac-ninh-legacy-marathon-dau-chan-mien-quan-ho-lan-thu-3-dien-ra-ngay-10-1-2027-postid459891.bbg) · [Tin khánh thành tháng 9](https://nhandan.vn/khanh-thanh-cong-trinh-den-tho-bac-ho-va-cong-vien-van-mieu-tai-bac-ninh-post988832.html)
 - Hai bản Hồ Văn Miếu `aef05b4` và `8d4f6b0` đã phát hành qua `website-build`. Bộ cập nhật xác thực từng gói công khai, đọc đúng revision và khớp cả 100 tệp với từng bản build local. Ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [Workflow bờ nam](https://github.com/VTzy137/usalt_bolt/actions/runs/52434847293) · [Workflow bờ Nguyễn Quyền](https://github.com/VTzy137/usalt_bolt/actions/runs/52435698502)
@@ -12,6 +12,13 @@
 - Bản hai phố nhánh Lý Thái Tông `ec606db` đã push fast-forward. Workflow thành công, bộ cập nhật xác thực gói công khai và đối chiếu khớp revision cùng đủ 100 tệp với build local. URL VPS vẫn trả HTTP 404. [Workflow Lý Thái Tông](https://github.com/VTzy137/usalt_bolt/actions/runs/52474566754)
 - Bản hai đầu Tây Hồ 5 km `d36fdad` đã push fast-forward. Gói `website-build` khớp revision và đủ 100 tệp. URL revision VPS vẫn trả HTTP 404. [Workflow Tây Hồ 5 km](https://github.com/VTzy137/usalt_bolt/actions/runs/52475847459)
 - Bản hè Nhật Chiêu `6fde859` đã push fast-forward. Gói `website-build` khớp revision và đủ 100 tệp. URL revision VPS vẫn trả HTTP 404. [Workflow Nhật Chiêu](https://github.com/VTzy137/usalt_bolt/actions/runs/52476880169)
+- Bản ngã rẽ Quảng Bá `927449a` đã push fast-forward. Gói `website-build` khớp revision và đủ 100 tệp. URL revision VPS vẫn trả HTTP 404. [Workflow Quảng Bá](https://github.com/VTzy137/usalt_bolt/actions/runs/52477826964)
+
+## Ngõ 52, Tô Ngọc Vân và nút Xuân Diệu
+
+- Rà Tây Hồ 5 km ở km 0,80–1,12. Cung đổi từ ngõ 52 sang Tô Ngọc Vân ở km 0,910, đi qua cột km 1 rồi rẽ phải vào Xuân Diệu ở km 1,120. Ảnh trên cao cho thấy nhà sát theo từng cụm và các lối nhỏ xen giữa. Ảnh mặt đất năm 2024 ở góc Xuân Diệu nhìn ngược chiều chạy có mép lát hẹp hai bên lối vào, nhà cao sát đường và các tấm tôn ở góc. Nguồn này ghi nhận bề rộng 7,5 m là phương án cải tạo. [Ảnh Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115372/208130) · [Ảnh nút Xuân Diệu](https://www.nguoiduatin.vn/ha-noi-hien-trang-tuyen-duong-sap-duoc-dau-tu-gan-200-ty-dong-o-quan-tay-ho-204241204111954963.htm) · [Tô Ngọc Vân](https://www.openstreetmap.org/way/705487881) · [Xuân Diệu](https://www.openstreetmap.org/way/28378536)
+- Chỉnh cạnh của ba khối nhà Overture đang lấn sát tim ở quanh km 0,89, 0,92 và 0,95. Thêm hai mảng lát hẹp ở miệng Xuân Diệu. Vị trí và vật liệu mép lát, chiều cao mặt đứng và cách đặt cột km mô phỏng còn ước lượng. Ảnh mặt đất chưa xác nhận rào tôn ở đúng ngày giải 2026. Giữ các lối ngách và khoảng sân theo ảnh trên cao.
+- Đã chạy bản build, hai script toàn cung và Chrome ở các điểm km 0,810, 0,889–0,978 và miệng Xuân Diệu, gồm mẫu 390 × 844 ở km 0,978 và 1,107. Đã thử mở hướng dẫn, tua và Tiếp tục. Script Tây Hồ kiểm tra khoảng hở ba mặt nhà và chỉ dẫn cột km 1 từ km 0,978.
 
 ## Quảng Bá giao ngõ 52 Tô Ngọc Vân
 
@@ -127,6 +134,7 @@ Sau Hồ Văn Miếu, rà các nhóm theo bảng dưới. Mỗi số km đánh d
 | `ec606db` | Bắc Ninh 21 km, km 0,33–0,51 và 20,59–20,77 | Hai khoảng mở rào và ba khoảnh sân phía cơ quan. |
 | `d36fdad` | Tây Hồ 5 km, km 0–0,50 và 4,50–5,00 | Mặt nhựa ở vạch, hè sát hồ, cảnh quan và ghim Thung lũng hoa. |
 | `6fde859` | Tây Hồ 21,0975 km, km 0,14–0,51 và 20,59–20,96. Tây Hồ 15 km, km 14,49–14,86 | Hai đoạn hè, lề nhựa, sân, cây và biển phố. |
-| Rà ngã rẽ Quảng Bá và ngõ 52 Tô Ngọc Vân | Tây Hồ 15 km, km 0,36–0,52. Tây Hồ 5 km, km 0,38–0,53 và 4,47–4,64 | Dải cây và khoảng hở giữa nhà với đường. |
+| `927449a` | Tây Hồ 15 km, km 0,36–0,52. Tây Hồ 5 km, km 0,38–0,53 và 4,47–4,64 | Dải cây và khoảng hở giữa nhà với đường. |
+| Rà mặt phố Tô Ngọc Vân đến Xuân Diệu | Tây Hồ 5 km, km 0,80–1,12 | Mép nhà, hai mảng lát và cột km 1. |
 
 Các mốc trên ghi những điểm đã kiểm tra bằng mắt trong mô hình. Các script quét tim đường, mốc km, trạm nước và chốt giờ được chạy riêng cho toàn cung.
