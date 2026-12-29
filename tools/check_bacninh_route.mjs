@@ -253,6 +253,12 @@ assert.ok(lakeShore, 'Lối dạo sát mép nam Hồ Văn Miếu');
 const [eastPathX, eastPathZ] = lakeShore.at(-1);
 assert.ok(Math.hypot(eastPathX - 654.4, eastPathZ - 1868.7) < 0.3,
   'Lối dạo bờ nam nối lề bờ đông tại nút OSM');
+const westLakePath = data.walkways.map(row => unpack(row, 1)).find(line =>
+  line[0][0] > 236 && line[0][0] < 240 && line[0][1] > 2030 && line[0][1] < 2033);
+assert.ok(westLakePath && Math.hypot(westLakePath.at(-1)[0] - 246.7, westLakePath.at(-1)[1] - 2078.3) < 0.3,
+  'Lối qua chòi phía tây nối hè ở góc hồ');
+assert.equal(data.fence[0][22430 / 2], '0', 'Chừa miệng nhánh đường gom phía nam');
+assert.equal(data.fence[0][8486 / 2], '1', 'Giữ rào phía công viên đối diện nhánh đường gom');
 for (const [s, side] of [[8400, -1], [12650, 1]]) {
   const { x, z, yaw } = halfRoad.at(s);
   assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&

@@ -1249,7 +1249,7 @@ for s0, s1, d, kind in look.WALLS:
     if len(run) > 1:
         walls.append((kind, run))
 walls.append((7, [xy(*point) for point in look.VAN_MIEU_PLAZA_RAIL]))
-for lat, lon, kind in look.VAN_MIEU_PARK_TREES:
+for lat, lon, kind in look.VAN_MIEU_PARK_TREES + look.VAN_MIEU_SOUTH_CORNER_TREES:
     x, z = xy(lat, lon)
     trees.append((x, z, kind))
 # ---------- rào hai bên, làn ngược chiều ----------
