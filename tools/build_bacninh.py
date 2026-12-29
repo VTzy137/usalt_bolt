@@ -1081,6 +1081,8 @@ for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
     crosswalks.extend(lines)
     junctions.append((centre, opening))
+# Hai miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
+junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in look.LY_THAI_TONG_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1211,7 +1213,7 @@ for i, (s0, s1, d0, d1, kind) in enumerate(look.LAND):
     if kind == look.LAWN and any(k == look.PAVE and a_ < s1 and s0 < b_ and d0 < e1 and e0 < d1 for a_, b_, e0, e1, k in look.LAND[:i]):
         kind = 10  # bãi cỏ nằm giữa sân lát gạch
     land.append((kind, strip(s0, s1, d0, d1)))
-for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA]:
+for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING]:
     land.append((look.PAVE, [xy(*point) for point in pad]))
 walls = []
 for s0, s1, d, kind in look.WALLS:
@@ -1237,7 +1239,7 @@ for side in (1, -1):
     o = []
     for i in range(0, L + 1, 2):
         p = F[i] + Rt[i] * side * (HALF + 0.35)
-        # Chừa các lối qua đường đã đối chiếu.
+        # Chừa các lối qua đường và miệng phố nhánh đã đối chiếu.
         if any(np.linalg.norm(p - centre) < opening for centre, opening in junctions):
             o.append("0")
             continue

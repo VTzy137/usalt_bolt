@@ -114,6 +114,30 @@ for (const [side, mask] of data.fence.entries()) {
     assert.equal(mask[s / 2], '0', 'Chừa rào ở nút Lê Văn Thịnh');
   }
 }
+const lyThaiTongBranches = [
+  { x: 957.35, z: 171.88, radius: 5.5, name: 'Trương Hán Siêu', out: 387, back: 41807 },
+  { x: 887.43, z: 258.23, radius: 6.5, name: 'Cao Lỗ Vương', out: 498, back: 41696 },
+];
+for (const { x, z, radius, name, out, back } of lyThaiTongBranches) {
+  const distance = p => Math.hypot(x - p.x, z - p.z);
+  assert.ok(data.zebra.every(s => distance(road.at(s)) > 18), `Bỏ vạch tự sinh ở miệng ${name}`);
+  const fenceOffset = HALF_W + 0.35;
+  for (const [s, branchSide] of [[out, -1], [back, 1]]) {
+    assert.ok(distance(road.at(s, MID + branchSide * fenceOffset)) < 1, `${name} đổi bên khi chạy về`);
+    const mask = data.fence[branchSide < 0 ? 1 : 0];
+    for (let k = Math.floor((s - 10) / 2) * 2; k <= s + 10; k += 2) {
+      if (distance(road.at(k, MID + branchSide * fenceOffset)) < radius) {
+        assert.equal(mask[k / 2], '0', `Chừa miệng phố ${name}`);
+      }
+    }
+  }
+  assert.equal(data.fence[0][Math.round(out / 2)], '1', `Giữ rào ở phía đối diện ${name}`);
+}
+const yards = [[947, 148], [866, 244], [857, 222]];
+for (const [x, z] of yards) {
+  assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>
+    Math.hypot(x - a, z - b) < 14)), 'Có sân lát trong khu cơ quan Lý Thái Tông');
+}
 assert.deepEqual(half.stations, [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975]);
 assert.deepEqual(half.services, [0, 3000, 5500, 8000, 13100, 15600, 18100, 21097.5].map(s => [s, 'Y tế']));
 for (const event of [RACES.bnhm, RACES.bnhmwalk]) {
