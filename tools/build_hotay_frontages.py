@@ -132,6 +132,20 @@ QUANG_BA_CP12_PAVING = (
     (-123.3, -1322.8), (-130.3, -1318.2), (-138.5, -1315.3), (-147.3, -1311.6),
 )
 
+# Dải lát hẹp và hàng cây phía đông Đường Tây Hồ gần CP11. Chừa góc mở
+# ở khúc cong phía nam và lối ra Phố Quảng Bá ở đầu còn lại.
+TAY_HO_CP11_LAND = (
+    (5, ((26.6, -926.0), (16.0, -944.4), (8.5, -957.4), (10.7, -959.1),
+         (18.5, -945.1), (29.5, -927.4))),
+    (1, ((33.3, -923.3), (23.0, -942.7), (15.4, -956.3), (7.2, -969.4),
+         (10.0, -975.1), (18.7, -960.7), (27.4, -947.3), (36.7, -931.2),
+         (39.0, -921.0))),
+)
+TAY_HO_CP11_TREES = (
+    (32.8, -926.5, 2), (28.1, -934.4, 1), (22.6, -944.7, 2),
+    (17.8, -953.5, 2), (12.6, -962.6, 1),
+)
+
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
 QUANG_AN_FENCES = (
@@ -441,7 +455,8 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
-    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES)
+    out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
+    out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES, *TAY_HO_CP11_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

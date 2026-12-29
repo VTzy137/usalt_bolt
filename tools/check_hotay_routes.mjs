@@ -166,6 +166,10 @@ const cp12Verge = frontage.land.filter(([kind, x, z]) =>
   kind === 5 && x > -1510 && x < -1480 && z > -13170 && z < -13130);
 assert.equal(cp12Verge.length, 1, 'Một dải lát phía khách sạn gần CP12');
 const cp12Paving = unpack(cp12Verge[0], 1);
+const cp11Verge = frontage.land.filter(([kind, x, z]) =>
+  kind === 5 && x > 260 && x < 275 && z > -9280 && z < -9240);
+assert.equal(cp11Verge.length, 1, 'Một dải lát ở lề phía đông gần CP11');
+const cp11Paving = unpack(cp11Verge[0], 1);
 
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
@@ -211,10 +215,12 @@ for (const [id, turnCount, codes] of [
     }
   }
   if (id === '5k') {
-    const [cp12] = data.features.find(([, label]) => label === 'CP12');
-    for (const s of [cp12, cp12 + 8]) {
-      const { x, z } = road.at(s, OUTER + 0.55);
-      assert.ok(contains(cp12Paving, x, z), 'Hai bàn CP12 ở cùng dải lát phía khách sạn');
+    for (const [code, paving] of [['CP11', cp11Paving], ['CP12', cp12Paving]]) {
+      const [station] = data.features.find(([, label]) => label === code);
+      for (const s of [station, station + 8]) {
+        const { x, z } = road.at(s, OUTER + 0.55);
+        assert.ok(contains(paving, x, z), `Hai bàn ${code} ở cùng dải lát`);
+      }
     }
     const km = road.progressAt(1000);
     const post = { ...road.at(km, MID - HALF_W - 0.85), p: km, kind: 'km', name: 'Cột km 1' };
