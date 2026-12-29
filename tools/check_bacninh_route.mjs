@@ -83,9 +83,13 @@ for (const [side, mask] of data.fence.entries()) {
   }
 }
 assert.ok(openFenceSamples > 40, 'Khoảng hở rào phải bao trọn nút giao');
-assert.equal(half.stations.length, 14);
-assert.equal(half.stations.at(-1), 21.1);
-assert.equal(half.services.filter(([, label]) => label.includes('WC')).length, 8);
+assert.deepEqual(half.stations, [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975]);
+assert.deepEqual(half.services, [0, 3000, 5500, 8000, 13100, 15600, 18100, 21097.5].map(s => [s, 'Y tế']));
+for (const event of [RACES.bnhm, RACES.bnhmwalk]) {
+  assert.equal(event.startHour, 4.5);
+  assert.equal(event.start, '04:30');
+  assert.equal(event.close, '08:00');
+}
 assert.ok(!half.streets.some(([, name]) => ['Nguyễn Văn Cừ', 'Lạc Long Quân', 'Vua Bà'].includes(name)));
 assert.ok(Math.hypot(halfRoad.x[0] - road.x[0], halfRoad.z[0] - road.z[0]) < 0.1);
 assert.ok(Math.abs(halfRoad.yaw[0] - road.yaw[0]) < 0.02);
@@ -133,4 +137,4 @@ assert.ok(arc.every(([x, z]) => x > 450 && x < 498 && z > 1770 && z < 1805), 'La
 const northWalk = data.walkways.map(row => unpack(row, 1)).find(line =>
   line[0][0] < 110 && line.at(-1)[0] > 420 && line.every(([, z]) => z > 1700 && z < 1820));
 assert.ok(northWalk, 'Lối dạo đi qua bãi cỏ phía Nguyễn Quyền tới sân tròn');
-console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, 14 mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);
+console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, ${half.stations.length} mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);

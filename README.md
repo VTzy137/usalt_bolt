@@ -87,7 +87,7 @@ Dự báo lấy từ Open-Meteo, báo trước được khoảng 16 ngày, nhưn
 
 ## Thời điểm
 
-Cung đường Bắc Ninh có hai cách xem: đúng giờ và thời tiết ngày chạy, hoặc ban ngày cho dễ nhìn. Đúng giờ thì xuất phát 3:30 lúc trời còn tối, khoảng 5:45 hửng sáng, mặt trời mọc khoảng 6:35 (tính cho Bắc Ninh ngày 10/1/2027). Sáng hôm đó trăng mới khoảng hai ngày tuổi và chưa mọc, nên ban đêm chỉ có đèn đường và ánh sáng mờ của thành phố.
+Cung đường Bắc Ninh có hai cách xem: ánh sáng theo giờ chạy hoặc ban ngày cho dễ nhìn. Bản xem 42 km hiện mô phỏng vạch xuất phát lúc 03:30, còn 21 km lúc 04:30. Tại Bắc Ninh ngày 10/1/2027, trời hửng khoảng 05:45 và mặt trời mọc khoảng 06:35. Sáng hôm đó trăng mới khoảng hai ngày tuổi và chưa mọc.
 
 Sân vận động chọn được sáng sớm, theo giờ giải, ban ngày, hoàng hôn, ban đêm.
 
@@ -105,8 +105,10 @@ Trong sân có 100 m, 200 m, 400 m, 800 m, 10 km, bán marathon (21,1 km) và ch
 
 | Chế độ | Nội dung |
 | --- | --- |
-| Xem 42 km | Tự chạy từ vạch xuất phát theo từng đoạn pace trong kế hoạch, kể cả đoạn đi bộ qua trạm. Có thể kéo đến bất cứ km nào |
-| Xem 21 km / Đua 21 km | Xuất phát 05:00 ở Lý Thái Tông – Hồ Đôi, vòng sau Tượng đài Lý Thái Tổ, quay đầu ở Huyền Quang tại nút Văn Miếu rồi về Hồ Đôi. Giới hạn 3 giờ 30 phút, đóng cự ly 08:30 |
+| Xem 42 km | Bản xem dùng sơ đồ và giờ trước bản cập nhật ngày 28/12/2026. Tự chạy theo pace trong kế hoạch và có thể kéo đến bất cứ km nào |
+| Xem 21 km / Đua 21 km | Xuất phát 04:30 ở Lý Thái Tông – Hồ Đôi, vòng sau Tượng đài Lý Thái Tổ, quay đầu ở Huyền Quang tại nút Văn Miếu rồi về Hồ Đôi. Giới hạn 3 giờ 30 phút, đóng cự ly 08:00 |
+
+Giờ và trạm của 21 km đối chiếu với sơ đồ ngày 28/12/2026. Chỗ đặt bàn tiếp sức trong mô phỏng là xấp xỉ. [Sơ đồ 21 km](https://cdn.timanh.vn/zahamarthon/races/content/Untitled-2-06_20261228_131514_47c16e5a.png) · [Sơ đồ 42 km](https://cdn.timanh.vn/zahamarthon/races/content/Untitled-2-05_20261228_131455_f6eaa6c6.png)
 
 Trên thanh xem đường, chấm vàng là địa danh, vạch xanh là trạm nước và vạch đỏ là chốt giờ. Chọn 1× để xem đúng tốc độ theo pace, hoặc 4× và 12× để xem nhanh. Nút **Xem ảnh thật** mở Google Street View ở chỗ đang đứng. Cờ và băng rôn tập trung ở vạch xuất phát, đích và vài mốc km.
 

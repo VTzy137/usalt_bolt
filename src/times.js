@@ -37,7 +37,7 @@ const HINT = {
   sky: '#8593bd', gnd: '#54473f', hemi: 1.3, fog: '#2a334d', near: 65, far: 385, stars: 0.5, lamp: '#ffffff', glow: 0.9, night: 1,
 };
 
-export const START_HOUR = 3.5; // giải thật xuất phát lúc 3:30 sáng
+export const START_HOUR = 3.5; // giờ của sơ đồ 42 km đang mô phỏng
 // Ở Bắc Ninh ngày 10/1: trời bắt đầu hửng khoảng 5:43, mặt trời mọc khoảng 6:35.
 const DAY = [[5.35, TIMES.night], [5.95, DUSK], [6.5, TIMES.dawn], [7.7, TIMES.day]];
 // Mặt trời thấp hơn chân trời 12 độ lúc 5:44, 6 độ lúc 6:11.

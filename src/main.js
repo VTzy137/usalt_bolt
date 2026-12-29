@@ -177,7 +177,7 @@ function refreshMenu() {
 function about(event, plan) {
   if (!event) return 'Không đối thủ, chạy khắp sân, sút bóng vào khung thành.';
   if (event.map) return `Xuất phát ${event.start} · Đóng đường ${event.close} · Giới hạn ${event.limit}.${event.cots.length ? ` Chốt km ${event.cots[0][0]} lúc ${event.cots[0][1]}.` : ''} Vị trí mốc và trạm được ước lượng theo sơ đồ giải.`;
-  if (event.followPlan) return 'Tự chạy từ vạch xuất phát theo pace kế hoạch. Dùng phím di chuyển hoặc cần lái để chuyển sang điều khiển tay.';
+  if (event.followPlan) return 'Bản xem 42 km dùng sơ đồ và giờ cũ. Kéo thanh km để xem từng đoạn, hoặc dùng cần lái để chạy tay.';
   const { label, long, distance, cruise, legs, scale } = event;
   if (legs) return `${legs.length} đoạn đáng xem nhất, chạy theo pace của kế hoạch, mất khoảng ${lasts(distance * plan.mean / 1000)}.`;
   if (event.city) return `Chạy đủ từng mét theo pace của kế hoạch, mất khoảng ${lasts(plan.total)}; dừng lúc nào cũng được.`;

@@ -55,9 +55,10 @@ for (const [from, to, raw] of [[0, turnIn, 0], [turnOut, mergeIn, returnStart], 
   }
 }
 
-const stations = [1, 3, 4.5, 6, 7.5, 9, 10.3, 10.8, 12.1, 13.6, 15.1, 16.6, 18.1, 21.1];
-const both = [0, 4.5, 7.5, 10.3, 10.8, 13.6, 16.6, 21.0975];
-const services = [...both.map((km) => [km * 1000, 'Y tế · WC']), [3000, 'Y tế'], [18100, 'Y tế']].sort((a, b) => a[0] - b[0]);
+// Sơ đồ 21 km của ban tổ chức đăng ngày 28/12/2026.
+const stations = [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975];
+const medical = [0, 3, 5.5, 8, 13.1, 15.6, 18.1, 21.0975];
+const services = medical.map((km) => [km * 1000, 'Y tế']);
 const result = { distance: 21097.5, length, measured: Math.round(measured), route, streets, stations, services, features: [[turn, 'turn']] };
 const target = new URL('../public/bacninh/', import.meta.url);
 mkdirSync(target, { recursive: true });

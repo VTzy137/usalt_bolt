@@ -353,7 +353,7 @@ export class Course {
     if (!long) this.addStart();
     for (const at of stations) {
       const facilities = services.find(([s]) => Math.abs(s - at * 1000) <= 8)?.[1];
-      this.addStation(at, scale, !gelEvery || !(at % gelEvery), way, aid[at], facilities);
+      this.addStation(at, scale, gelEvery !== Infinity && (!gelEvery || !(at % gelEvery)), way, aid[at], facilities);
     }
     if (city) {
       for (let s = 1000; s < city.road.length; s += 1000) this.addGuide(way, s, 'km', `Cột km ${s / 1000}`);

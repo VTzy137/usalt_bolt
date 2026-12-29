@@ -37,7 +37,7 @@ RACES.bnwalk = long('Bắc Ninh Legacy 42 km', KM, 1, {
 });
 
 const bacNinhHalf = long('Bắc Ninh Legacy 21 km', 21.0975, 1, {
-  ...city, map: 'bacninh', routeId: 'hm', startHour: 5, start: '05:00', close: '08:30',
+  ...city, map: 'bacninh', routeId: 'hm', startHour: 4.5, start: '04:30', close: '08:00',
   limit: '3 giờ 30 phút', split: 1, cots: [], stations: [], troubles: 0, field: 650, fuel: 0.89, gelEvery: Infinity,
 });
 RACES.bnhm = bacNinhHalf;
