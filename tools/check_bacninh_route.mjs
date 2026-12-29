@@ -102,6 +102,18 @@ for (const [side, mask] of data.fence.entries()) {
   }
 }
 assert.ok(gateOpeningSamples >= 12, 'Khoảng mở ở cả hai lượt qua cổng');
+const leVanThinh = { x: 1026.2, z: 77.4 };
+const nearLeVanThinh = ({ x, z }) => Math.hypot(x - leVanThinh.x, z - leVanThinh.z);
+assert.equal(data.crosswalks.map(row => unpack(row)).filter(line =>
+  line.every(([x, z]) => nearLeVanThinh({ x, z }) < 20)).length, 4, 'Bốn vạch ở nút Lê Văn Thịnh');
+assert.ok(data.zebra.every(s => nearLeVanThinh(road.at(s)) > 17), 'Bỏ vạch tự sinh ở nút đã đối chiếu');
+for (const [side, mask] of data.fence.entries()) {
+  const lane = MID + (side ? -1 : 1) * (HALF_W + 0.35);
+  for (const s of [270, 41924]) {
+    assert.ok(nearLeVanThinh(road.at(s, lane)) < 15, 'Hai lượt chạy đi qua nút Lê Văn Thịnh');
+    assert.equal(mask[s / 2], '0', 'Chừa rào ở nút Lê Văn Thịnh');
+  }
+}
 assert.deepEqual(half.stations, [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975]);
 assert.deepEqual(half.services, [0, 3000, 5500, 8000, 13100, 15600, 18100, 21097.5].map(s => [s, 'Y tế']));
 for (const event of [RACES.bnhm, RACES.bnhmwalk]) {

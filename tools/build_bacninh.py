@@ -1075,7 +1075,7 @@ def use(p, r):
 signs = []
 zebra = []
 crosswalks, junctions = [], []
-for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS):
+for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
@@ -1237,7 +1237,7 @@ for side in (1, -1):
     o = []
     for i in range(0, L + 1, 2):
         p = F[i] + Rt[i] * side * (HALF + 0.35)
-        # Chừa các lối qua đường đã đối chiếu ở nút quay đầu và nút xuất phát.
+        # Chừa các lối qua đường đã đối chiếu.
         if any(np.linalg.norm(p - centre) < opening for centre, opening in junctions):
             o.append("0")
             continue
