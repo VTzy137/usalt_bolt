@@ -531,6 +531,8 @@ for w in roads:
 
 paving = []
 seats = []
+thuy_su_access = plot(21.0642377, 105.8198765)  # Lối dạo OSM 1472332722 qua ranh nước.
+
 def shore_strip(pairs, style, side):
     if len(pairs) < 2:
         return
@@ -540,6 +542,16 @@ def shore_strip(pairs, style, side):
     edge, inside = map(list, zip(*pairs))
     paving.append([style, *pack([point for pair in pairs for point in pair])])
     railing = [((a[0]*5+b[0])/6, (a[1]*5+b[1])/6) for a, b in pairs]
+    for i, point in enumerate(edge[1:-1], start=1):
+        if style != 5 or math.dist(point, thuy_su_access) > 1e-5:
+            continue
+        a = railing[i]
+        ends = []
+        for b in (railing[i-1], railing[i+1]):
+            fraction = min(1, 0.30 / (math.dist(a, b) or 1))
+            ends.append(tuple(u+(v-u)*fraction for u, v in zip(a, b)))
+        walls.extend(([style, *pack([*railing[:i], ends[0]])], [style, *pack([ends[1], *railing[i+1:]])]))
+        return
     walls.append([style, *pack(railing)])
 
 for outline in shorelines:

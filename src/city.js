@@ -422,7 +422,7 @@ export class City {
     if (!res.ok) throw new Error('Không tải được bản đồ');
     const data = await res.json();
     if (frontage) {
-      for (const key of ['blocks', 'land', 'walls', 'trees', 'carriageways', 'medians', 'crosswalks', 'shoreRepairs']) {
+      for (const key of ['blocks', 'land', 'walls', 'trees', 'carriageways', 'medians', 'crosswalks', 'shoreRepairs', 'walkways']) {
         if (frontage[key]?.length) (data[key] ??= []).push(...frontage[key]);
       }
       if (frontage.removedBlocks?.length) {

@@ -133,6 +133,25 @@ QUANG_BA_CP12_PAVING = (
     (-123.3, -1322.8), (-130.3, -1318.2), (-138.5, -1315.3), (-147.3, -1311.6),
 )
 
+# Bờ cỏ theo ranh OSM 1558123220, lối dạo đan gạch hẹp theo ảnh
+# VietnamPlus tháng 5/2023 và tim 1296817483 + 1472332722.
+THUY_SU_EMBANKMENT = (
+    (-238.2, -1089.9), (-244.6, -1096.9), (-249.3, -1081.9),
+    (-224.8, -910.8), (-216.8, -915.7), (-241.1, -1080.0),
+)
+THUY_SU_WALK = (
+    (-242.0, -1095.6), (-242.2, -1092.9), (-244.2, -1084.9), (-245.1, -1081.5),
+    (-245.0, -1075.0), (-243.9, -1065.5), (-221.8, -919.4), (-220.6, -911.9), (-219.4, -904.6),
+)
+# Lề hẹp sau góc CP5, nối đúng hai mép lát cũ dọc ranh nước OSM 9635863.
+QUANG_BA_CP5_SHORE = (
+    ((-226.8, -904.3), (-225.6, -904.5)),
+    ((-225.3, -892.7), (-224.4, -892.8)),
+    ((-223.2, -876.3), (-222.3, -876.4)),
+    ((-221.4, -862.4), (-220.5, -862.5)),
+    ((-220.1, -852.8), (-219.2, -852.9)),
+)
+
 # Dải lát hẹp và hàng cây phía đông Đường Tây Hồ gần CP11. Chừa góc mở
 # ở khúc cong phía nam và lối ra Phố Quảng Bá ở đầu còn lại.
 TAY_HO_CP11_LAND = (
@@ -474,12 +493,15 @@ def main():
     if island not in medians:
         medians.append(island)
     out["shoreRepairs"].extend(shore for shore, _ in reviewed_shores)
+    out["shoreRepairs"].append([5, *packed([point for pair in QUANG_BA_CP5_SHORE for point in pair])])
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)
     out["land"].extend([5, *packed(poly)] for poly in NHAT_CHIEU_PARK_LAND)
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
+    out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
+    out["walkways"] = [[15, *packed(THUY_SU_WALK)]]
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES)

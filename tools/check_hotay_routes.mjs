@@ -14,7 +14,7 @@ assert.ok(frontage.land.some(([kind]) => kind === 11), 'Cần nền đô thị �
 assert.ok(frontage.land.some(([kind]) => kind === 1 || kind === 2 || kind === 10), 'Cần giữ các khoảng vườn và đất trống');
 for (const [rows, offset] of [
   [frontage.land, 1], [frontage.blocks, 4], [frontage.walls, 1],
-  [frontage.carriageways, 0], [frontage.medians, 1], [frontage.crosswalks, 0], [frontage.shoreRepairs, 1],
+  [frontage.carriageways, 0], [frontage.medians, 1], [frontage.crosswalks, 0], [frontage.shoreRepairs, 1], [frontage.walkways, 1],
 ]) {
   for (const row of rows) {
     assert.ok((row.length - offset) % 2 === 0);
@@ -25,7 +25,7 @@ const shoreEdges = new Set(map.shorePaving.flatMap((row) => {
   const points = unpack(row, 1);
   return [points.slice(0, 2).join(), points.slice(-2).join()];
 }));
-const quangAnShore = frontage.shoreRepairs.filter(row => row[2] > -10000);
+const quangAnShore = frontage.shoreRepairs.filter(row => row[1] > 0 && row[2] > -10000);
 assert.equal(quangAnShore.length, 2);
 for (const row of quangAnShore) {
   const points = unpack(row, 1);
@@ -37,6 +37,20 @@ for (const row of quangAnShore) {
     assert.ok(width > 1.1 && width < 2, 'Hè ven hồ Quảng An rộng khoảng 1–2 m');
   }
 }
+const cp5Shore = frontage.shoreRepairs.filter(([, x, z]) => x < -2250 && z > -9050 && z < -9030);
+assert.equal(cp5Shore.length, 1, 'Một đoạn lề nối sau khúc cua CP5');
+const cp5ShorePoints = unpack(cp5Shore[0], 1);
+assert.ok(shoreEdges.has(cp5ShorePoints.slice(0, 2).join()) && shoreEdges.has(cp5ShorePoints.slice(-2).join()),
+  'Lề CP5 nối vào hai mép lát cũ');
+const thuySuWalk = unpack(frontage.walkways[0], 1);
+assert.ok(Math.abs(thuySuWalk.at(-1)[0] + 219.4) < 0.2 && Math.abs(thuySuWalk.at(-1)[1] + 904.6) < 0.2,
+  'Lối dạo Thủy Sứ nối vào Quảng Bá qua đường dạo OSM');
+const thuySuRail = map.walls.filter(([kind]) => kind === 5).flatMap(row => {
+  const points = unpack(row, 1);
+  return points.slice(1).map((b, i) => [points[i], b]);
+});
+const thuySuOpening = Math.min(...thuySuRail.map(segment => distToLine(-220.4, -911.4, segment)));
+assert.ok(thuySuOpening > 1 && thuySuOpening < 1.5, 'Chừa lối dạo nối phố ở kè Thủy Sứ');
 for (const [x, z] of frontage.removedBlocks) {
   assert.equal([...map.blocks, ...frontage.blocks].filter((row) => row[4] === x && row[5] === z).length, 1);
 }
@@ -161,6 +175,16 @@ function contains(poly, x, z) {
 function inWater(x, z) {
   return waterPolygons.some(poly => contains(poly, x, z));
 }
+const cp5Paving = map.shorePaving.filter(([, x, z]) => x < -900 && x > -1000 && z < -9700 && z > -9900)
+  .flatMap(row => {
+    const points = unpack(row, 1);
+    const strips = [];
+    for (let i = 0; i + 3 < points.length; i += 2) {
+      const [a, b, c, d] = points.slice(i, i + 4);
+      strips.push([a, b, d, c]);
+    }
+    return strips;
+  });
 
 const [, , dragonX, dragonZ, dragonYaw] = map.marks.find(([id]) => id === 'hotay-dragons');
 for (const centre of [-14.8, 14.8]) {
@@ -195,6 +219,13 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const cp5 = data.features.find(([, label]) => label === 'CP5');
+  if (cp5) {
+    for (const s of [cp5[0], cp5[0] + 8]) {
+      const { x, z } = road.at(s, OUTER + 0.55);
+      assert.ok(!inWater(x, z) && cp5Paving.some(poly => contains(poly, x, z)), `${id} · bàn CP5 nằm trên hè phía hồ`);
+    }
+  }
   const quangBaApproach = { '5k': [3276, 3336], '15k': [1482, 1539] }[id];
   if (quangBaApproach) {
     const [start, end] = quangBaApproach;
