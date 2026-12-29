@@ -2,9 +2,14 @@
 
 ## Mốc đang làm
 
-- Lượt kế tiếp là Bắc Ninh 21 km, điểm quay đầu Huyền Quang km 10,40–10,65. Khi hoàn tất, chuyển sang các lượt qua Hồ Văn Miếu ở km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80.
-- Đã ghép ảnh vệ tinh mức phóng 18 cho nút Huyền Quang giao Lý Thái Tổ. Tim mô phỏng quay đầu ngay sau vạch sang đường trên nhánh đông nam; hai dải nhựa trên nhánh này tách bởi dải cây hẹp, mở ở giao lộ. Công viên Văn Miếu nằm ở góc đông, ba góc còn lại có khối đô thị. OSM có bốn đường ngang cho người đi bộ ở giao lộ, lần lượt là các đường 1324127864, 1324127865, 1324127868 và 1339159012. Chưa sửa cảnh Huyền Quang trong lượt tượng đài. [OpenStreetMap, nút giao](https://www.openstreetmap.org/way/1579057782) · [Ảnh vệ tinh Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115289/208306)
-- Bản Quảng An `5903f28` đã có trong gói GitHub Release `website-build`. Lần kiểm tra ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [GitHub Actions](https://github.com/VTzy137/usalt_bolt/actions/runs/52391597610)
+- Lượt kế tiếp là các lần qua Hồ Văn Miếu trên cung Bắc Ninh 21 km. Rà km 8,25–8,55, 9,25–9,55, 11,45–11,75 và 12,50–12,80. So sánh mặt hè và lan can kè, các cụm nhà theo từng bờ, khoảng thoáng và hướng nhìn hồ từ hai chiều.
+- Workflow của bản Tượng đài `b7c2346` đã cập nhật GitHub Release `website-build`. Lần kiểm tra ngày 29/12/2026, `https://run.vtrera.com/build-revision.txt` trả HTTP 404. Chờ phiên SSH dùng chung để cài bộ cập nhật lần đầu trên VPS. [GitHub Actions](https://github.com/VTzy137/usalt_bolt/actions/runs/52419070234)
+
+## Điểm quay đầu Huyền Quang
+
+- Đã ghép ảnh vệ tinh mức phóng 18 cho nút Huyền Quang giao Lý Thái Tổ. Tim mô phỏng quay đầu ngay sau vạch sang đường trên nhánh đông nam. Hai dải nhựa trên nhánh này tách bởi dải cây hẹp, mở ở giao lộ. Công viên Văn Miếu nằm ở góc đông, ba góc còn lại có khối đô thị. [OpenStreetMap, nút giao](https://www.openstreetmap.org/way/1579057782) · [Ảnh vệ tinh Esri](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115289/208306)
+- Ảnh trước sửa cho thấy rào mô phỏng của hai lượt đường cắt qua đoạn quay đầu, còn hai vạch sang đường mặc định nằm sát nhau sai vị trí. Đã mở rào mô phỏng trong nút giao và thay hai vạch đó bằng bốn vạch theo các đầu mút OSM. Kích thước sọc sơn và cách bố trí rào ngày giải còn ước lượng. Khối nhà, dải cây và nền khu công viên tiếp tục dùng dữ liệu cũ. [OSM 1324127864](https://www.openstreetmap.org/way/1324127864) · [OSM 1324127865](https://www.openstreetmap.org/way/1324127865) · [OSM 1324127868](https://www.openstreetmap.org/way/1324127868) · [OSM 1339159012](https://www.openstreetmap.org/way/1339159012)
+- Đã xem Chrome ở km 10,468, 10,493, 10,513, 10,542 và 10,581, với mẫu điện thoại ở km 10,513. Thẻ Quay đầu hiển thị, rào đã hở, các sọc sơn nằm trên các nhánh của nút giao. Script Bắc Ninh kiểm tra bốn vạch, điểm quay đầu nằm trong nút và khoảng hở rào.
 
 ## Tượng đài Lý Thái Tổ
 
@@ -46,5 +51,6 @@ Mở đầu mỗi cung bằng đoạn km 0–0,5 và 0,5 km cuối. Rà mỗi n�
 | `bef67fc` | Tây Hồ 5 km tại km 0,95, Tây Hồ 15 km tại km 4,44 và 8,00 | Thêm 6 mặt bằng nhà và 89 vùng mặt đất có dữ liệu nguồn. Đã xem Tô Ngọc Vân, Quảng An, Thanh Niên. Sửa hướng camera và tải cảnh khi nhảy xa. Thời gian mở cảnh trong Chrome dùng GPU phần mềm giảm từ 11,5 xuống 3,3 giây ở Bắc Ninh 42 km và từ 8,9 xuống 3,2 giây ở Tây Hồ 5 km. Đã kiểm tra desktop, mobile và màn hình rộng 320 px. |
 | `f1938b8` | Tây Hồ 15 km, km 7,70–8,40 và đoạn tương ứng cung HM | Mặt nhựa, dải phân cách và vạch sang đường Thanh Niên. |
 | `5903f28` | Tây Hồ 15 km, km 4,30–4,70 và đoạn tương ứng cung HM | Hè, lan can ven hồ, rào và nền công trường Quảng An. |
+| `b7c2346` | Bắc Ninh 21 km, km 1,30–2,10 và km 19,05–19,80 | Hình tượng Lý Thái Tổ, bệ, thềm, lan can và sân lát. |
 
 Các mốc trên ghi những điểm đã kiểm tra bằng mắt trong mô hình. Các script quét tim đường, mốc km, trạm nước và chốt giờ được chạy riêng cho toàn cung.

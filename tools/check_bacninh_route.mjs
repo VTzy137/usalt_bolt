@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MID, Road, unpack } from '../src/road.js';
+import { HALF_W, MID, Road, unpack } from '../src/road.js';
 import { guideAt, locateLandmarks } from '../src/navigation.js';
 import { RACES } from '../src/races.js';
 
@@ -62,6 +62,27 @@ assert.equal(kind, 'turn');
 assert.ok(turn > 10000 && turn < 10900);
 assert.equal(half.streets.findLast(([s]) => s <= turn)[1], 'Huyền Quang');
 assert.ok(Math.abs(halfRoad.yaw[turn + 12] - halfRoad.yaw[turn - 12]) > 2.7);
+const junction = { x: -75.97, z: 836.64 };
+const nearJunction = ({ x, z }) => Math.hypot(x - junction.x, z - junction.z);
+const crossings = data.crosswalks.map(row => unpack(row)).filter(line =>
+  line.every(([x, z]) => nearJunction({ x, z }) < 37));
+assert.equal(crossings.length, 4, 'Bốn vạch qua đường quanh nút Huyền Quang');
+for (const [[x, z], [a, b]] of crossings) {
+  const width = Math.hypot(x - a, z - b);
+  assert.ok(width > 30 && width < 50, 'Vạch sang đường phủ bề rộng đường ở nút giao');
+}
+assert.ok(nearJunction(halfRoad.at(turn)) < 15, 'Quay trong lòng nút giao');
+assert.ok(data.zebra.every(s => nearJunction(road.at(s)) > 17), 'Dùng vạch qua đường đã đối chiếu tại nút giao');
+let openFenceSamples = 0;
+for (const [side, mask] of data.fence.entries()) {
+  const lane = MID + (side ? -1 : 1) * (HALF_W + 0.35);
+  for (let i = 0; i < mask.length; i++) {
+    if (nearJunction(road.at(i * 2, lane)) >= 35) continue;
+    assert.equal(mask[i], '0', 'Chừa nút giao cho runner quay đầu');
+    openFenceSamples++;
+  }
+}
+assert.ok(openFenceSamples > 40, 'Khoảng hở rào phải bao trọn nút giao');
 assert.equal(half.stations.length, 14);
 assert.equal(half.stations.at(-1), 21.1);
 assert.equal(half.services.filter(([, label]) => label.includes('WC')).length, 8);

@@ -1071,6 +1071,9 @@ def use(p, r):
 
 signs = []
 zebra = []
+crosswalks = [[xy(*end) for end in crossing] for crossing in look.VAN_MIEU_CROSSWALKS]
+van_mieu_junction = np.mean(crosswalks, axis=(0, 1))
+van_mieu_opening = max(np.linalg.norm(point - van_mieu_junction) for line in crosswalks for point in line) + 1
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1089,7 +1092,8 @@ for wd, kd, q, nm, t in roads:
     if key in seen:
         continue
     seen.add(key)
-    zebra.append(k)
+    if np.linalg.norm(F[k] - van_mieu_junction) > 18:
+        zebra.append(k)
     for off in (-1, 1):
         i = int(np.clip(k + off * (wd / 2 + 4), 0, L))
         p = F[i] + Rt[i] * (E_[0][i // 2] + 0.9)
@@ -1220,6 +1224,10 @@ for side in (1, -1):
     o = []
     for i in range(0, L + 1, 2):
         p = F[i] + Rt[i] * side * (HALF + 0.35)
+        # Chừa nút giao cho cung 21 km đổi lượt đường. Rào mô phỏng chỉ nằm ngoài các vạch qua đường.
+        if np.linalg.norm(p - van_mieu_junction) < van_mieu_opening:
+            o.append("0")
+            continue
         hit = T.query_ball_point(p, HALF + 0.15)
         ok = not any(abs(k - i) > 26 for k in hit)
         if ok:
@@ -1299,6 +1307,7 @@ out = dict(
     cars=[v for t in cars for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
     signs=[[r1(s[0]), r1(s[1]), deg(s[2]), s[3].replace("Đường ", "")] for s in signs],
     zebra=sorted(zebra),
+    crosswalks=[pack(line) for line in crosswalks],
     marks=marks + [["", n, *(round(float(v), 1) for v in spot(k, d)), 0] for n, k, d in look.SPOTS],
 )
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))

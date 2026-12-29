@@ -10,6 +10,14 @@ ONCE = [(0, 15480), (26400, 32075)]  # những đoạn được ghi ở đây
 # loại cây: tán lớn, vừa, nhỏ, cau vua, bàng Đài Loan tán tầng, bụi cắt tròn, bụi dại
 BIG, MID, SMALL, PALM, TIER, BALL, WILD = range(7)
 
+# Vạch sang đường ở nút Huyền Quang giao Lý Thái Tổ, theo hai đầu vạch trong OSM.
+VAN_MIEU_CROSSWALKS = [
+    [(21.1745305, 106.0649597), (21.1741731, 106.0652360)],  # OSM 1324127864
+    [(21.1747301, 106.0653044), (21.1743719, 106.0655633)],  # OSM 1324127865
+    [(21.1741397, 106.0653027), (21.1742918, 106.0655737)],  # OSM 1324127868
+    [(21.1745552, 106.0649531), (21.1747457, 106.0652520)],  # OSM 1339159012
+]
+
 # ---------- hàng cây: s0, s1, d, loại, cách nhau ----------
 ROWS = [
     # Lý Thái Tông
