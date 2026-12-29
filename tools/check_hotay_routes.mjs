@@ -149,16 +149,23 @@ function distToRoad(x, z) {
 }
 
 const waterPolygons = map.water.map(row => unpack(row));
-function inWater(x, z) {
-  return waterPolygons.some(poly => {
-    let inside = false;
-    for (const [i, [a, b]] of poly.entries()) {
-      const [c, d] = poly[(i + 1) % poly.length];
-      if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) inside = !inside;
-    }
-    return inside;
-  });
+function contains(poly, x, z) {
+  let inside = false;
+  for (const [i, [a, b]] of poly.entries()) {
+    const [c, d] = poly[(i + 1) % poly.length];
+    if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) inside = !inside;
+  }
+  return inside;
 }
+
+function inWater(x, z) {
+  return waterPolygons.some(poly => contains(poly, x, z));
+}
+
+const cp12Verge = frontage.land.filter(([kind, x, z]) =>
+  kind === 5 && x > -1510 && x < -1480 && z > -13170 && z < -13130);
+assert.equal(cp12Verge.length, 1, 'Một dải lát phía khách sạn gần CP12');
+const cp12Paving = unpack(cp12Verge[0], 1);
 
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
@@ -168,6 +175,14 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const quangBaApproach = { '5k': [3276, 3336], '15k': [1482, 1539] }[id];
+  if (quangBaApproach) {
+    const [start, end] = quangBaApproach;
+    for (let s = start; s <= end; s++) {
+      const { x, z } = road.at(s);
+      assert.ok(distToRoad(x, z) < 0.8, `${id} · tim Phố Quảng Bá ở mét ${s}`);
+    }
+  }
   const [cp4] = data.features.find(([, label]) => label === 'CP4');
   // Bàn nước và bàn hoa quả ở mép ngoài, cách nhau 8 m như Course.addStation.
   for (const s of [cp4, cp4 + 8]) {
@@ -196,6 +211,11 @@ for (const [id, turnCount, codes] of [
     }
   }
   if (id === '5k') {
+    const [cp12] = data.features.find(([, label]) => label === 'CP12');
+    for (const s of [cp12, cp12 + 8]) {
+      const { x, z } = road.at(s, OUTER + 0.55);
+      assert.ok(contains(cp12Paving, x, z), 'Hai bàn CP12 ở cùng dải lát phía khách sạn');
+    }
     const km = road.progressAt(1000);
     const post = { ...road.at(km, MID - HALF_W - 0.85), p: km, kind: 'km', name: 'Cột km 1' };
     const runner = road.at(978);

@@ -168,8 +168,12 @@ export class Tour {
     const { stations, cots } = this.event;
     const { plan } = this.game;
     const cot = cots.find(([k]) => Math.abs(k * 1000 - s) < reach);
-    const aid = stations.find((k) => Math.abs(k * 1000 - s) < reach);
-    const turn = this.event.features?.some(([at, label]) => label === 'turn' && Math.abs(at - s) < reach);
+    let aid = stations.find((k) => Math.abs(k * 1000 - s) < reach);
+    let turn = this.event.features?.find(([at, label]) => label === 'turn' && Math.abs(at - s) < reach);
+    if (aid !== undefined && turn && Math.abs(aid * 1000 - turn[0]) > 8) {
+      if (Math.abs(aid * 1000 - s) <= Math.abs(turn[0] - s)) turn = undefined;
+      else aid = undefined;
+    }
     const facilities = this.event.services?.find(([at]) => Math.abs(at - s) < reach)?.[1];
     const station = aid === undefined ? null : [this.event.aid?.[aid], 'Trạm nước, hoa quả'].filter(Boolean).join(' · ');
     const what = [this.near(s, Math.max(reach, NEAR))?.name, cot && `Chốt cắt giờ ${cot[1]}`, station, facilities, turn && 'Quay đầu', plan.gels.some((k) => Math.abs(k * 1000 - s) < reach) && 'Ăn gel'].filter(Boolean);

@@ -610,6 +610,9 @@ controls={
     "hm":[("CP1",(220,386),1.1),("CP2",(176,445),3.2),("CP3",(426,153),5.1),("CP4",(479,375),7.3),("CP5",(428,520),8.9),("CP6",(602,621),10.8),("CP7",(786,671),12.5),("CP8",(847,1017),14.4),("CP9",(372,1026),16.3),("CP10",(165,737),18.1),("CP1",(220,386),19.9)],
 }
 official={"5k":5000,"15k":15000,"hm":21097.5}
+# Ở lượt đi qua Đầm Đông, tim Phố Quảng Bá (OSM 1296813969) gần như thẳng.
+# Chốt hai đầu nằm trên tim phố để bỏ đoạn lượn vào ngõ 94, giữ mốc km ngoài đoạn.
+QUANG_BA_APPROACH = {"5k": (3276, 3336), "15k": (1482, 1539)}
 routes={}
 for key, edges in traces().items():
     # Remove accidental reversals from snapping near a junction. The turning chutes
@@ -633,6 +636,12 @@ for key, edges in traces().items():
     xy=np.column_stack([np.interp(samples,chain,coords[:,i]) for i in range(2)])
     # Keep all 3 m samples, including a rare duplicated point at a hairpin.
     q=np.rint(xy*10).astype(int)
+    if key in QUANG_BA_APPROACH:
+        first, last = (s // 3 for s in QUANG_BA_APPROACH[key])
+        old_length = np.linalg.norm(np.diff(q[first:last + 1], axis=0), axis=1).sum()
+        new_length = np.linalg.norm(q[last] - q[first])
+        q[first:last + 1] = np.rint(np.linspace(q[first], q[last], last - first + 1))
+        measured += (new_length - old_length) / 10
     packed=np.diff(q,axis=0,prepend=[[0,0]]).ravel().tolist()
     indexes=np.minimum(len(edges)-1,np.searchsorted(chain[1:],samples,side="right"))
     widths=[min(50,max(18,round(profile(edges[j][2])[0]*5))) for j in indexes]

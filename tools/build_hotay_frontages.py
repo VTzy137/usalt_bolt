@@ -125,6 +125,12 @@ QUANG_BA_CP4_LAND = (
     (4, ((70.5, -1483.5), (76.3, -1482.4), (82.4, -1479.6), (83.8, -1475.2),
          (81.0, -1469.9), (74.4, -1475.2), (69.3, -1475.4), (67.9, -1479.9))),
 )
+# Lề sáng màu phía khách sạn, bên phải khi chạy lên điểm quay đầu qua CP12.
+# Mép ngoài khuất dưới tán, giữ các khoảng cỏ và lối vào ngõ 94.
+QUANG_BA_CP12_PAVING = (
+    (-149.5, -1315.4), (-138.6, -1319.6), (-131.1, -1322.3), (-124.1, -1324.9),
+    (-123.3, -1322.8), (-130.3, -1318.2), (-138.5, -1315.3), (-147.3, -1311.6),
+)
 
 # Mét cục bộ. Ranh OSM 1446451348 và ảnh nhìn từ hồ tháng 2/2026 cho thấy
 # rào tôn bên đất liền. Chừa lối vào phía Đặng Thai Mai và vườn ở đầu kia.
@@ -434,6 +440,7 @@ def main():
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
+    out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
