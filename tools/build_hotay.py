@@ -243,7 +243,7 @@ main_names = {
 # Several names appear without accents or only as a footprint in the organizer's diagram.
 places = [
     ("hotay-wheel", "Công viên nước Hồ Tây", (315, 239), 1.91),
-    ("hotay-dragons", "Rồng Sứ Tây Hồ", (220, 386), -1.05),
+    ("hotay-dragons", "Rồng Sứ Tây Hồ", plot(21.0687645, 105.8125750), 0.93),  # Giữa hai bệ trên ảnh Esri
     ("hotay-taosach", "Chùa Tảo Sách", plot(21.06845,105.81175), 1.47),
     ("hotay-thiennien", "Chùa Thiên Niên", plot(21.06224,105.80978), 1.72),
     ("hotay-vongthi", "Chùa Võng Thị", plot(21.05277,105.81181), 1.15),

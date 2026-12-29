@@ -109,7 +109,7 @@ const references = [
   ['Chùa Võng Thị', 11.58, 17.69, 95],
   ['Chùa Thiên Niên', 12.86, 18.97, 45],
   ['Chùa Tảo Sách', 13.59, 19.69, 70],
-  ['Rồng Sứ Tây Hồ', 13.67, 19.77, 20],
+  ['Rồng Sứ Tây Hồ', 13.635, 19.739, 28],
   ['Công viên nước Hồ Tây', 14.26, 20.36, 160],
 ];
 assert.equal(new Set(map.marks.filter(([id]) => id).map(([id]) => id)).size, references.length);
@@ -160,6 +160,16 @@ function contains(poly, x, z) {
 
 function inWater(x, z) {
   return waterPolygons.some(poly => contains(poly, x, z));
+}
+
+const [, , dragonX, dragonZ, dragonYaw] = map.marks.find(([id]) => id === 'hotay-dragons');
+for (const centre of [-14.8, 14.8]) {
+  for (const end of [-8.4, 8.4]) {
+    const along = centre + end;
+    const x = dragonX + Math.cos(dragonYaw) * along;
+    const z = dragonZ - Math.sin(dragonYaw) * along;
+    assert.ok(inWater(x, z), 'Hai đầu của mỗi bệ Rồng Sứ nằm trên mặt Hồ Tây');
+  }
 }
 
 const cp12Verge = frontage.land.filter(([kind, x, z]) =>
@@ -255,6 +265,18 @@ for (const [id, turnCount, codes] of [
     }
   }
   const { passes } = locateLandmarks(road, map.marks);
+  if (id !== '5k') {
+    const dragons = passes.filter(pass => pass.id === 'hotay-dragons');
+    const visits = id === 'hm' ? [[1359, -1], [19739, 1]] : [[13635, 1]];
+    assert.equal(dragons.length, visits.length);
+    for (const [i, pass] of dragons.entries()) {
+      const [expected, expectedSide] = visits[i];
+      const p = road.at(pass.s);
+      const side = -(pass.x - p.x) * Math.cos(p.yaw) + (pass.z - p.z) * Math.sin(p.yaw);
+      assert.ok(Math.abs(pass.s - expected) < 8 && pass.dist > 21 && pass.dist < 27);
+      assert.equal(Math.sign(side), expectedSide, 'Đôi Rồng Sứ nằm về phía hồ theo từng lượt');
+    }
+  }
   const flowerGarden = passes.filter(p => p.name === 'Thung lũng hoa Hồ Tây');
   assert.equal(flowerGarden.length, 2);
   for (const [i, pass] of flowerGarden.entries()) {

@@ -178,28 +178,35 @@ const WEST_LAKE = {
   },
   'hotay-dragons'(g) {
     const b = new Block();
-    const scales = ['#d9d8c9', '#bcc9c6', '#7fa2a8', '#eee5c8'];
-    b.box(24, 0.25, 5.5, '#9b9790', 0, 0, 0);
-    b.box(22.4, 0.46, 3.2, '#bcb9a8', 0, 0.24, 0);
+    const scales = ['#a9b961', '#bbc881', '#8d9f57', '#c6c594'];
     for (const side of [-1, 1]) {
+      const centre = side * 14.8;
+      b.box(16.1, 1.25, 2.45, '#a7664a', centre, -0.18, 0);
+      b.box(16.8, 0.28, 2.8, '#aba797', centre, 1.03, 0);
+      b.box(16.3, 0.17, 2.6, '#c9bc9d', centre, 1.28, 0);
       const nodes = Array.from({ length: 40 }, (_, i) => {
         const t = i / 39;
-        return [(10.2 - 8.2 * t) * side, 1.02 + t * 0.88 + Math.sin(t * Math.PI * 6) * 0.65 + t ** 11, Math.sin(t * Math.PI * 3) * 0.36];
+        const crest = Math.sin(t * Math.PI * 4) ** 2;
+        return [centre + side * (7.2 - 13.7 * t), 1.73 + crest * (0.8 + 2.7 * t) + 4.8 * t ** 12, 0];
       });
       const curve = new THREE.CatmullRomCurve3(nodes.map((p) => new THREE.Vector3(...p)));
-      b.add(new THREE.TubeGeometry(curve, 78, 0.23, 8), '#cdd8cf');
+      b.add(new THREE.TubeGeometry(curve, 78, 0.36, 8), '#74884c');
       for (let i = 0; i < nodes.length; i++) {
         const [x, y, z] = nodes[i];
-        b.ball(0.1, scales[i % scales.length], x, y + 0.2, z);
-        b.ball(0.12, scales[(i + 1) % scales.length], x, y, z + 0.21);
+        b.ball(0.15, '#c7b788', x, y + 0.32, z);
+        b.ball(0.21, scales[i % scales.length], x, y, z + 0.29);
+        b.ball(0.21, scales[(i + 1) % scales.length], x, y, z - 0.29);
       }
       const [x, y, z] = nodes.at(-1);
-      b.ball(0.45, '#d7d9c8', x, y + 0.08, z);
-      b.box(0.63, 0.26, 0.42, '#c7d4c9', x - side * 0.37, y - 0.1, z);
-      b.ball(0.082, '#334950', x - side * 0.16, y + 0.17, z + 0.38);
-      for (const dz of [-0.28, 0.28]) b.rod([x, y + 0.31, z + dz], [x + side * 0.58, y + 0.9, z + dz], 0.09, 0.022, '#d7c8a0');
+      b.ball(0.57, '#8f9b57', x, y + 0.08, z);
+      b.rod([x, y + 0.1, z], [x - side * 0.9, y + 0.87, z], 0.28, 0.12, '#a3a568');
+      b.rod([x, y - 0.29, z], [x - side * 0.88, y - 0.17, z], 0.23, 0.09, '#848b53');
+      b.ball(0.22, '#c4a65c', x - side * 0.65, y + 0.08, z);
+      for (const dz of [-0.36, 0.36]) {
+        b.ball(0.11, '#473528', x - side * 0.12, y + 0.3, z + dz);
+        b.rod([x, y + 0.34, z + dz], [x + side * 0.52, y + 1.03, z + dz], 0.11, 0.024, '#c5ac70');
+      }
     }
-    b.ball(0.32, '#9fb5b7', 0, 2.32, 0);
     g.add(b.mesh());
   },
   'hotay-taosach'(g) {
