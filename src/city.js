@@ -52,7 +52,7 @@ function ground(mat, U, soak, asphalt = false, water = false) {
           // Giữ hạt đá ở cự ly gần, làm dịu các vệt loang lớn trong ảnh vật liệu.
           vec3 localMean = texture2D(map, vMapUv, 5.0).rgb;
           vec3 aggregate = 0.72 * diffuseColor.rgb / max(localMean, vec3(0.30));
-          diffuseColor.rgb = mix(vec3(0.72), aggregate, 0.52) * (0.95 + 0.07 * broad);
+          diffuseColor.rgb = mix(vec3(0.72), aggregate, 0.62) * (0.93 + 0.10 * broad);
           if (uWet > 0.0) {
             // Chỗ nhựa thấp đọng trước, lớp nước dày dần và phủ các mảng khô khi mưa kéo dài.
             float basin = texture2D(map, vMapUv * vec2(0.37, 0.74) + 0.27).g * 0.58 + grain * 0.42;
@@ -130,7 +130,7 @@ function buildFlats(tiles, data, road, U) {
   }
   for (const w of data.water) {
     const p = unpack(w);
-    polygon(at('water', p[0]), p, mapped ? 19 : 14, rgb(mapped ? '#698782' : '#5f97a8'));
+    polygon(at('water', p[0]), p, mapped ? 19 : 14, rgb(mapped ? '#67817b' : '#68817a'));
     if (!mapped) ribbon(at('walk', p[0]), [...p, p[0]], 1.1, 1.8, rgb('#d5cfc2'));
   }
   for (const w of data.islands ?? []) {

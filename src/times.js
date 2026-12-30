@@ -37,11 +37,40 @@ const HINT = {
   sky: '#8593bd', gnd: '#54473f', hemi: 1.3, fog: '#2a334d', near: 65, far: 385, stars: 0.5, lamp: '#ffffff', glow: 0.9, night: 1,
 };
 
+// Màu ngoài phố. Ánh sáng hắt trên nhựa và bê tông ít xanh hơn bầu trời,
+// còn vùng trời gần chân trời và sương xa chuyển cùng tông.
+const STREET_DAY = {
+  ...TIMES.day,
+  top: '#4c81b4', hor: '#c4d5da', cloud: '#f3f0ea', sun: '#fff3e1',
+  sky: '#e1e8ed', gnd: '#908577', hemi: 1.65, fog: '#becbd1',
+};
+const STREET_DAWN = {
+  ...TIMES.dawn,
+  top: '#637ea9', hor: '#e9beb0', cloud: '#e8c5bb', sun: '#ffdbb8',
+  sky: '#e2e3ee', gnd: '#928278', hemi: 2.12, fog: '#c9b9b5',
+};
+const STREET_TWILIGHT = {
+  ...DUSK,
+  top: '#263552', hor: '#8e8390', cloud: '#63647d',
+  sky: '#b9c3d6', gnd: '#7e766f', hemi: 2.04, fog: '#646b7e',
+};
+const STREET_NIGHT = {
+  ...DEEP,
+  top: '#101626', hor: '#272e3e', cloud: '#222734',
+  sky: '#91a0bc', gnd: '#5d564f', hemi: 1.42, fog: '#242c3b',
+};
+const STREET_FIRST_LIGHT = {
+  ...HINT,
+  top: '#15203a', hor: '#505363', cloud: '#2e3447',
+  sky: '#9da9c1', gnd: '#696057', hemi: 1.62, fog: '#393f51',
+};
+
 export const START_HOUR = 3.5; // giờ của sơ đồ 42 km đang mô phỏng
 // Ở Bắc Ninh ngày 10/1: trời bắt đầu hửng khoảng 5:43, mặt trời mọc khoảng 6:35.
 const DAY = [[5.35, TIMES.night], [5.95, DUSK], [6.5, TIMES.dawn], [7.7, TIMES.day]];
 // Mặt trời thấp hơn chân trời 12 độ lúc 5:44, 6 độ lúc 6:11.
-const STREET = [[5.6, DEEP], [5.95, HINT], [6.25, DUSK], [6.62, TIMES.dawn], [7.8, TIMES.day]];
+const STREET = [[5.6, STREET_NIGHT], [5.95, STREET_FIRST_LIGHT], [6.25, STREET_TWILIGHT], [6.62, STREET_DAWN], [7.8, STREET_DAY]];
+const STREET_BY_ALTITUDE = [[-15, STREET_NIGHT], [-9, STREET_FIRST_LIGHT], [-4, STREET_TWILIGHT], [-0.83, STREET_DAWN], [16, STREET_DAY]];
 const ZONE = 7;
 const BAC_NINH = [21.182, 106.066, 10];
 
@@ -72,7 +101,7 @@ const mix = (a, b, k) => {
 function blendLight(hour, list) {
   const i = list.findIndex(([h]) => h > hour);
   if (i === 0) return list[0][1];
-  if (i < 0) return TIMES.day;
+  if (i < 0) return list.at(-1)[1];
   const [[h0, a], [h1, b]] = [list[i - 1], list[i]];
   const k = (hour - h0) / (h1 - h0);
   return Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)]));
@@ -83,7 +112,7 @@ export function lightAt(hour, street = false, solar) {
   if (!street) return blendLight(hour, DAY);
   const dir = streetSun(hour, solar);
   const h = THREE.MathUtils.radToDeg(Math.asin(dir[1]));
-  const t = solar ? blendLight(h, [[-15, DEEP], [-9, HINT], [-4, DUSK], [-0.83, TIMES.dawn], [16, TIMES.day]]) : blendLight(hour, STREET);
+  const t = solar ? blendLight(h, STREET_BY_ALTITUDE) : blendLight(hour, STREET);
   const { smoothstep } = THREE.MathUtils;
   // Khúc xạ nâng đĩa mặt trời gần chân trời, gần 0,57° khi vừa mọc.
   const refraction = 0.57 * smoothstep(h, -2, -0.83) * (1 - smoothstep(h, 0, 12));

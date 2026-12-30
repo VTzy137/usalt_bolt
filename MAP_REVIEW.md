@@ -27,6 +27,11 @@
 - Bản Ngõ 52 `9fb6ad3` đã push fast-forward. Gói `website-build` công khai khớp revision và SHA-256 của đủ 100 tệp. URL revision VPS tiếp tục trả HTTP 404. [Workflow Ngõ 52](https://github.com/VTzy137/usalt_bolt/actions/runs/52622322386)
 - Bản cua tây nam Hồ Văn Miếu `903b900` đã push fast-forward. Gói `website-build` công khai khớp revision và SHA-256 của đủ 100 tệp. URL revision VPS tiếp tục trả HTTP 404. [Workflow cua tây nam](https://github.com/VTzy137/usalt_bolt/actions/runs/52623260670)
 
+## Màu cảnh ngoài phố
+
+- Chỉnh bảng màu từ đêm qua rạng sáng đến ban ngày cho Bắc Ninh và Tây Hồ. Làm dịu xanh của trời và mặt hồ, giảm ám xanh trên mặt nhựa ban đêm và tăng nhẹ độ rõ của hạt mặt đường. Dùng các lớp chiếu sáng và vật liệu sẵn có. Màu nước và ánh sáng là hiệu chỉnh theo cảnh, có thể khác điều kiện thời tiết ngày chạy.
+- Đã xem trước và sau ở Hồ Văn Miếu km 8,40, Thanh Niên km 8,00 trên cảm ứng 390 × 844 và Lý Thái Tổ km 1,47 trên bản xem 42 km. Thử cả Xem ban ngày và Trời giờ chạy. Ở ô mẫu mặt đường Hồ Văn Miếu lúc 05:14, trung vị RGB thay đổi từ (6, 14, 32) thành (12, 24, 39). Đã chạy bản build và hai script toàn cung.
+
 ## Đường cong và lối dạo phía tây Hồ Văn Miếu
 
 - Rà Bắc Ninh 42 km tham chiếu 2027 từ m 3.560 đến m 3.800, cùng cảnh trên 21 km khoảng km 8,63–8,87 và 12,15–12,40, trên bản xem 42 km cũ khoảng km 8,55–8,79 và 22,13–22,37. Hai đoạn cong đường nhựa uốn giữa bãi cỏ và nhánh lên xuống cao tốc. Theo chiều đi, mặt hồ, lối dạo và các cụm tán nằm bên phải. Phía đường gom mở rộng ở đường cong và gần đường Nguyễn Trãi. [Ảnh Esri bờ tây](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115297/208307) · [Ảnh Esri đầu Nguyễn Trãi](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/115298/208306) · [Tim đường nhựa](https://www.openstreetmap.org/way/480692632)
