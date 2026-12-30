@@ -244,7 +244,7 @@ main_names = {
 places = [
     ("hotay-wheel", "Công viên nước Hồ Tây", (315, 239), 1.91),
     ("hotay-dragons", "Rồng Sứ Tây Hồ", plot(21.0687645, 105.8125750), 0.93),  # Giữa hai bệ trên ảnh Esri
-    ("hotay-taosach", "Chùa Tảo Sách", plot(21.06845,105.81175), 1.47),
+    ("hotay-taosach", "Chùa Tảo Sách", plot(21.0682764, 105.8116905), -1.81),
     ("hotay-thiennien", "Chùa Thiên Niên", plot(21.06224,105.80978), 1.72),
     ("hotay-vongthi", "Chùa Võng Thị", plot(21.05277,105.81181), 1.15),
     ("hotay-phutayho", "Phủ Tây Hồ", (409, 741), 0.39),
@@ -371,7 +371,9 @@ def add_coverage(p):
 
 def landmark_model(p):
     radii=[12,6,7,7,7,11,8,12,22,10]
-    return any(model and math.dist(p,pos)*4.15<r for (model,_,pos,_),r in zip(places,radii))
+    tao_sach_bell = plot(21.0681803, 105.8121000)  # Mái tháp phía hồ trên ảnh Esri.
+    return (math.dist(p, tao_sach_bell) * 4.15 < 6
+            or any(model and math.dist(p,pos)*4.15<r for (model,_,pos,_),r in zip(places,radii)))
 
 def mark_ground(p, area):
     bx,bz=world(p)
@@ -393,7 +395,7 @@ for f in sorted(d.glob("buildings*.json")):
             continue
         add_coverage(p[:-1])
         mark_ground(origin, area)
-        if e["id"] == 1218673074 or landmark_model(origin):
+        if e["id"] in (1218673074, 1230498822) or landmark_model(origin):
             continue
         tags=e["tags"]; building=tags["building"]
         levels=round(number(tags.get("building:levels"),number(tags.get("height"),0)/3 or (2 if area<48 else 3 if area<240 else 4)))

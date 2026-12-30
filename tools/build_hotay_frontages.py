@@ -166,6 +166,19 @@ SOMERSET_TREES = (
     (390.2, -1262.9, 1), (399.9, -1256.4, 0), (410.0, -1249.5, 0), (417.2, -1241.6, 1),
     (401.5, -1238.5, 0), (385.1, -1239.4, 1), (391.1, -1226.3, 0), (453.1, -1156.6, 1),
 )
+# Sân lát hai phía nhà chùa. Biên sân và gốc cây theo ảnh trên cao,
+# đối chiếu hướng cổng nhìn ra Lạc Long Quân và tháp chuông nhìn ra Hồ Tây.
+TAO_SACH_COURTYARDS = (
+    ((-1100.7, -1369.5), (-1097.4, -1379.0), (-1086.2, -1381.7), (-1075.5, -1375.7),
+     (-1076.5, -1350.4), (-1083.4, -1346.3), (-1096.5, -1349.4), (-1103.6, -1358.8)),
+    ((-1060.1, -1373.1), (-1040.6, -1373.7), (-1034.1, -1355.8), (-1026.3, -1354.0),
+     (-1030.9, -1342.6), (-1040.7, -1331.8), (-1057.8, -1334.7), (-1056.6, -1346.0)),
+)
+TAO_SACH_TREES = (
+    (-1095.2, -1374.4, 0), (-1082.3, -1380.5, 1), (-1076.8, -1367.9, 1),
+    (-1089.8, -1356.4, 0), (-1083.2, -1348.8, 0), (-1053.4, -1368.8, 1),
+    (-1040.1, -1364.6, 1), (-1045.8, -1354.3, 1), (-1061.2, -1341.6, 1),
+)
 # Dải cây thấp sát kè và khoảnh đất mở phía trong khúc cong CP4 trên ảnh Esri.
 # Chừa mép đường và lối tới hai bàn mô phỏng.
 QUANG_BA_CP4_LAND = (
@@ -585,6 +598,7 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
     out["land"].extend([5, *packed(poly)] for poly in SOMERSET_PAVING)
     out["land"].append([1, *packed(SOMERSET_GROVE)])
+    out["land"].extend([5, *packed(poly)] for poly in TAO_SACH_COURTYARDS)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
@@ -596,7 +610,7 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
-                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES)
+                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *TAO_SACH_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

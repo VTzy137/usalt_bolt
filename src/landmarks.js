@@ -210,14 +210,38 @@ const WEST_LAKE = {
     g.add(b.mesh());
   },
   'hotay-taosach'(g) {
-    templeGate(g, { name: 'CHÙA TẢO SÁCH', width: 8.8, height: 3.75, plaster: '#c8b39b', tile: '#854e3b', second: true });
-    const tower = new Block();
-    for (let i = 0; i < 3; i++) {
-      const w = 4.65 - i * 0.85;
-      for (const x of [-1, 1]) for (const z of [-1, 1]) tower.box(0.36, 2.65, 0.38, '#b39272', 6.5 + x * w * 0.31, i * 3.3, -6.5 + z * w * 0.31);
-      tower.roof(w + 0.6, w + 0.6, 1.25, { x: 6.5, y: 2.62 + i * 3.3, z: -6.5, lift: 0.65, color: '#854e3b' });
+    const tile = '#a5533a';
+    const gate = new THREE.Group();
+    gate.position.set(-0.7, 0, 22);
+    templeGate(gate, { name: 'CHÙA TẢO SÁCH', width: 8.8, height: 3.75, plaster: '#bdb7a7', tile, second: true });
+    const enclosure = new Block();
+    for (const x of [-12.8, 11.7]) {
+      enclosure.box(14, 1.75, 0.25, '#b7822c', x, 0, 23.2);
+      enclosure.box(14.15, 0.16, 0.38, '#6b4c39', x, 1.75, 23.2);
     }
-    g.add(tower.mesh());
+    const plaque = sign(1.35, 1.15, 'CHÙA TẢO SÁCH', '#343331', '#c9b476', 88);
+    plaque.position.set(4.8, 0.8, 23.42);
+    const hall = new THREE.Group();
+    hall.position.set(-0.2, 0, -5.6);
+    lakesideHall(hall, { name: 'LINH SƠN TỰ', width: 15.2, depth: 11.8, posts: 5, wall: '#b29675', tile });
+    const tower = new Block();
+    const towerX = 0.3;
+    const towerZ = -43.8;
+    tower.steps(7.2, 7.2, 3, 0.14, 0.25, '#b5ad9c', towerX, towerZ);
+    for (let i = 0; i < 3; i++) {
+      const w = 6.2 - i * 1.05;
+      if (i === 0) {
+        for (const x of [-1, 1]) for (const z of [-1, 1]) {
+          tower.box(0.4, 2.7, 0.4, '#aaa796', towerX + x * w * 0.35, 0.4, towerZ + z * w * 0.35);
+        }
+      } else {
+        tower.box(w * 0.58, 1.85, w * 0.58, '#66574c', towerX, 0.9 + i * 2.65, towerZ);
+      }
+      tower.roof(w + 0.8, w + 0.8, 1.25, {
+        x: towerX, y: 3.02 + i * 2.65, z: towerZ, lift: 0.72, color: tile,
+      });
+    }
+    g.add(gate, enclosure.mesh(), plaque, hall, tower.mesh());
   },
   'hotay-thiennien'(g) {
     templeGate(g, { name: 'THIÊN NIÊN CỔ TỰ', width: 10, height: 3.7, plaster: '#bfb6a4', tile: '#68574e' });

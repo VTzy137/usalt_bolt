@@ -128,6 +128,13 @@ const references = [
 ];
 assert.equal(new Set(map.marks.filter(([id]) => id).map(([id]) => id)).size, references.length);
 assert.ok(map.roads.length > 6000 && map.water.length > 60 && map.blocks.length > 8000);
+for (const [x, z] of [[-10926, -13917], [-10213, -13527]]) {
+  assert.ok(!map.blocks.some(row => row[4] === x && row[5] === z),
+    'Bỏ khối nhà phủ sân và mặt bằng trùng tháp chuông Chùa Tảo Sách');
+}
+assert.equal(frontage.land.filter(([kind, x, z]) =>
+  kind === 5 && x >= -11010 && x <= -10590 && z >= -13740 && z <= -13680).length, 2,
+  'Hai sân lát về hai phía Tam Bảo');
 
 const cellSize = 50;
 const cell = (x) => Math.floor(x / cellSize);
@@ -375,6 +382,16 @@ for (const [id, turnCount, codes] of [
     }
   }
   if (id !== '5k') {
+    const pagoda = passes.filter(pass => pass.id === 'hotay-taosach');
+    const pagodaVisits = id === 'hm' ? [[1443, 1], [3439, 1], [19654, -1]] : [[13551, -1]];
+    assert.equal(pagoda.length, pagodaVisits.length, 'Các lượt qua Chùa Tảo Sách trên hai phố');
+    for (const [i, pass] of pagoda.entries()) {
+      const [expected, expectedSide] = pagodaVisits[i];
+      const p = road.at(pass.s);
+      const side = -(pass.x - p.x) * Math.cos(p.yaw) + (pass.z - p.z) * Math.sin(p.yaw);
+      assert.ok(Math.abs(pass.s - expected) < 8 && pass.dist > 46 && pass.dist < 55);
+      assert.equal(Math.sign(side), expectedSide, 'Chùa đổi phía theo đường và hướng chạy');
+    }
     const dragons = passes.filter(pass => pass.id === 'hotay-dragons');
     const visits = id === 'hm' ? [[1359, -1], [19739, 1]] : [[13635, 1]];
     assert.equal(dragons.length, visits.length);
