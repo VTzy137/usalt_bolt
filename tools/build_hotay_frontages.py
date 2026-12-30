@@ -193,6 +193,38 @@ THUY_SU_WALK = (
     (-242.0, -1095.6), (-242.2, -1092.9), (-244.2, -1084.9), (-245.1, -1081.5),
     (-245.0, -1075.0), (-243.9, -1065.5), (-221.8, -919.4), (-220.6, -911.9), (-219.4, -904.6),
 )
+# Lối xuống bờ cỏ và dải paver xuyên cỏ, theo OSM 1469089115 + 1469089117.
+# Các lối lát phía công viên nối với trục OSM 1450036325 ở bờ đông ao.
+QUANG_KHANH_WALKS = (
+    (1.2, ((-191.0, -761.3), (-193.7, -755.3), (-177.6, -649.3))),
+    (2.0, ((-117.9, -744.0), (-114.9, -728.5), (-113.0, -718.8), (-109.2, -701.0),
+           (-106.6, -688.6), (-105.8, -684.1))),
+    (1.4, ((-114.9, -728.5), (-111.1, -727.3), (-105.3, -723.6), (-101.0, -717.5),
+           (-98.8, -710.6), (-99.9, -699.5), (-100.3, -697.0), (-106.6, -688.6))),
+    (1.3, ((-113.0, -718.8), (-107.6, -714.6), (-104.3, -708.3), (-103.6, -706.7), (-99.9, -699.5))),
+    (1.3, ((-109.2, -701.0), (-104.3, -708.3), (-101.3, -716.7), (-101.0, -717.5))),
+    (1.2, ((-98.8, -710.6), (-93.7, -715.9))),
+    (1.2, ((-99.9, -699.5), (-91.4, -703.5))),
+)
+QUANG_KHANH_PARK_PAVING = (
+    ((-90.2, -717.4), (-87.3, -716.4), (-85.6, -713.0), (-86.6, -710.1),
+     (-90.1, -708.3), (-92.7, -709.1), (-94.8, -713.1), (-93.7, -715.9)),
+    ((-87.9, -705.0), (-83.8, -703.9), (-81.5, -699.5), (-82.6, -695.8),
+     (-86.4, -693.4), (-90.6, -694.4), (-93.2, -698.3), (-91.4, -703.5)),
+)
+# Ba mặt bằng cũ đè lên các sân tròn OSM 1558105856 và 1558105859.
+QUANG_KHANH_PARK_OLD_BLOCKS = {(-899, -7142), (-902, -6937), (-860, -6970)}
+# Hè và lan can trên bờ bắc ao, thấy trong ảnh Tiền Phong tháng 10/2025.
+# Đầu phía tây chừa khoảng mở tới lối xuống. Biên lát đọc theo ảnh Esri.
+QUANG_KHANH_POND_PAVING = (
+    (-183.0, -754.2), (-154.5, -747.7), (-122.0, -741.4), (-121.4, -738.6),
+    (-154.8, -745.0), (-183.7, -751.4),
+)
+QUANG_KHANH_POND_RAIL = ((-183.7, -751.4), (-154.8, -745.0), (-121.4, -738.6))
+QUANG_KHANH_POND_TREES = (
+    (-182.5, -752.8, 0), (-173.5, -750.9, 0), (-163.0, -748.7, 1),
+    (-151.4, -746.1, 0), (-139.1, -743.9, 0), (-128.8, -741.9, 1),
+)
 # Lề hẹp sau góc CP5, nối đúng hai mép lát cũ dọc ranh nước OSM 9635863.
 QUANG_BA_CP5_SHORE = (
     ((-226.8, -904.3), (-225.6, -904.5)),
@@ -556,18 +588,25 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
-    out["walkways"] = [[15, *packed(THUY_SU_WALK)]]
+    out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
+    out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
+    out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
+    out["walkways"] = [[15, *packed(THUY_SU_WALK)],
+                       *([round(width * 10), *packed(path)] for width, path in QUANG_KHANH_WALKS)]
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
-                                           *SOMERSET_TREES)
+                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
-        frontage = adjusted_facades.get(tuple(row[4:6]))
+        key = tuple(row[4:6])
+        frontage = adjusted_facades.get(key)
         if frontage:
             out["removedBlocks"].append(row[4:6])
             out["blocks"].append([*row[:4], *packed(frontage)])
+        elif key in QUANG_KHANH_PARK_OLD_BLOCKS:
+            out["removedBlocks"].append(row[4:6])
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
 

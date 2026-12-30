@@ -534,6 +534,8 @@ for w in roads:
 paving = []
 seats = []
 thuy_su_access = plot(21.0642377, 105.8198765)  # Lối dạo OSM 1472332722 qua ranh nước.
+# Mép ngoài bờ cỏ giữa Quảng Bá và Quảng Khánh, theo OSM 1469089121.
+quang_khanh_grass_edge = {plot(21.0628201, 105.8200844), plot(21.0618141, 105.8202323)}
 
 def shore_strip(pairs, style, side):
     if len(pairs) < 2:
@@ -562,6 +564,10 @@ for outline in shorelines:
     style = 4
     traveled = next_seat = next_tree = 0
     for a, b in zip(outline, outline[1:]):
+        if {a, b} == quang_khanh_grass_edge:
+            shore_strip(run, style, side)
+            run = []
+            continue
         span = math.dist(a, b)
         if span < 0.025:
             continue

@@ -175,6 +175,27 @@ function contains(poly, x, z) {
 function inWater(x, z) {
   return waterPolygons.some(poly => contains(poly, x, z));
 }
+const grassBankPath = frontage.walkways.find(([width, x, z]) => width === 12 && x === -1910 && z === -7613);
+assert.ok(grassBankPath, 'Lối xuống bờ cỏ Quảng Khánh bắt đầu từ Phố Quảng Bá');
+const [, [bankStartX, bankStartZ], [bankEndX, bankEndZ]] = unpack(grassBankPath, 1);
+for (let i = 0; i <= 10; i++) {
+  const x = bankStartX + (bankEndX - bankStartX) * i / 10;
+  const z = bankStartZ + (bankEndZ - bankStartZ) * i / 10;
+  assert.ok(!inWater(x, z), 'Lối đi nằm trên bờ cỏ');
+  if (i >= 1 && i <= 7) {
+    assert.ok(inWater(x - 7, z) && inWater(x + 7, z), 'Hồ Tây và ao ở hai bên lối đi');
+  }
+}
+for (const row of [...map.walls, ...map.shorePaving].filter(([kind]) => kind === 5)) {
+  assert.ok(unpack(row, 1).every(([x, z]) => x <= -200 || x >= -178 || z <= -752 || z >= -648),
+    'Dải cỏ không bị lấp bởi hè và lan can tự sinh');
+}
+const checkedPark = frontage.land.filter(([kind, x, z]) =>
+  kind === 5 && x >= -902 && x <= -879 && z >= -7174 && z <= -7050).map(row => unpack(row, 1));
+assert.equal(checkedPark.length, 2, 'Hai sân tròn đúng trên nền công viên');
+for (const [x, z] of [[-899, -7142], [-902, -6937], [-860, -6970]]) {
+  assert.ok(frontage.removedBlocks.some(([a, b]) => a === x && b === z), 'Dọn khối nhà cũ chồng lên sân công viên');
+}
 const cp5Paving = map.shorePaving.filter(([, x, z]) => x < -900 && x > -1000 && z < -9700 && z > -9900)
   .flatMap(row => {
     const points = unpack(row, 1);
@@ -321,6 +342,13 @@ for (const [id, turnCount, codes] of [
     }
   }
   const { passes } = locateLandmarks(road, map.marks);
+  if (id === '15k' || id === 'hm') {
+    const at = id === '15k' ? 3000 : 9144;
+    const pondSide = road.at(at, MID + 14);
+    const houseSide = road.at(at, MID - 14);
+    assert.ok(inWater(pondSide.x, pondSide.z) && !inWater(houseSide.x, houseSide.z),
+      'Ao nằm bên phải khi chạy về phía Quảng Khánh');
+  }
   const somerset = passes.filter(pass => pass.name === 'Somerset West Point');
   assert.equal(somerset.length, id === '5k' ? 1 : 0, 'Somerset là mốc tại nút rẽ của 5 km');
   if (id === '5k') {
