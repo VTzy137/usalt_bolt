@@ -1099,7 +1099,7 @@ for crossing in look.NGA_SAU_CROSSWALKS:
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
                  look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
-                 + look.VAN_MIEU_SOUTH_OPENINGS)
+                 + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):

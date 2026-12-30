@@ -297,6 +297,29 @@ const westNorthLink = data.walkways.map(row => unpack(row, 1)).find(line =>
 assert.ok(westNorthLink, 'Lối dạo nối liền bờ tây tới Nguyễn Quyền');
 assert.deepEqual(westNorthLink[0], westParkWalk[0]);
 assert.deepEqual(westNorthLink.at(-1), northWalk[0]);
+const lakeSpur = data.walkways.map(row => unpack(row, 1)).find(line =>
+  Math.hypot(line[0][0] - 169.9, line[0][1] - 1771.8) < 0.2);
+assert.ok(lakeSpur, 'Lối dạo bắt đầu từ hè Nguyễn Quyền');
+assert.ok(Math.hypot(lakeSpur.at(-1)[0] - 198.2, lakeSpur.at(-1)[1] - 1845.4) < 0.2,
+  'Lối dạo kết thúc sát mép hồ');
+const junctionX = 184.5;
+const junctionZ = 1804;
+const [[startX, startZ], [endX, endZ]] = lakeSpur;
+const dx = endX - startX;
+const dz = endZ - startZ;
+assert.ok(northWalk.some(([x, z]) => Math.hypot(x - junctionX, z - junctionZ) < 0.2));
+assert.ok(Math.abs(dx * (junctionZ - startZ) - dz * (junctionX - startX)) / Math.hypot(dx, dz) < 0.8,
+  'Lối dạo cắt đúng chỗ nối với trục dọc bờ bắc');
+for (const [outbound, inbound, parkSide] of [
+  [9124, 21764, false], [9164, 21724, true], [9202, 21686, false],
+  [9294, 21594, false], [9316, 21572, false],
+]) {
+  const outerMask = data.fence[parkSide ? 0 : 1];
+  const returnMask = data.fence[parkSide ? 1 : 0];
+  assert.equal(outerMask[outbound / 2], '0', 'Chừa miệng lối ở lượt đi Nguyễn Quyền');
+  assert.equal(returnMask[inbound / 2], '0', 'Chừa miệng lối ở lượt về Nguyễn Quyền');
+  assert.equal(data.fence[0][(parkSide ? inbound : outbound) / 2], '1', 'Rào phía đối diện vẫn theo mép đường');
+}
 assert.ok(data.land.some(([kind, ...ring]) => kind === 5 && unpack(ring).length > 5 &&
   unpack(ring).every(([x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 12)),
   'Sân lát tách khỏi đường chạy tại chòi Nguyễn Trãi');
