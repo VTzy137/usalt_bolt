@@ -273,7 +273,14 @@ for (const [s, side] of [[8400, -1], [12650, 1]]) {
   assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&
     side * ((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) > 10), 'Lối dạo tách khỏi đường chạy, về phía hồ');
 }
-assert.equal(data.marks.filter(([id, name]) => id === 'lakeShelter' && !name).length, 2);
+const shelters = data.marks.filter(([id, name]) => id === 'lakeShelter' && !name);
+assert.equal(shelters.length, 3);
+assert.ok(shelters.some(([, , x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 0.2),
+  'Chòi mái đỏ ở bờ Nguyễn Trãi');
+for (let i = 0; i < data.houses.length; i += 10) {
+  assert.ok(Math.hypot(data.houses[i] / 10 + 19.5, data.houses[i + 1] / 10 - 1867.7) > 9,
+    'Mặt bằng nhà cũ không che mô hình chòi');
+}
 const lakeRails = data.walls.filter(([kind]) => kind === 7);
 assert.equal(lakeRails.length, 1, 'Lan can mép sân tròn Hồ Văn Miếu');
 const arc = unpack(lakeRails[0], 1);
@@ -284,4 +291,13 @@ assert.ok(arc.every(([x, z]) => x > 450 && x < 498 && z > 1770 && z < 1805), 'La
 const northWalk = data.walkways.map(row => unpack(row, 1)).find(line =>
   line[0][0] < 110 && line.at(-1)[0] > 420 && line.every(([, z]) => z > 1700 && z < 1820));
 assert.ok(northWalk, 'Lối dạo đi qua bãi cỏ phía Nguyễn Quyền tới sân tròn');
+const westNorthLink = data.walkways.map(row => unpack(row, 1)).find(line =>
+  line.length > 9 && Math.hypot(line[0][0] - 10.2, line[0][1] - 1957.7) < 0.2 &&
+  Math.hypot(line.at(-1)[0] - 107.2, line.at(-1)[1] - 1816.2) < 0.2);
+assert.ok(westNorthLink, 'Lối dạo nối liền bờ tây tới Nguyễn Quyền');
+assert.deepEqual(westNorthLink[0], westParkWalk[0]);
+assert.deepEqual(westNorthLink.at(-1), northWalk[0]);
+assert.ok(data.land.some(([kind, ...ring]) => kind === 5 && unpack(ring).length > 5 &&
+  unpack(ring).every(([x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 12)),
+  'Sân lát tách khỏi đường chạy tại chòi Nguyễn Trãi');
 console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, ${half.stations.length} mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);
