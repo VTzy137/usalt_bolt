@@ -3,11 +3,11 @@ import { angleDiff } from './track.js';
 const SAMPLE = 5;
 const VISIT_GAP = 120;
 
-/** Một địa danh có thể được nhìn thấy nhiều lần trên các lượt khác nhau của cùng tuyến. */
+/** Tìm các lượt qua địa danh. Mỗi ghim có thể giới hạn khoảng cách nhìn ở trường thứ sáu. */
 export function locateLandmarks(road, marks) {
   const stops = [];
   const passes = [];
-  for (const [id, name, x, z] of marks) {
+  for (const [id, name, x, z, , viewDistance = Infinity] of marks) {
     if (!name) continue;
     const distanceAt = (s) => Math.hypot(road.x[s] - x, road.z[s] - z);
     let closest = 0;
@@ -16,9 +16,10 @@ export function locateLandmarks(road, marks) {
       const d = distanceAt(s);
       if (d < minimum) [closest, minimum] = [s, d];
     }
+    if (minimum > viewDistance) continue;
     const stop = { id, name, x, z, s: closest };
     stops.push(stop);
-    const limit = Math.max(64, minimum + 40);
+    const limit = Math.min(viewDistance, Math.max(64, minimum + 40));
     let visit = null;
     const add = () => {
       if (!visit) return;

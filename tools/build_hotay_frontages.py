@@ -130,6 +130,42 @@ XUAN_DIEU_CORNER_PAVING = (
     ((408.7, -1319.7), (418.8, -1318.6), (424.3, -1313.6), (424.9, -1306.4),
      (419.9, -1307.0), (414.3, -1312.0), (407.1, -1313.1)),
 )
+# Phần nhựa đọc từ ảnh Esri dọc OSM 1258535174, qua miệng Đường Tây Hồ.
+# Vuốt hai đầu về bề rộng của lớp đường hiện có.
+XUAN_DIEU_ASPHALT = (
+    (418.5, -1320.1), (422.5, -1294.0), (434.7, -1235.0), (436.2, -1229.2),
+    (448.5, -1189.2), (454.9, -1170.8), (462.9, -1157.1), (468.0, -1148.1),
+    (478.1, -1134.9), (486.7, -1127.7), (491.3, -1131.9), (485.1, -1140.5),
+    (476.8, -1153.7), (472.1, -1162.3), (464.5, -1175.2), (458.5, -1192.4),
+    (446.2, -1232.2), (444.7, -1237.2), (431.5, -1296.0), (424.3, -1321.3),
+)
+# Sân và hè sát Somerset, cùng hai mảng lát sau khi rẽ vào Đường Tây Hồ.
+# Chừa miệng Ngõ 5 và Ngõ 11 ở phía đối diện. Mép hè khuất tán là ước lượng.
+SOMERSET_PAVING = (
+    ((438.1, -1217.4), (448.5, -1189.2), (454.9, -1170.8), (462.9, -1157.1),
+     (457.8, -1147.0), (449.9, -1146.8), (446.3, -1154.4), (449.3, -1156.2),
+     (437.3, -1176.2), (444.0, -1180.0), (430.7, -1201.7), (433.8, -1208.8)),
+    ((454.3, -1144.0), (425.0, -1128.6), (404.7, -1118.3), (405.8, -1115.0),
+     (426.6, -1125.2), (456.0, -1140.9)),
+    ((389.7, -1110.9), (373.0, -1102.2), (361.7, -1097.2), (362.8, -1094.9),
+     (374.5, -1100.1), (390.9, -1108.4)),
+)
+# Khoảng tán phía bắc Somerset. Dừng nền xanh trước các mái và lối vào phố.
+SOMERSET_GROVE = (
+    (327.2, -1287.4), (362.8, -1295.5), (393.0, -1290.8), (398.7, -1279.2),
+    (408.7, -1275.1), (421.9, -1260.7), (426.7, -1237.9), (409.4, -1235.1),
+    (398.7, -1226.9), (390.8, -1211.3), (387.3, -1200.0), (369.7, -1185.0),
+    (355.5, -1186.2), (338.6, -1200.3), (324.4, -1220.4), (310.9, -1234.8),
+    (308.0, -1252.6), (313.4, -1273.9),
+)
+SOMERSET_TREES = (
+    (320.9, -1271.4, 0), (319.0, -1246.6, 0), (331.3, -1236.6, 1), (337.0, -1224.4, 0),
+    (344.5, -1207.2, 1), (353.3, -1199.4, 0), (364.4, -1194.1, 1), (376.0, -1195.3, 0),
+    (374.4, -1216.9, 1), (366.9, -1236.9, 0), (358.7, -1225.7, 1), (352.4, -1245.1, 0),
+    (338.6, -1252.6, 1), (350.5, -1269.2, 0), (365.0, -1277.6, 1), (380.1, -1270.1, 0),
+    (390.2, -1262.9, 1), (399.9, -1256.4, 0), (410.0, -1249.5, 0), (417.2, -1241.6, 1),
+    (401.5, -1238.5, 0), (385.1, -1239.4, 1), (391.1, -1226.3, 0), (453.1, -1156.6, 1),
+)
 # Dải cây thấp sát kè và khoảnh đất mở phía trong khúc cong CP4 trên ảnh Esri.
 # Chừa mép đường và lối tới hai bàn mô phỏng.
 QUANG_BA_CP4_LAND = (
@@ -500,7 +536,8 @@ def main():
         shore_surfaces(outline, end_inset, land_on_right=True) for outline, end_inset in NHAT_CHIEU_SHORE
     )]
     carriageways = out.setdefault("carriageways", [])
-    for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), *(panel for _, panel in reviewed_shores)]:
+    for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), packed(XUAN_DIEU_ASPHALT),
+                  *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
     island = [TRAFFIC_ISLAND, *packed(LAC_LONG_QUAN_CP2_ISLAND)]
@@ -514,13 +551,16 @@ def main():
     out["land"].extend([1, *packed(poly)] for poly in QUANG_BA_FORK_GROVES)
     out["land"].append([1, *packed(TO_NGOC_VAN_LAKE_GROVE)])
     out["land"].extend([5, *packed(poly)] for poly in XUAN_DIEU_CORNER_PAVING)
+    out["land"].extend([5, *packed(poly)] for poly in SOMERSET_PAVING)
+    out["land"].append([1, *packed(SOMERSET_GROVE)])
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)]]
     out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
-                                           *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES)
+                                           *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
+                                           *SOMERSET_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

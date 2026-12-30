@@ -255,9 +255,11 @@ places = [
     ("", "Đầm sen Hồ Tây", (393, 244), 0),
     ("", "Thung lũng hoa Hồ Tây", plot(21.0743999, 105.8197632), 0),  # OSM 8318010619
     ("", "Hồ Quảng Bá", (499, 302), 0),
+    ("", "Somerset West Point", plot(21.0667456, 105.826109), 0, 65),  # OSM 5447338021
     ("", "Hồ Trúc Bạch", (880, 1011), 0),
 ]
-marks = [[model, name, *[round(v, 1) for v in world(p)], yaw] for model,name,p,yaw in places]
+marks = [[model, name, *[round(v, 1) for v in world(p)], yaw, *view_distance]
+         for model, name, p, yaw, *view_distance in places]
 
 def signed_area(p):
     return sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(p,p[1:]+p[:1]))/2

@@ -321,6 +321,31 @@ for (const [id, turnCount, codes] of [
     }
   }
   const { passes } = locateLandmarks(road, map.marks);
+  const somerset = passes.filter(pass => pass.name === 'Somerset West Point');
+  assert.equal(somerset.length, id === '5k' ? 1 : 0, 'Somerset là mốc tại nút rẽ của 5 km');
+  if (id === '5k') {
+    const [pass] = somerset;
+    const { x, z, yaw } = road.at(pass.s);
+    const side = -(pass.x - x) * Math.cos(yaw) + (pass.z - z) * Math.sin(yaw);
+    assert.ok(Math.abs(pass.s - 1245) < 5 && side > 24 && side < 28, 'Tòa Somerset ở bên phải trước nút rẽ');
+    const panels = frontage.carriageways.filter(([a, b]) => a > 4150 && a < 4250 && b < -13190 && b > -13210);
+    assert.equal(panels.length, 1, 'Có phần nhựa rộng hơn trên Xuân Diệu');
+    const asphalt = unpack(panels[0]);
+    for (const s of [1175, 1245, 1285]) {
+      for (const offset of [-3.7, 3.7]) {
+        const p = road.at(s, MID + offset);
+        assert.ok(contains(asphalt, p.x, p.z), 'Mặt nhựa phủ hai bên làn mô phỏng');
+      }
+    }
+    const groveRow = frontage.land.find(([kind, a, b]) => kind === 1 && a === 3272 && b === -12874);
+    assert.ok(groveRow, 'Có khoảnh cây trước Somerset');
+    const grove = unpack(groveRow, 1);
+    assert.ok(contains(grove, 385, -1250) && !contains(grove, pass.x, pass.z));
+    for (let s = 1120; s <= 1295; s++) {
+      const p = road.at(s, MID + road.lateral(s) * HALF_W);
+      assert.ok(!contains(grove, p.x, p.z), 'Bãi cây dừng trước mép làn chạy');
+    }
+  }
   if (id !== '5k') {
     const dragons = passes.filter(pass => pass.id === 'hotay-dragons');
     const visits = id === 'hm' ? [[1359, -1], [19739, 1]] : [[13635, 1]];
@@ -341,7 +366,9 @@ for (const [id, turnCount, codes] of [
     assert.ok(Math.abs(pass.s - (i ? road.length - 110 : 110)) < 5 && Math.abs(side) > 24);
     assert.equal(Math.sign(side), i ? 1 : -1, 'Vườn ở bên trái khi xuất phát, bên phải khi về');
   }
-  const rows = id === '5k' ? [['Đầm sen Hồ Tây', 0.05, 0, 30], ['Hồ Quảng Bá', 0.49, 0, 185]] : references;
+  const rows = id === '5k'
+    ? [['Đầm sen Hồ Tây', 0.05, 0, 30], ['Hồ Quảng Bá', 0.49, 0, 185], ['Somerset West Point', 1.245, 0, 30]]
+    : references;
   for (const [name, km15, kmHm, reach] of rows) {
     const expected = 1000 * (id === 'hm' ? kmHm : km15);
     assert.ok(passes.some((p) => p.name === name && p.dist < reach && Math.abs(p.s - expected) < 220), `${id} · ${name}`);
