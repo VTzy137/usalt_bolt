@@ -275,6 +275,40 @@ LAC_LONG_QUAN_CP2_ISLAND = (
     (-1133.0, -1276.4), (-1141.8, -1241.3), (-1161.7, -1194.7), (-1174.3, -1166.7),
     (-1183.8, -1145.2), (-1202.2, -1102.8),
 )
+# Nút Nguyễn Hoàng Tôn. Mép nhựa và đảo đo từ ảnh Esri z19.
+# Hai đầu dải nhựa phía nam nối vào mảng đã dựng qua CP2.
+NGUYEN_HOANG_TON_APPROACH = (
+    (-1128.4, -1332.1), (-1120.9, -1363.1), (-1108.4, -1409.7), (-1103.8, -1432.5),
+    (-1093.7, -1429.7), (-1095.7, -1420.7), (-1108.7, -1361.1), (-1115.6, -1329.2),
+)
+NGUYEN_HOANG_TON_JUNCTION = (
+    (-1108.4, -1429.0), (-1090.7, -1423.8), (-1082.3, -1429.0), (-1059.7, -1438.7),
+    (-1053.6, -1449.4), (-1062.4, -1453.0), (-1066.1, -1457.0), (-1059.6, -1473.5),
+    (-1044.5, -1468.9), (-1044.7, -1481.8), (-1055.8, -1486.0), (-1058.1, -1498.0),
+    (-1059.8, -1509.8), (-1094.8, -1519.0), (-1113.8, -1503.3), (-1122.2, -1499.8),
+    (-1123.7, -1493.2), (-1128.6, -1482.9), (-1120.9, -1475.7), (-1115.2, -1461.9),
+    (-1110.6, -1450.1),
+)
+NGUYEN_HOANG_TON_EXIT = (
+    (-1081.9, -1514.7), (-1073.2, -1544.0), (-1059.9, -1544.1),
+    (-1067.1, -1517.8), (-1068.8, -1510.9),
+)
+NGUYEN_HOANG_TON_ISLANDS = (
+    tuple((-1088.9 + 8.6 * math.cos(i * math.tau / 28), -1476.1 + 8.6 * math.sin(i * math.tau / 28))
+          for i in range(28)),
+    ((-1123.9, -1331.1), (-1125.5, -1333.5), (-1121.1, -1350.9), (-1119.0, -1353.3),
+     (-1117.1, -1351.1), (-1121.5, -1333.3)),
+    ((-1115.2, -1373.2), (-1112.5, -1375.2), (-1100.8, -1426.0), (-1099.7, -1424.6),
+     (-1100.6, -1416.7), (-1112.0, -1374.6), (-1114.6, -1372.8)),
+    ((-1075.1, -1524.5), (-1069.0, -1544.1), (-1065.0, -1544.3),
+     (-1072.3, -1518.7), (-1073.9, -1516.5), (-1076.0, -1516.9)),
+)
+# Hai vạch trên Lạc Long Quân, theo vị trí OSM 702902978 và 702906545.
+# Đầu mút mở tới mép vạch trên ảnh Esri, qua cả hai lượt đường.
+NGUYEN_HOANG_TON_CROSSINGS = (
+    ((-1107.2, -1429.2), (-1091.1, -1425.0)),
+    ((-1094.4, -1515.8), (-1062.1, -1507.2)),
+)
 LAC_LONG_QUAN_CP2_TREES = (
     (-1200.4, -1110.4, 2), (-1190.4, -1133.5, 1), (-1182.5, -1151.4, 2),
     (-1171.9, -1175.4, 1), (-1149.3, -1226.4, 2), (-1139.4, -1256.5, 2),
@@ -582,13 +616,20 @@ def main():
     )]
     carriageways = out.setdefault("carriageways", [])
     for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), packed(XUAN_DIEU_ASPHALT),
+                  packed(NGUYEN_HOANG_TON_APPROACH), packed(NGUYEN_HOANG_TON_JUNCTION), packed(NGUYEN_HOANG_TON_EXIT),
                   *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
-    island = [TRAFFIC_ISLAND, *packed(LAC_LONG_QUAN_CP2_ISLAND)]
     medians = out.setdefault("medians", [])
-    if island not in medians:
-        medians.append(island)
+    for poly in (LAC_LONG_QUAN_CP2_ISLAND, *NGUYEN_HOANG_TON_ISLANDS):
+        island = [TRAFFIC_ISLAND, *packed(poly)]
+        if island not in medians:
+            medians.append(island)
+    crossings = out.setdefault("crosswalks", [])
+    for line in NGUYEN_HOANG_TON_CROSSINGS:
+        row = packed(line)
+        if row not in crossings:
+            crossings.append(row)
     out["shoreRepairs"].extend(shore for shore, _ in reviewed_shores)
     out["shoreRepairs"].append([5, *packed([point for pair in QUANG_BA_CP5_SHORE for point in pair])])
     out["land"].extend([kind, *packed(poly)] for kind, poly in SEN_GARDEN_LAND)

@@ -107,8 +107,9 @@ for (let i = 0; i < carriageways.length; i++) {
 }
 const dividers = frontage.medians.filter(([type]) => type === THANH_NIEN_DIVIDER).map((row) => unpack(row, 1));
 assert.ok(dividers.length > 2, 'Chừa các lối qua dải phân cách');
-assert.equal(frontage.crosswalks.length, 2);
-for (const row of frontage.crosswalks) {
+const thanhNienCrossings = frontage.crosswalks.filter(([x]) => x > 0);
+assert.equal(thanhNienCrossings.length, 2);
+for (const row of thanhNienCrossings) {
   const cross = unpack(row);
   const [a, b] = [cross[0], cross.at(-1)];
   const nearest = Math.min(...dividers.flat().map(([x, z]) => distToLine(x, z, [a, b])));
@@ -238,6 +239,23 @@ assert.equal(cp2Asphalt.length, 1, 'Mặt nhựa nối hai lượt Lạc Long Qu
 assert.equal(cp2Medians.length, 1, 'Dải cây Lạc Long Quân có đầu sau lối sang đường');
 const cp2Road = unpack(cp2Asphalt[0]);
 const cp2Median = unpack(cp2Medians[0], 1);
+const roundaboutPanel = frontage.carriageways.find(([x, z]) => x === -11084 && z === -14290);
+assert.ok(roundaboutPanel, 'Có mặt nhựa nối các nhánh ở vòng xuyến Nguyễn Hoàng Tôn');
+const roundaboutSurface = unpack(roundaboutPanel);
+const roundaboutIslands = frontage.medians.filter(([kind, x, z]) =>
+  kind === ISLE && x >= -11240 && x <= -10700 && z >= -15250 && z <= -13300).map(row => unpack(row, 1));
+assert.equal(roundaboutIslands.length, 4, 'Giữ đảo giữa và ba khoảnh phân cách');
+assert.ok(roundaboutIslands.some(poly => contains(poly, -1088.9, -1476.1)), 'Đảo chính nằm giữa vòng xuyến');
+const lacLongQuanCrossings = frontage.crosswalks.filter(([x]) => x < 0).map(row => unpack(row));
+assert.equal(lacLongQuanCrossings.length, 2);
+for (const [a, b] of lacLongQuanCrossings) {
+  for (const t of [0.2, 0.5, 0.8]) {
+    const x = a[0] + t * (b[0] - a[0]);
+    const z = a[1] + t * (b[1] - a[1]);
+    assert.ok(contains(roundaboutSurface, x, z) && !roundaboutIslands.some(poly => contains(poly, x, z)),
+      'Vạch qua đường nằm trên nhựa và chừa ngoài đảo');
+  }
+}
 const alleyRoof = frontage.blocks.find(([levels, , , roof, x, z]) => levels === 1 && roof === 6 && x === 230 && z === -16670);
 assert.ok(alleyRoof, 'Dãy mái thấp phía tây nam Ngõ 52 Tô Ngọc Vân');
 const alleyRoofPoints = unpack(alleyRoof, 4);
@@ -355,6 +373,13 @@ for (const [id, turnCount, codes] of [
     const houseSide = road.at(at, MID - 14);
     assert.ok(inWater(pondSide.x, pondSide.z) && !inWater(houseSide.x, houseSide.z),
       'Ao nằm bên phải khi chạy về phía Quảng Khánh');
+  }
+  if (id === 'hm') {
+    for (let s = 3504; s <= 3583; s++) {
+      const { x, z } = road.at(s);
+      assert.ok(contains(roundaboutSurface, x, z) && !roundaboutIslands.some(poly => contains(poly, x, z)),
+        'Tim cung HM qua mặt nhựa và đi ngoài các đảo');
+    }
   }
   const somerset = passes.filter(pass => pass.name === 'Somerset West Point');
   assert.equal(somerset.length, id === '5k' ? 1 : 0, 'Somerset là mốc tại nút rẽ của 5 km');
