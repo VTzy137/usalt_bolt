@@ -716,6 +716,7 @@ body.touch .speed { min-width: 66px; }
   #hudOptions[aria-expanded='false'] + .icons { display: none; }
   .icons {
     position: absolute;
+    z-index: 2;
     right: 0;
     width: min(248px, calc(100vw - 24px));
     padding: 5px;
@@ -732,9 +733,27 @@ body.touch .speed { min-width: 66px; }
   #picker .course-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #picker .course-options button, #picker #fsSky button { min-height: 44px; }
 }
+@media (max-height: 510px) and (orientation: landscape) and (pointer: coarse) {
+  .tr { width: 154px; }
+  #map { width: 154px; height: 83px; }
+  .icons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .solo #clock { font-size: 30px; }
+  .solo #air { font-size: 15px; }
+  body.touch { --tour-stick-width: 77px; }
+  .tour-touch #stick { bottom: calc(var(--tour-height, 150px) + 8px + env(safe-area-inset-bottom)); }
+  .tour-touch #knob { inset: 22px; }
+}
 @media (max-width: 350px) {
   #tourControl { font-size: 14px; }
   #tour .tour-row button, #tourExtras summary { padding-inline: 6px; }
+  body.touch .solo #place:not([data-kind='water']) {
+    left: calc(var(--touch-stick-left) + var(--tour-stick-width) + 8px);
+    right: env(safe-area-inset-right);
+    width: max-content;
+    max-width: calc(100% - var(--touch-stick-left) - var(--tour-stick-width) - 16px);
+    margin-inline: auto;
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #count.pop { animation-name: none; }
