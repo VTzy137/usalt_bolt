@@ -266,6 +266,16 @@ const roundaboutSurface = unpack(roundaboutPanel);
 const roundaboutIslands = frontage.medians.filter(([kind, x, z]) =>
   kind === ISLE && x >= -11240 && x <= -10700 && z >= -15250 && z <= -13300).map(row => unpack(row, 1));
 assert.equal(roundaboutIslands.length, 4, 'Giữ đảo giữa và ba khoảnh phân cách');
+const lacLongQuanNorth = frontage.carriageways.find(([x, z]) => x === -10754 && z === -15439);
+assert.ok(lacLongQuanNorth, 'Nối nhựa hai lượt phía bắc vòng xuyến');
+const northAsphalt = unpack(lacLongQuanNorth);
+const northMedian = roundaboutIslands.find(poly => contains(poly, -1039, -1642.5));
+assert.ok(northMedian && contains(northMedian, -1070, -1533) && contains(northMedian, -1000.9, -1777.5),
+  'Dải giữa nối liền qua Ngõ 677');
+const laneAtAlley = { x: -1016, z: -1763 };
+assert.ok(frontage.land.some(([kind, ...coords]) => kind === 5 &&
+  contains(unpack(coords), laneAtAlley.x, laneAtAlley.z)), 'Nền lát ở miệng Ngõ 677');
+assert.ok(!contains(northMedian, laneAtAlley.x, laneAtAlley.z));
 assert.ok(roundaboutIslands.some(poly => contains(poly, -1088.9, -1476.1)), 'Đảo chính nằm giữa vòng xuyến');
 const lacLongQuanCrossings = frontage.crosswalks.filter(([x]) => x < 0).map(row => unpack(row));
 assert.equal(lacLongQuanCrossings.length, 2);
@@ -372,6 +382,13 @@ for (const [id, turnCount, codes] of [
     assert.match(guide.detail, /Phía trước/);
   }
   if (id === 'hm') {
+    for (let s = 3620; s <= 4010; s++) {
+      for (const offset of [-3.5, 0, 3.5]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(contains(northAsphalt, x, z) && !contains(northMedian, x, z),
+          `Làn chạy ở ngoài dải giữa Lạc Long Quân tại mét ${s}`);
+      }
+    }
     for (let s = 3153; s <= 3162; s++) {
       const { x, z } = road.at(s);
       assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Tim đổi lượt qua khe dải phân cách');

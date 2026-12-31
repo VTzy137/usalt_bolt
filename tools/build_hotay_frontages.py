@@ -330,6 +330,34 @@ NGUYEN_HOANG_TON_EXIT = (
     (-1081.9, -1514.7), (-1073.2, -1544.0), (-1059.9, -1544.1),
     (-1067.1, -1517.8), (-1068.8, -1510.9),
 )
+# Phía bắc vòng xuyến: mặt nhựa hai lượt, dải cây giữa và vỉa hè theo Esri z19.
+LAC_LONG_QUAN_NORTH_ASPHALT = (
+    (-1075.4, -1543.9), (-1063.2, -1587.4), (-1046.3, -1647.5), (-1029.8, -1706.2),
+    (-1013.0, -1764.8), (-992.1, -1839.5), (-980.4, -1882.3), (-964.2, -1941.1),
+    (-946.8, -1936.2), (-963.6, -1877.5), (-975.2, -1834.8), (-1009.3, -1714.8),
+    (-1029.0, -1648.3), (-1048.1, -1581.7), (-1060.1, -1539.6),
+)
+LAC_LONG_QUAN_NORTH_PAVING = (
+    ((-1047.8, -1650.2), (-1048.3, -1655.8), (-1046.9, -1661.5),
+     (-1043.1, -1665.8), (-1042.1, -1663.3), (-1045.4, -1651.5)),
+    ((-1016.9, -1758.1), (-1020.7, -1762.1), (-1019.4, -1767.7),
+     (-1013.8, -1771.9), (-1012.4, -1767.8), (-1014.8, -1759.5)),
+    ((-1048.3, -1574.8), (-1047.6, -1581.3), (-1045.6, -1587.3),
+     (-1042.1, -1587.5), (-1041.9, -1577.9), (-1045.3, -1573.1)),
+)
+LAC_LONG_QUAN_NORTH_WALKS = (
+    ((-1055.0, -1546.4), (-1048.1, -1570.4)),
+    ((-1039.9, -1598.1), (-1026.5, -1644.7), (-1011.1, -1696.5), (-996.5, -1748.6)),
+    ((-992.3, -1763.0), (-987.0, -1781.6), (-985.0, -1788.5)),
+)
+LAC_LONG_QUAN_NORTH_TREES = (
+    (-1055.5, -1585.2, 5), (-1050.9, -1601.2, 5), (-1044.3, -1625.3, 5),
+    (-1039.0, -1642.5, 5), (-1031.9, -1667.3, 5), (-1027.7, -1683.1, 5),
+    (-1020.9, -1705.7, 5), (-1016.0, -1723.9, 5), (-1010.5, -1743.1, 5), (-1000.9, -1777.5, 5),
+    (-1050.2, -1561.3, 1), (-1038.6, -1599.5, 2), (-1033.0, -1621.2, 1),
+    (-1024.4, -1650.2, 1), (-1016.6, -1677.4, 2), (-1012.0, -1692.5, 1),
+    (-1002.5, -1724.6, 1), (-998.0, -1742.4, 2), (-989.7, -1770.3, 1),
+)
 NGUYEN_HOANG_TON_ISLANDS = (
     tuple((-1088.9 + 8.6 * math.cos(i * math.tau / 28), -1476.1 + 8.6 * math.sin(i * math.tau / 28))
           for i in range(28)),
@@ -337,8 +365,11 @@ NGUYEN_HOANG_TON_ISLANDS = (
      (-1117.1, -1351.1), (-1121.5, -1333.3)),
     ((-1115.2, -1373.2), (-1112.5, -1375.2), (-1100.8, -1426.0), (-1099.7, -1424.6),
      (-1100.6, -1416.7), (-1112.0, -1374.6), (-1114.6, -1372.8)),
-    ((-1075.1, -1524.5), (-1069.0, -1544.1), (-1065.0, -1544.3),
-     (-1072.3, -1518.7), (-1073.9, -1516.5), (-1076.0, -1516.9)),
+    ((-1075.1, -1524.5), (-1069.0, -1544.1), (-1053.9, -1597.8),
+     (-1037.1, -1656.4), (-1021.3, -1712.4), (-1007.1, -1763.1), (-999.1, -1792.0),
+     (-995.1, -1790.8), (-1003.1, -1762.0), (-1017.3, -1711.3), (-1033.1, -1655.2),
+     (-1049.9, -1596.6), (-1065.0, -1544.3), (-1072.3, -1518.7),
+     (-1073.9, -1516.5), (-1076.0, -1516.9)),
 )
 # Hai vạch trên Lạc Long Quân, theo vị trí OSM 702902978 và 702906545.
 # Đầu mút mở tới mép vạch trên ảnh Esri, qua cả hai lượt đường.
@@ -654,6 +685,7 @@ def main():
     carriageways = out.setdefault("carriageways", [])
     for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), packed(XUAN_DIEU_ASPHALT),
                   packed(NGUYEN_HOANG_TON_APPROACH), packed(NGUYEN_HOANG_TON_JUNCTION), packed(NGUYEN_HOANG_TON_EXIT),
+                  packed(LAC_LONG_QUAN_NORTH_ASPHALT),
                   *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
@@ -683,14 +715,16 @@ def main():
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
+    out["land"].extend([5, *packed(poly)] for poly in LAC_LONG_QUAN_NORTH_PAVING)
     out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
-                       *([round(width * 10), *packed(path)] for width, path in QUANG_KHANH_WALKS)]
+                       *([round(width * 10), *packed(path)] for width, path in QUANG_KHANH_WALKS),
+                       *([24, *packed(path)] for path in LAC_LONG_QUAN_NORTH_WALKS)]
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
                                            *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
-                                           *TAY_HO_ALLEY_TREES)
+                                           *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
