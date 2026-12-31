@@ -261,6 +261,29 @@ TAY_HO_CP11_TREES = (
     (17.8, -953.5, 2), (12.6, -962.6, 1),
 )
 
+# Khoảng nền sáng trước lối vào nhà và hai cụm tán ở phía Đặng Thai Mai,
+# đọc từ ảnh Esri z19. Chừa miệng 1070139060 và dải quanh tim 1560192594.
+TAY_HO_ALLEY_LAND = (
+    (5, ((176.3, -996.7), (175.8, -1000.5), (180.2, -1005.0), (186.9, -1006.6),
+         (193.1, -1003.9), (194.0, -1002.2), (184.1, -996.1))),
+    (5, ((228.7, -1016.1), (233.2, -1018.7), (235.5, -1020.1), (237.6, -1015.5),
+         (235.4, -1011.1), (232.1, -1012.2))),
+    (5, ((110.6, -954.5), (107.2, -957.3), (110.6, -961.7), (117.8, -964.5),
+         (123.4, -961.7), (122.9, -961.1), (114.5, -956.5))),
+    (1, ((166.3, -977.3), (185.8, -988.3), (188.0, -976.7), (193.1, -960.1),
+         (199.2, -942.4), (198.1, -929.6), (186.9, -940.7), (175.8, -962.3))),
+    (1, ((198.1, -997.2), (215.9, -1008.3), (227.1, -1010.0), (234.3, -1000.5),
+         (243.8, -987.2), (253.2, -975.0), (257.7, -960.6), (250.5, -951.2),
+         (236.5, -939.6), (226.5, -931.8), (213.7, -941.2), (207.6, -958.4),
+         (201.4, -976.2))),
+)
+TAY_HO_ALLEY_TREES = (
+    (171.3, -975.0, 1), (179.7, -978.9, 0), (183.0, -965.6, 1),
+    (202.0, -988.9, 2), (210.9, -997.8, 1), (219.3, -1002.8, 0),
+    (231.5, -993.9, 1), (220.4, -984.5, 0), (227.6, -972.8, 1),
+    (242.1, -966.7, 0), (231.0, -951.2, 1),
+)
+
 # Giữa hai tim Lạc Long Quân OSM 477077960 và 691593541.
 # Đầu dải trồng cây chừa lối sang đường 703154921 gần Ngõ 579.
 LAC_LONG_QUAN_CP2_ASPHALT = (
@@ -648,10 +671,11 @@ def main():
     out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
                        *([round(width * 10), *packed(path)] for width, path in QUANG_KHANH_WALKS)]
-    out["land"].extend([kind, *packed(poly)] for kind, poly in TAY_HO_CP11_LAND)
+    out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
-                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *TAO_SACH_TREES)
+                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *TAO_SACH_TREES,
+                                           *TAY_HO_ALLEY_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

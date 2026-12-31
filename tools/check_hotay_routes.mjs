@@ -405,6 +405,26 @@ for (const [id, turnCount, codes] of [
       const p = road.at(s, MID + road.lateral(s) * HALF_W);
       assert.ok(!contains(grove, p.x, p.z), 'Bãi cây dừng trước mép làn chạy');
     }
+    const alleyStarts = new Set(['1763,-9967', '2287,-10161', '1106,-9545', '1663,-9773', '1981,-9972']);
+    const alleyLand = frontage.land.filter(([, x, z]) => alleyStarts.has(`${x},${z}`));
+    const alleyAprons = alleyLand.filter(([kind]) => kind === 5).map(row => unpack(row, 1));
+    const alleyGroves = alleyLand.filter(([kind]) => kind === 1).map(row => unpack(row, 1));
+    assert.equal(alleyAprons.length, 3, 'Ba khoảng nền lát trước lối vào Đường Tây Hồ');
+    assert.equal(alleyGroves.length, 2, 'Hai khoảnh tán chừa khoảng mở về Đặng Thai Mai');
+    for (let s = 1510; s <= 1710; s++) {
+      const centre = road.at(s);
+      assert.ok(!alleyAprons.some(poly => contains(poly, centre.x, centre.z)), 'Tim chạy tách khỏi nền lát');
+      for (const offset of [-HALF_W, HALF_W]) {
+        const edge = road.at(s, MID + offset);
+        assert.ok(!alleyGroves.some(poly => contains(poly, edge.x, edge.z)), 'Cỏ chừa hai mép làn chạy');
+      }
+    }
+    const alleyTrees = [];
+    for (let i = 0; i < frontage.trees.length; i += 3) {
+      const [x, z] = frontage.trees.slice(i, i + 2).map(n => n / 10);
+      if (alleyGroves.some(poly => contains(poly, x, z))) alleyTrees.push([x, z]);
+    }
+    assert.equal(alleyTrees.length, 11, 'Chỉ thêm cây trong hai khoảnh theo ảnh');
   }
   if (id !== '5k') {
     const pagoda = passes.filter(pass => pass.id === 'hotay-taosach');
