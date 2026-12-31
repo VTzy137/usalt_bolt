@@ -233,4 +233,12 @@ python3 tools/refine_bacninh_trees.py public/bacninh.json --cache /tmp/bacninh-i
 
 `node tools/check_bacninh_route.mjs` kiểm tra lần lượt địa danh, cột mốc và từng mét trên tuyến mô phỏng.
 
-Sau khi cập nhật `public/bacninh.json`, chạy `node tools/build_bacninh_half.mjs` để tạo lại tuyến 21 km. Tệp tuyến riêng dùng chung phố, nhà và địa danh của bản đồ Bắc Ninh. Vị trí quay đầu, vạch và các trạm được đối chiếu theo sơ đồ cự ly. [Ngày giải và các cự ly](https://baobacninhtv.vn/bg2/tp-bac-giang-nhip-song-do-thi/giai-chay-bac-ninh-legacy-marathon-dau-chan-mien-quan-ho-lan-thu-3-dien-ra-ngay-10-1-2027-postid459891.bbg).
+Bốn tuyến Bắc Ninh 5, 10, 21 và 42 km dùng chung dữ liệu phố trong `public/bacninh.json`. Để tạo lại tim đường, tải GPX về một thư mục theo tên `5.gpx`, `10.gpx`, `21.gpx`, `42.gpx`. [GPX và sơ đồ của ban tổ chức](https://drive.google.com/drive/folders/1SMwqWiUEoKnfvSW8Tdo5cUu1ysOxEitt).
+
+Dùng kết quả JSON từ truy vấn Overpass `[out:json];way[highway][name](21.160,106.046,21.217,106.085);out tags geom;` để gắn tên phố.
+
+```sh
+python3 tools/build_bacninh_routes.py /tmp/bacninh-gpx /tmp/bacninh-streets.json
+```
+
+Giao diện chia mốc theo cự ly công bố. Trạm, y tế và chốt cắt giờ lấy theo sơ đồ và được đặt theo km dọc GPX. Vị trí đặt bàn ngoài thực tế có thể chênh so với mô phỏng.

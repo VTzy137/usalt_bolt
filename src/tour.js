@@ -74,7 +74,7 @@ export class Tour {
     $('tour').hidden = false;
     $('tourHint').hidden = !!this.game.store.tourHintSeen;
     $('tourExtras').open = false;
-    $('tourPlanBtn').hidden = !!event.map;
+    $('tourPlanBtn').hidden = !event.followPlan;
     $('tourPlan').hidden = !event.followPlan;
     $('tourControl').hidden = !event.followPlan;
     for (const b of $('tourRate').children) if (b.dataset.x > 1) b.title = `Cả cung đường mất khoảng ${Math.round(event.distance / event.cruise / b.dataset.x / 60)} phút`;

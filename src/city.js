@@ -474,8 +474,6 @@ export class City {
     if (road) {
       buildFences(tiles, data, road, this.gaps, ads.rao);
       this.buildCrowd();
-      const arch = this.arch(0, 'XUẤT PHÁT', 'VỀ ĐÍCH');
-      tiles.push({ x: arch.position.x, z: arch.position.z, r: 10, g: arch });
     }
     this.marks = buildMarks(data.marks, this.U.uTime);
     for (const m of this.marks) tiles.push({ x: m.position.x, z: m.position.z, r: 60, g: m, landmark: true });
@@ -526,10 +524,8 @@ export class City {
     });
     this.gate?.removeFromParent();
     Object.assign(this, { routeId: id, route, road: route.road, passes: route.passes, stops: route.stops });
-    if (!this.baseCourse) {
-      this.gate = this.arch(0, 'XUẤT PHÁT', 'VỀ ĐÍCH', colors);
-      this.root.add(this.gate);
-    }
+    this.gate = this.arch(0, 'XUẤT PHÁT', 'VỀ ĐÍCH', colors);
+    this.root.add(this.gate);
     this.chart = this.drawChart();
   }
 

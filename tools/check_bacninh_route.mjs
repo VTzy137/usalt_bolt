@@ -54,14 +54,6 @@ for (let s = 0; s <= road.length; s++) {
 assert.ok(longestStep < 1.5, `Bước lưới dài ${longestStep} m`);
 console.log(`Đợt 3: quét từng mét trên ${road.length} m. Bước lưới lớn nhất ${longestStep.toFixed(2)} m.`);
 
-const half = JSON.parse(readFileSync(new URL('../public/bacninh/hm.json', import.meta.url)));
-const halfRoad = new Road(half.route, half.length);
-const [turn, kind] = half.features[0];
-assert.equal(half.distance, RACES.bnhm.distance);
-assert.equal(kind, 'turn');
-assert.ok(turn > 10000 && turn < 10900);
-assert.equal(half.streets.findLast(([s]) => s <= turn)[1], 'Huyền Quang');
-assert.ok(Math.abs(halfRoad.yaw[turn + 12] - halfRoad.yaw[turn - 12]) > 2.7);
 const junction = { x: -75.97, z: 836.64 };
 const nearJunction = ({ x, z }) => Math.hypot(x - junction.x, z - junction.z);
 const crossings = data.crosswalks.map(row => unpack(row)).filter(line =>
@@ -71,7 +63,6 @@ for (const [[x, z], [a, b]] of crossings) {
   const width = Math.hypot(x - a, z - b);
   assert.ok(width > 30 && width < 50, 'Vạch sang đường phủ bề rộng đường ở nút giao');
 }
-assert.ok(nearJunction(halfRoad.at(turn)) < 15, 'Quay trong lòng nút giao');
 assert.ok(data.zebra.every(s => nearJunction(road.at(s)) > 17), 'Dùng vạch qua đường đã đối chiếu tại nút giao');
 let openFenceSamples = 0;
 for (const [side, mask] of data.fence.entries()) {
@@ -158,15 +149,6 @@ for (const { x, z, s } of [{ x: 666.15, z: 835.60, s: 6656 }, { x: 689.65, z: 91
   assert.equal(data.fence[0][s / 2], '0', 'Chừa rào ở miệng ngõ');
   assert.ok(data.zebra.every(at => distance(road.at(at)) > 18), 'Không đặt vạch tự sinh ở miệng ngõ');
 }
-const college = locateLandmarks(halfRoad, data.marks).passes.filter(p => p.name === 'Trường Cao đẳng Sư phạm Bắc Ninh');
-assert.equal(college.length, 2);
-for (const [i, pass] of college.entries()) {
-  const runner = halfRoad.at(pass.s);
-  const guide = guideAt([{ ...pass, p: pass.s, kind: 'place' }],
-    { ...runner, progress: pass.s, head: runner.yaw, back: false });
-  assert.ok(Math.abs(pass.s - [6743, 14294][i]) < 6 && pass.dist < 65);
-  assert.match(guide.detail, i ? /^Bên phải/ : /^Bên trái/);
-}
 for (const { x, z, radius, visits } of [
   { x: 815.28, z: 1271.51, radius: 22.4, visits: [7116, 23810] },
   { x: 884.01, z: 1487.03, radius: 18.2, visits: [7344, 23584] },
@@ -209,44 +191,6 @@ for (const [x, z] of yards) {
   assert.ok(data.land.some(row => row[0] === 5 && unpack(row, 1).every(([a, b]) =>
     Math.hypot(x - a, z - b) < 14)), 'Có sân lát trong khu cơ quan Lý Thái Tông');
 }
-assert.deepEqual(half.stations, [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975]);
-assert.deepEqual(half.services, [0, 3000, 5500, 8000, 13100, 15600, 18100, 21097.5].map(s => [s, 'Y tế']));
-for (const event of [RACES.bnhm, RACES.bnhmwalk]) {
-  assert.equal(event.startHour, 4.5);
-  assert.equal(event.start, '04:30');
-  assert.equal(event.close, '08:00');
-}
-assert.ok(!half.streets.some(([, name]) => ['Nguyễn Văn Cừ', 'Lạc Long Quân', 'Vua Bà'].includes(name)));
-for (const s of [7823, 8000, 12926, 13203]) {
-  assert.equal(half.streets.findLast(([at]) => at <= s)?.[1], 'Ven hồ Văn Miếu');
-}
-assert.ok(Math.hypot(halfRoad.x[0] - road.x[0], halfRoad.z[0] - road.z[0]) < 0.1);
-assert.ok(Math.abs(halfRoad.yaw[0] - road.yaw[0]) < 0.02);
-assert.ok(Math.hypot(halfRoad.x[half.length] - road.x[road.length], halfRoad.z[half.length] - road.z[road.length]) < 0.1);
-let halfStep = 0;
-for (let s = 1; s <= halfRoad.length; s++) {
-  halfStep = Math.max(halfStep, Math.hypot(halfRoad.x[s] - halfRoad.x[s - 1], halfRoad.z[s] - halfRoad.z[s - 1]));
-}
-assert.ok(halfStep < 1.3);
-const visits = locateLandmarks(halfRoad, data.marks).passes;
-const statuePasses = visits.filter((p) => p.id === 'statue');
-assert.equal(statuePasses.length, 4);
-const statueWindows = [[1300, 1400], [1900, 2050], [19050, 19150], [19650, 19800]];
-for (const [i, pass] of statuePasses.entries()) {
-  const [from, to] = statueWindows[i];
-  assert.ok(pass.s >= from && pass.s <= to && pass.dist < 32, `Tượng đài · lượt ${i + 1}`);
-  const { x, z, yaw } = halfRoad.at(pass.s);
-  assert.ok((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw) > 0, `Tượng đài bên trái · lượt ${i + 1}`);
-}
-const lakePasses = visits.filter((p) => p.id === 'lake');
-const lakeWindows = [[8250, 8550, -1], [9250, 9550, -1], [11450, 11750, 1], [12500, 12800, 1]];
-assert.equal(lakePasses.length, lakeWindows.length);
-for (const [i, pass] of lakePasses.entries()) {
-  const [from, to, side] = lakeWindows[i];
-  assert.ok(pass.s >= from && pass.s <= to, `Hồ Văn Miếu · lượt ${i + 1}`);
-  const { x, z, yaw } = halfRoad.at(pass.s);
-  assert.ok(side * ((pass.x - x) * Math.cos(yaw) - (pass.z - z) * Math.sin(yaw)) > 0, 'Đúng bên hồ theo chiều chạy');
-}
 const lakeShore = data.walkways.map(row => unpack(row, 1)).find(line =>
   line[0][0] > 200 && line[0][1] > 2000 && line.at(-1)[0] > 600 && line.length > 10);
 assert.ok(lakeShore, 'Lối dạo sát mép nam Hồ Văn Miếu');
@@ -263,16 +207,6 @@ const westParkWalk = data.walkways.map(row => unpack(row, 1)).find(line =>
   Math.hypot(line[0][0] - 10.2, line[0][1] - 1957.7) < 0.3);
 assert.ok(westParkWalk && Math.hypot(westParkWalk.at(-1)[0] - 228.6, westParkWalk.at(-1)[1] - 2035.4) < 0.3,
   'Lối dạo phía tây bám hai đầu tim OSM');
-for (const [s, side] of [[8710, 1], [12315, -1]]) {
-  const { x, z, yaw } = halfRoad.at(s);
-  assert.ok(westParkWalk.some(([a, b]) => Math.hypot(a - x, b - z) < 16 &&
-    side * (-(a - x) * Math.cos(yaw) + (b - z) * Math.sin(yaw)) > 8), 'Lối dạo nằm về phía hồ ở cả hai chiều');
-}
-for (const [s, side] of [[8400, -1], [12650, 1]]) {
-  const { x, z, yaw } = halfRoad.at(s);
-  assert.ok(lakeShore.some(([a, b]) => Math.hypot(a - x, b - z) < 30 &&
-    side * ((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) > 10), 'Lối dạo tách khỏi đường chạy, về phía hồ');
-}
 const shelters = data.marks.filter(([id, name]) => id === 'lakeShelter' && !name);
 assert.equal(shelters.length, 3);
 assert.ok(shelters.some(([, , x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 0.2),
@@ -323,4 +257,44 @@ for (const [outbound, inbound, parkSide] of [
 assert.ok(data.land.some(([kind, ...ring]) => kind === 5 && unpack(ring).length > 5 &&
   unpack(ring).every(([x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 12)),
   'Sân lát tách khỏi đường chạy tại chòi Nguyễn Trãi');
-console.log(`Bắc Ninh 21 km: quay đầu Huyền Quang ở km ${(turn / 1000).toFixed(2)}, ${half.stations.length} mốc tiếp sức, bốn lượt qua Tượng đài và Hồ Văn Miếu.`);
+
+// The city assets above have stable world coordinates. These checks cover the new live courses.
+const courses = [
+  [RACES.bn5walk, 5210, [[696.8, 179.7]], '08:00', '09:30', 4, 2],
+  [RACES.bn10walk, 10383, [[1431, 335]], '06:30', '08:30', 8, 4],
+  [RACES.bnhm, 21486, [[338.2, 560.9]], '04:30', '08:00', 16, 8],
+  [RACES.bnwalk, 42308, [[333.5, 562.9], [-1615.2, -3409.3], [334.8, 562.8]], '03:00', '09:30', 30, 16],
+];
+for (const [event, measured, turns, start, close, stations, medical] of courses) {
+  const track = JSON.parse(readFileSync(new URL(`../public/bacninh/${event.routeId}.json`, import.meta.url)));
+  assert.equal(track.distance, event.distance);
+  assert.equal(track.measured, measured);
+  assert.equal(track.route.length / 2, Math.ceil(track.length / 3) + 1);
+  const course = new Road(track.route, track.length);
+  assert.equal(event.start, start);
+  assert.equal(event.close, close);
+  assert.equal(event.stations.length, stations);
+  assert.equal(event.services.length, medical);
+  assert.equal(event.stations[0], 0);
+  assert.equal(event.stations.at(-1), event.distance / 1000);
+  for (const [s] of event.services) assert.ok(event.stations.includes(s / 1000));
+  assert.equal(track.streets[0][1], 'Lý Thái Tông');
+  assert.equal(track.features.length, turns.length);
+  for (const [i, [s, label]] of track.features.entries()) {
+    const [x, z] = turns[i];
+    const p = course.at(s);
+    assert.equal(label, 'turn');
+    assert.ok(Math.hypot(p.x - x, p.z - z) < 10, `${event.label} quay đầu ở km ${s / 1000}`);
+    const heading = course.yaw[s + 23] - course.yaw[s - 23];
+    assert.ok(Math.cos(heading) < -0.8, `${event.label} đổi hướng ở km ${s / 1000}`);
+  }
+  for (let s = 0; s < course.n; s++) {
+    assert.ok(Number.isFinite(course.yaw[s]), `${event.label} tại ${s} m`);
+    if (s) assert.ok(Math.hypot(course.x[s] - course.x[s - 1], course.z[s] - course.z[s - 1]) < 1.3);
+  }
+  const a = course.at(0);
+  const b = course.at(course.length);
+  assert.ok(Math.hypot(a.x - 1221, a.z + 167) < 9 && Math.hypot(a.x - b.x, a.z - b.z) < 6);
+}
+assert.deepEqual(RACES.bnwalk.cots, [[24.9, '06:45'], [25.9, '07:00'], [36.4, '08:35']]);
+console.log('Bắc Ninh 2027: kiểm tra tim GPX, điểm quay đầu, các trạm, giờ giải và từng mét của cả bốn cự ly.');

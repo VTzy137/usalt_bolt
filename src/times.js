@@ -26,7 +26,7 @@ const DUSK = {
   sky: '#bccaec', gnd: '#7c6c6a', hemi: 2, fog: '#5d6286', near: 105, far: 430, stars: 0.45, lamp: '#fff8ea', glow: 0.75, night: 0.85,
 };
 
-// Ngoài phố lúc 3:30: hết khán đài sáng đèn, ngoài đèn đường (lamps.js) còn ánh sáng thành phố hắt lên trời nên vẫn thấy lờ mờ.
+// Ngoài phố lúc 03:00: hết khán đài sáng đèn, ngoài đèn đường (lamps.js) còn ánh sáng thành phố hắt lên trời nên vẫn thấy lờ mờ.
 const DEEP = {
   top: '#070d1c', hor: '#1f2a41', cloud: '#182135', sun: '#b7c7ee', sunI: 0.8, dir: [0.42, 0.86, 0.28],
   sky: '#7483ab', gnd: '#54463a', hemi: 1.05, fog: '#172033', near: 50, far: 360, stars: 0.8, lamp: '#ffffff', glow: 0.95, night: 1,
@@ -65,7 +65,7 @@ const STREET_FIRST_LIGHT = {
   sky: '#9da9c1', gnd: '#696057', hemi: 1.62, fog: '#393f51',
 };
 
-export const START_HOUR = 3.5; // giờ của sơ đồ 42 km đang mô phỏng
+export const START_HOUR = 3; // giờ của sơ đồ 42 km đang mô phỏng
 // Ở Bắc Ninh ngày 10/1: trời bắt đầu hửng khoảng 5:43, mặt trời mọc khoảng 6:35.
 const DAY = [[5.35, TIMES.night], [5.95, DUSK], [6.5, TIMES.dawn], [7.7, TIMES.day]];
 // Mặt trời thấp hơn chân trời 12 độ lúc 5:44, 6 độ lúc 6:11.

@@ -204,7 +204,7 @@ export class Game {
     if (!was || !view) this.relight();
   }
 
-  /** Giờ trong ngày lúc này, tính từ 3:30 sáng. Xem đường thì là giờ chạy tới chỗ đang đứng nếu theo đúng kế hoạch. */
+  /** Giờ trong ngày lúc này, tính từ giờ xuất phát. Xem đường thì là giờ chạy tới chỗ đang đứng nếu theo đúng kế hoạch. */
   get hour() {
     if (this.event.solo) return this.tour.hourAt(this.player.progress);
     return (this.event.startHour ?? START_HOUR) + (this.time * this.event.scale) / 3600;
@@ -228,7 +228,7 @@ export class Game {
       const { hour } = this;
       const air = this.plan.sky(hour);
       mm = air.rain;
-      if (!this.event.routeId) t = veil(t, air);
+      if (this.event.followPlan) t = veil(t, air);
       // Nước còn đọng sau khi tạnh, lượng mưa cũ giảm ảnh hưởng theo thời gian.
       this.roadWet = clamp(Math.max(mm, this.plan.sky(hour - 0.25).rain * 0.55, this.plan.sky(hour - 0.5).rain * 0.22) * 1.25, 0, 1);
       this.city.setTime(t, solar ? 0.65 : 0.35 + 0.5 * clamp((hour - 4.6) / 1.2, 0, 1), this.roadWet);
@@ -316,7 +316,7 @@ export class Game {
     if (this.loading) return;
     this.sound.start();
     const base = RACES[this.store.mode];
-    const plan = base?.map ? makeCoursePlan(this.store.me, base) : base?.city ? makePlan(this.store.me, this.store.prep) : null;
+    const plan = base?.followPlan ? makePlan(this.store.me, this.store.prep) : base?.city ? makeCoursePlan(this.store.me, base) : null;
     const event = base ? tuned(base, plan ? { ...this.store.me, pace: plan.mean } : this.store.me) : FREE;
     this.studio = null;
     let city;
@@ -339,8 +339,9 @@ export class Game {
         if (city?.route) {
           event.features = city.route.features;
           event.aid = Object.fromEntries(event.features.filter(([, label]) => label.startsWith('CP')).map(([s, label]) => [s / 1000, label]));
-          event.stations = city.route.stations ?? Object.keys(event.aid).map(Number).sort((a, b) => a - b);
-          event.services = city.route.services ?? [];
+          const checkpoints = Object.keys(event.aid).map(Number).sort((a, b) => a - b);
+          event.stations = city.route.stations ?? (checkpoints.length ? checkpoints : event.stations);
+          event.services = city.route.services ?? event.services ?? [];
         }
       } catch (e) {
         console.error(e);
@@ -1334,7 +1335,7 @@ export class Game {
     if (!this.way || !this.event.solo) return;
     const { me, prep } = this.store;
     const base = RACES[this.store.mode];
-    this.plan = base.map ? makeCoursePlan(me, base) : makePlan(me, prep);
+    this.plan = base.followPlan ? makePlan(me, prep) : makeCoursePlan(me, base);
     const { features, stations, aid, services } = this.event;
     Object.assign(this.event, tuned(base, { ...me, pace: this.plan.mean }), { features, stations, aid, services });
     this.tour.paint();

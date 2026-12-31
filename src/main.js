@@ -164,7 +164,7 @@ function refreshMenu() {
     : 'Tự điều khiển người chạy bằng bàn phím hoặc cần cảm ứng.';
   $('fsLevel').hidden = free || !!event.solo;
   $('fsSky').hidden = !event?.city;
-  $('skyRace').textContent = event?.map ? 'Ánh sáng theo giờ chạy' : 'Đúng giờ và thời tiết ngày chạy';
+  $('skyRace').textContent = event?.followPlan ? 'Đúng giờ và thời tiết ngày chạy' : 'Ánh sáng theo giờ chạy';
   $('fsTime').hidden = !!event?.city;
   $('goBtn').textContent = action;
   $('pickGo').textContent = action;
@@ -177,7 +177,6 @@ function refreshMenu() {
 function about(event, plan) {
   if (!event) return 'Không đối thủ, chạy khắp sân, sút bóng vào khung thành.';
   if (event.map) return `Xuất phát ${event.start} · Đóng đường ${event.close} · Giới hạn ${event.limit}.${event.cots.length ? ` Chốt km ${event.cots[0][0]} lúc ${event.cots[0][1]}.` : ''} Vị trí mốc và trạm được ước lượng theo sơ đồ giải.`;
-  if (event.followPlan) return 'Bản xem 42 km dùng sơ đồ và giờ cũ. Kéo thanh km để xem từng đoạn, hoặc dùng cần lái để chạy tay.';
   const { label, long, distance, cruise, legs, scale } = event;
   if (legs) return `${legs.length} đoạn đáng xem nhất, chạy theo pace của kế hoạch, mất khoảng ${lasts(distance * plan.mean / 1000)}.`;
   if (event.city) return `Chạy đủ từng mét theo pace của kế hoạch, mất khoảng ${lasts(plan.total)}; dừng lúc nào cũng được.`;

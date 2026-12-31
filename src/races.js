@@ -22,26 +22,32 @@ export const RACES = {
 };
 
 // ---------- cung Bắc Ninh Legacy Marathon ----------
-const KM = 42.195;
-
-// Dạo phố thì đặt trạm nước đúng chỗ in trên bản đồ của giải; cots: chốt cắt giờ [km, giờ đóng].
-const WATER = [1, 3, 4.5, 6, 7.5, 9, 10.3, 12.3, 14.6, 16.8, 18.8, 20.8, 22.3, 23.7, 25.3, 27.5, 28.5, 30, 31.5, 33.5, 35, 36.5, 37.5, 38, 39.5, 41.5];
-const COTS = [[18.5, '6:30'], [20.7, '6:55'], [26.7, '7:50'], [34, '8:45'], [37, '9:15']];
-
 // field: số người trong đoàn; gelEvery: bao nhiêu km có một bàn gel; sip: thể lực mỗi cốc nước hồi lại
 const city = {
-  city: true, cruise: 5, sprint: 6.4, tired: 3.6, split: 5, troubles: 3, gelEvery: 4.5, sip: 14, fuel: 0.58, gel: 15, cots: COTS,
+  city: true, cruise: 5, sprint: 6.4, tired: 3.6, split: 1, troubles: 0,
+  gelEvery: Infinity, sip: 14, fuel: 0.89, gel: 15, cots: [],
 };
-RACES.bnwalk = long('Bắc Ninh Legacy 42 km', KM, 1, {
-  ...city, solo: true, followPlan: true, sprint: 8, split: 0, troubles: 0, stations: WATER, gelEvery: 99, field: 700,
-});
 
-const bacNinhHalf = long('Bắc Ninh Legacy 21 km', 21.0975, 1, {
-  ...city, map: 'bacninh', routeId: 'hm', startHour: 4.5, start: '04:30', close: '08:00',
-  limit: '3 giờ 30 phút', split: 1, cots: [], stations: [], troubles: 0, field: 650, fuel: 0.89, gelEvery: Infinity,
-});
-RACES.bnhm = bacNinhHalf;
-RACES.bnhmwalk = { ...bacNinhHalf, solo: true, split: 0, field: 260 };
+const bacNinh = (id, km, startHour, start, close, limit, stations, medical, rest = {}) =>
+  long(`Bắc Ninh Legacy ${id === 'fm' ? 42 : Math.floor(km)} km`, km, 1, {
+    ...city, map: 'bacninh', routeId: id, startHour, start, close, limit,
+    stations, services: medical.map((km) => [km * 1000, 'Y tế']), ...rest,
+  });
+
+RACES.bn5walk = bacNinh('5k', 5, 8, '08:00', '09:30', '1 giờ 30 phút',
+  [0, 1.3, 3.7, 5], [0, 5], { solo: true, split: 0, field: 170 });
+RACES.bn10walk = bacNinh('10k', 10, 6.5, '06:30', '08:30', '2 giờ',
+  [0, 1.3, 3, 4, 6, 7, 8.7, 10], [0, 3, 7, 10], { solo: true, split: 0, field: 210 });
+RACES.bnhm = bacNinh('hm', 21.0975, 4.5, '04:30', '08:00', '3 giờ 30 phút',
+  [0, 1.3, 3, 4, 5.5, 6.8, 8, 9.8, 11.2, 13.1, 14.3, 15.6, 17.1, 18.1, 19.7, 21.0975],
+  [0, 3, 5.5, 8, 13.1, 15.6, 18.1, 21.0975], { field: 650 });
+RACES.bnhmwalk = { ...RACES.bnhm, solo: true, split: 0, field: 260 };
+RACES.bnwalk = bacNinh('fm', 42.195, 3, '03:00', '09:30', '6 giờ 30 phút',
+  [0, 0.7, 2, 3.5, 5, 6, 7.5, 9, 10.5, 11.7, 13.3, 14.5, 16.1, 18, 19.3, 21.5, 22.9, 24.8, 27.2, 28.5, 29.9, 31.4, 32.8, 34.2, 35.7, 37, 38.5, 39.6, 41.1, 42.195],
+  [0, 0.7, 3.5, 7.5, 10.5, 13.3, 16.1, 19.3, 21.5, 24.8, 27.2, 29.9, 34.2, 37, 39.6, 42.195], {
+    solo: true, followPlan: true, sprint: 8, split: 0, field: 700, fuel: 0.58,
+    cots: [[24.9, '06:45'], [25.9, '07:00'], [36.4, '08:35']],
+  });
 
 // Cùng một bản đồ, mỗi cự ly nạp tim đường và các trạm của riêng nó.
 for (const [id, distance, startHour, start, close, limit, cots, colors] of [

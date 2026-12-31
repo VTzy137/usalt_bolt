@@ -27,8 +27,13 @@ export class Road {
   constructor(packed, length, widths = null) {
     let p = unpack(packed);
     this.widths = widths ? Float32Array.from(widths, (v) => (v.charCodeAt(0) - 48) / 10) : null;
-    for (let k = 0; k < 2; k++) p = p.map((q, i) => (i && i < p.length - 1 ? [(p[i - 1][0] + 2 * q[0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * q[1] + p[i + 1][1]) / 4] : q));
     const at = p.map((_, i) => Math.min(i * 3, length));
+    for (let k = 0; k < 2; k++) p = p.map((q, i) => {
+      if (!i || i === p.length - 1) return q;
+      // Đoạn cuối có thể ngắn hơn 3 m, nên nội suy theo khoảng cách thật trước khi làm mượt.
+      const ratio = (at[i] - at[i - 1]) / (at[i + 1] - at[i - 1]);
+      return q.map((v, axis) => (v + p[i - 1][axis] * (1 - ratio) + p[i + 1][axis] * ratio) / 2);
+    });
     this.length = length;
 
     // chia nhỏ ra từng mét

@@ -28,7 +28,7 @@ const BODY = `
     <h3>Thời tiết sáng ${RACE_DAY_TEXT}</h3>
     ${opts('src', [['dubao', 'Theo dự báo'], ['tay', 'Tự chỉnh']], 2)}
     <p class="note" id="plCast" role="status"></p>
-    <div id="plHand">${slide('temp', 'Nhiệt độ lúc 3:30', LIMITS.temp)}${slide('hum', 'Độ ẩm', LIMITS.hum)}<fieldset><legend>Mưa</legend>${opts('rain', RAINS, 4)}</fieldset>
+    <div id="plHand">${slide('temp', `Nhiệt độ lúc ${clockText(START_HOUR)}`, LIMITS.temp)}${slide('hum', 'Độ ẩm', LIMITS.hum)}<fieldset><legend>Mưa</legend>${opts('rain', RAINS, 4)}</fieldset>
       <p class="note">Mấy ngày đầu tháng 1 các năm 2006 tới 2026, lúc 3 giờ sáng ở Bắc Ninh thường 9 tới 19°C. Khoảng một phần ba số sáng có mưa, gần như toàn mưa nhỏ.</p></div>
     <ol id="plHours"></ol>
   </section>

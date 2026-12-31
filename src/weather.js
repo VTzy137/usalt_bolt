@@ -13,9 +13,9 @@ const PLACE = 'latitude=21.18&longitude=106.07'; // trung tâm Bắc Ninh
 export const RAINS = [['khong', 'Không mưa', 0, 0.3], ['phun', 'Mưa phùn', 0.2, 0.95], ['nho', 'Mưa nhỏ', 1.2, 1], ['to', 'Mưa to', 8, 1]];
 export const LIMITS = { temp: [4, 32, 1], hum: [40, 100, 1] };
 
-// Sáng sớm mùa đông: gần như giữ nguyên tới 7 giờ rồi ấm dần. Độ lệch so với lúc 3:30, trung bình ngày 3 tới 17 tháng 1
+// Sáng sớm mùa đông: gần như giữ nguyên tới 7 giờ rồi ấm dần. Độ lệch so với lúc 03:00, trung bình ngày 3 tới 17 tháng 1
 // các năm 2006 tới 2026 (ERA5, lấy qua Open-Meteo). Cùng số liệu đó: lúc 3 giờ sáng thường 9 tới 19°C, giữa là 14°C.
-const DRIFT = [[3, 0.1], [3.5, 0], [4, -0.1], [5, -0.2], [6, -0.3], [7, -0.2], [8, 0.8], [9, 1.9], [10, 3], [11, 3.9]];
+const DRIFT = [[3, 0], [3.5, -0.1], [4, -0.2], [5, -0.3], [6, -0.4], [7, -0.3], [8, 0.7], [9, 1.8], [10, 2.9], [11, 3.8]];
 
 /** Nội suy trong bảng [[x, y1, y2...], ...]; ngoài bảng thì lấy đầu mút. */
 export function lerpRow(rows, x, i = 1) {
