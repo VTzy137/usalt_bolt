@@ -227,6 +227,14 @@ QUANG_KHANH_PARK_PAVING = (
 )
 # Ba mặt bằng cũ đè lên các sân tròn OSM 1558105856 và 1558105859.
 QUANG_KHANH_PARK_OLD_BLOCKS = {(-899, -7142), (-902, -6937), (-860, -6970)}
+
+# Bốn footprint nhỏ cũ lấn vào mặt nhựa từ lối rẽ Đường Tây Hồ tới lượt quay
+# đầu thứ nhất. Ảnh Esri và tim OSM 675058195 cho thấy dải mặt đường thông.
+QUANG_BA_TURN_OLD_BLOCKS = {(-247, -9949), (-846, -9717), (-1320, -9440), (-1578, -9276)}
+QUANG_BA_TURN_PAVING = (
+    ((-114.7, -955.7), (-104.4, -961.5), (-99.4, -958.2), (-110.0, -952.1)),
+    ((-150.5, -935.7), (-137.1, -942.6), (-133.5, -939.0), (-147.4, -931.3)),
+)
 # Hè và lan can trên bờ bắc ao, thấy trong ảnh Tiền Phong tháng 10/2025.
 # Đầu phía tây chừa khoảng mở tới lối xuống. Biên lát đọc theo ảnh Esri.
 QUANG_KHANH_POND_PAVING = (
@@ -665,6 +673,7 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in TAO_SACH_COURTYARDS)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
+    out["land"].extend([5, *packed(poly)] for poly in QUANG_BA_TURN_PAVING)
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -684,7 +693,7 @@ def main():
         if frontage:
             out["removedBlocks"].append(row[4:6])
             out["blocks"].append([*row[:4], *packed(frontage)])
-        elif key in QUANG_KHANH_PARK_OLD_BLOCKS:
+        elif key in QUANG_KHANH_PARK_OLD_BLOCKS or key in QUANG_BA_TURN_OLD_BLOCKS:
             out["removedBlocks"].append(row[4:6])
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
