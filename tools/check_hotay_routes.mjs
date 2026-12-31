@@ -198,6 +198,27 @@ for (const row of [...map.walls, ...map.shorePaving].filter(([kind]) => kind ===
   assert.ok(unpack(row, 1).every(([x, z]) => x <= -200 || x >= -178 || z <= -752 || z >= -648),
     'Dải cỏ không bị lấp bởi hè và lan can tự sinh');
 }
+const quangKhanhShoreLink = frontage.walkways.find(([width, x, z]) => width === 16 && x === -1058 && z === -6841);
+const quangKhanhSteps = frontage.walkways.find(([width, x, z]) => width === 13 && x === -1755 && z === -6451);
+assert.ok(quangKhanhShoreLink && quangKhanhSteps, 'Hè sát kè nối lối xuống bờ cỏ đối diện số 11');
+const linkedShore = unpack(quangKhanhShoreLink, 1);
+const stepPath = unpack(quangKhanhSteps, 1);
+assert.ok(linkedShore.some(([x, z]) => x === stepPath[0][0] && z === stepPath[0][1]));
+assert.ok(Math.hypot(stepPath[1][0] - bankEndX, stepPath[1][1] - bankEndZ) < 0.2, 'Cuối lối xuống nối vào đường dạo trên cỏ');
+const localRailSegments = [...map.walls, ...frontage.walls].filter(([kind]) => kind === 4 || kind === 5)
+  .map(row => unpack(row, 1)).flatMap(line => line.slice(1).map((end, i) => [line[i], end]))
+  .filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]);
+for (const [path, width] of [[linkedShore, 1.6], [stepPath, 1.3]]) {
+  for (const [i, [x, z]] of path.slice(1).entries()) {
+    const [a, b] = path[i];
+    for (let j = 0; j <= 5; j++) {
+      const px = a + (x - a) * j / 5;
+      const pz = b + (z - b) * j / 5;
+      assert.ok(!inWater(px, pz) && localRailSegments.every(line => distToLine(px, pz, line) > width / 2),
+        'Hè và lối xuống nằm trên nền khô, ngoài lan can');
+    }
+  }
+}
 const checkedPark = frontage.land.filter(([kind, x, z]) =>
   kind === 5 && x >= -902 && x <= -879 && z >= -7174 && z <= -7050).map(row => unpack(row, 1));
 assert.equal(checkedPark.length, 2, 'Hai sân tròn đúng trên nền công viên');

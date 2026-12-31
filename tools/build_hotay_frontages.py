@@ -218,6 +218,12 @@ QUANG_KHANH_WALKS = (
     (1.3, ((-109.2, -701.0), (-104.3, -708.3), (-101.3, -716.7), (-101.0, -717.5))),
     (1.2, ((-98.8, -710.6), (-93.7, -715.9))),
     (1.2, ((-99.9, -699.5), (-91.4, -703.5))),
+    # Lối đi sát kè (1178261599) và lối xuống đối diện số 11 (1469089116).
+    (1.6, ((-105.8, -684.1), (-151.5, -661.5), (-175.5, -645.1), (-185.0, -638.6))),
+    (1.3, ((-175.5, -645.1), (-177.6, -649.3))),
+)
+QUANG_KHANH_BEND_GROVE = (
+    (-228.3, -582.7, 2), (-221.3, -585.2, 1), (-231.0, -573.0, 1), (-214.6, -581.6, 2),
 )
 QUANG_KHANH_PARK_PAVING = (
     ((-90.2, -717.4), (-87.3, -716.4), (-85.6, -713.0), (-86.6, -710.1),
@@ -683,7 +689,7 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
-                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *TAO_SACH_TREES,
+                                           *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
                                            *TAY_HO_ALLEY_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
