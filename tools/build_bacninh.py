@@ -1085,19 +1085,19 @@ zebra = []
 crosswalks, junctions = [], []
 for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS,
                   look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS, look.VAN_MIEU_APPROACH_CROSSWALKS,
-                  look.FRIENDSHIP_CROSSWALKS):
+                  look.FRIENDSHIP_CROSSWALKS, look.HUYEN_QUANG_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
     crosswalks.extend(lines)
     junctions.append((centre, opening))
-nga_sau_crossings = []
-for crossing in look.NGA_SAU_CROSSWALKS:
+isolated_crossings = []
+for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING]:
     a, b = (np.array(xy(*end)) for end in crossing)
     centre = (a + b) / 2
     crosswalks.append([a, b])
     junctions.append((centre, np.linalg.norm(b - a) / 2 + 1))
-    nga_sau_crossings.append(centre)
+    isolated_crossings.append(centre)
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
                  look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
@@ -1121,7 +1121,7 @@ for wd, kd, q, nm, t in roads:
         continue
     seen.add(key)
     if all(np.linalg.norm(F[k] - centre) > 18 for centre, _opening in junctions) and all(
-        np.linalg.norm(F[k] - centre) > 27 for centre in nga_sau_crossings
+        np.linalg.norm(F[k] - centre) > 27 for centre in isolated_crossings
     ):
         zebra.append(k)
     for off in (-1, 1):
@@ -1251,7 +1251,20 @@ for s0, s1, d, kind in look.WALLS:
     if len(run) > 1:
         walls.append((kind, run))
 walls.append((7, [xy(*point) for point in look.VAN_MIEU_PLAZA_RAIL]))
-for lat, lon, kind in look.VAN_MIEU_PARK_TREES + look.VAN_MIEU_SOUTH_CORNER_TREES + look.FRIENDSHIP_TREES:
+def in_outline(point, outline):
+    x, z = point[:2]
+    inside = False
+    for i, (ax, az) in enumerate(outline):
+        bx, bz = outline[i - 1]
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            inside = not inside
+    return inside
+
+
+field_outline = [xy(*point) for point in look.HUYEN_QUANG_FIELD]
+trees = [tree for tree in trees if not in_outline(tree, field_outline)]
+for lat, lon, kind in (look.VAN_MIEU_PARK_TREES + look.VAN_MIEU_SOUTH_CORNER_TREES
+                       + look.FRIENDSHIP_TREES + look.HUYEN_QUANG_EDGE_TREES):
     x, z = xy(lat, lon)
     trees.append((x, z, kind))
 # ---------- rào hai bên, làn ngược chiều ----------
@@ -1327,7 +1340,10 @@ out = dict(
     edges=["".join(chr(48 + min(75, int(round(v * 2)))) for v in E_[k][::2]) for k in (0, 1)],
     roads=[[r1(wd), kd] + pack(q) for wd, kd, q, nm, t in roads],
     houses=[v for h in houses for v in (r1(h[0]), r1(h[1]), r1(h[2]), r1(h[3]), deg(h[4]), int(h[5]), *h[6:])],
-    blocks=[[lv, k, wall, top] + pack(q) for lv, k, wall, top, q in blocks],
+    blocks=[[lv, k, wall, top] + pack(q) for lv, k, wall, top, q in blocks] + [
+        [lv, look.OFFICE, 1, 1] + pack([xy(*point) for point in outline])
+        for lv, outline in look.HUYEN_QUANG_HOSPITAL
+    ],
     boards=[[r1(b[0]), r1(b[1]), deg(b[2]), r1(b[3]), int(b[4])] for b in boards],
     land=[[k] + pack(q) for k, q in land],
     medians=[[k] + pack(q, 0.08) for k, q in medians],
@@ -1351,9 +1367,11 @@ out = dict(
     zebra=sorted(zebra),
     crosswalks=[pack(line) for line in crosswalks],
     marks=marks + [["", n, *(round(float(v), 1) for v in spot(k, d)), 0] for n, k, d in look.SPOTS]
-    + [["", "Công viên Hữu nghị Quốc tế", *(round(v, 1) for v in xy(*look.FRIENDSHIP_MARK)), 0, 90]],
+    + [["", "Công viên Hữu nghị Quốc tế", *(round(v, 1) for v in xy(*look.FRIENDSHIP_MARK)), 0, 90],
+       ["", "Bệnh viện Sản – Nhi Bắc Ninh số 2", *(round(v, 1) for v in xy(*look.HUYEN_QUANG_HOSPITAL_MARK)), 0, 95]],
 )
 add_ly_thai_to(out, pack)
+out["carriageways"].append(pack([xy(*point) for point in look.HUYEN_QUANG_JUNCTION]))
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 args.out.write_text(text, encoding="utf-8", newline="\n")
 print(args.out, len(text.encode()) // 1024, "KB, nén gzip", len(gzip.compress(text.encode())) // 1024, "KB")

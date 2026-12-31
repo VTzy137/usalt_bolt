@@ -295,6 +295,18 @@ const friendshipPlazas = data.land.filter(([kind, ...ring]) => kind === 5 && rin
   .map((row) => unpack(row, 1))
   .filter(poly => [{ x: 313, z: 1573 }, { x: 350, z: 1636 }].some(p => contains(poly, p)));
 assert.equal(friendshipPlazas.length, 2, 'Hai sân lát tách nhau trong Công viên Hữu nghị');
+const binhThanCorner = { x: 347, z: 1447 };
+const binhThanRoad = data.carriageways.map(row => unpack(row)).find(poly => contains(poly, binhThanCorner));
+assert.ok(binhThanRoad, 'Mặt nhựa nối các hướng qua nút Huyền Quang – Bình Than');
+const binhThanWidths = data.crosswalks.map(row => unpack(row))
+  .filter(line => line.every(([x, z]) => Math.hypot(x - binhThanCorner.x, z - binhThanCorner.z) < 52))
+  .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
+assert.deepEqual(binhThanWidths, [13, 19, 19, 27, 27, 36], 'Sáu vạch qua các nhánh và làn gom Bình Than');
+assert.ok(data.crosswalks.map(row => unpack(row)).some(([[x, z], [a, b]]) =>
+  Math.hypot((x + a) / 2 - 185.5, (z + b) / 2 - 1252.1) < 0.3), 'Vạch ngang trước khu bệnh viện');
+for (const s of [9656, 9670, 9682, 9702, 21206, 21228, 21240, 21260]) {
+  assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Chừa rào qua ngã tư Bình Than ở hai hướng');
+}
 
 // The city assets above have stable world coordinates. These checks cover the new live courses.
 const courses = [
@@ -363,6 +375,14 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
     assert.ok(park && Math.abs(park.s - 4085) < 8);
     const { x, z, yaw } = course.at(park.s);
     assert.ok(-(park.x - x) * Math.cos(yaw) + (park.z - z) * Math.sin(yaw) < -60, 'Công viên ở bên trái trước nút rẽ');
+    for (let s = 4340; s <= 4405; s++) {
+      assert.ok(contains(binhThanRoad, course.at(s)), 'Tim GPX bám phần nhựa trong ngã tư Bình Than');
+    }
+    const hospital = landmarks.find(p => p.name === 'Bệnh viện Sản – Nhi Bắc Ninh số 2');
+    assert.ok(hospital && Math.abs(hospital.s - 4455) < 8);
+    const approach = course.at(hospital.s);
+    const side = -(hospital.x - approach.x) * Math.cos(approach.yaw) + (hospital.z - approach.z) * Math.sin(approach.yaw);
+    assert.ok(side < -70, 'Bệnh viện nằm bên trái sau nút Bình Than');
   }
   for (let s = 0; s < course.n; s++) {
     assert.ok(Number.isFinite(course.yaw[s]), `${event.label} tại ${s} m`);
