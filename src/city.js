@@ -409,6 +409,7 @@ function buildFences(tiles, data, road, gaps, ads) {
 }
 
 // Các tấm bạt nằm trên những nhịp rào đã có. Chừa lối sang đường và rải thưa qua các phố khác nhau.
+const PRODUCT_REACH = 55;
 const FENCE_PRODUCTS = [
   [1420, 0, 'fit4'],
   [2080, 1, 'goyaplus'],
@@ -856,7 +857,7 @@ export class City {
     const linked = this.linked.filter((mesh) => mesh.visible);
     ray.far = 120;
     for (const { object, uv, face, distance } of ray.intersectObjects(linked, false)) {
-      if (object.userData.ad.marketplace && distance > 55) continue;
+      if (object.userData.ad.marketplace && distance > PRODUCT_REACH) continue;
       if (!object.userData.strip) return object.userData.ad;
       // tấm rào dài có cả tên giải lẫn song sắt: chỉ tính khi trúng ô quảng cáo; nhìn từ mặt sau thì ảnh lật lại
       const { normal } = object.geometry.attributes;
@@ -866,6 +867,25 @@ export class City {
       if (x > AD[0] && x < AD[1] && y > AD[2] && y < AD[3]) return object.userData.ad;
     }
     return null;
+  }
+
+  /** Vùng chạm quanh tâm bảng, kể cả khi bảng nhìn xiên và chỉ cao vài điểm ảnh. */
+  productNear(x, y, camera) {
+    const screen = new THREE.Vector3();
+    let nearest = null;
+    let radius = 20;
+    for (const mesh of this.linked) {
+      const { ad } = mesh.userData;
+      if (!mesh.visible || !ad.marketplace || mesh.position.distanceTo(camera.position) > PRODUCT_REACH) continue;
+      screen.copy(mesh.position).project(camera);
+      if (screen.z < -1 || screen.z > 1 || Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1) continue;
+      const distance = Math.hypot((screen.x + 1) * innerWidth / 2 - x, (1 - screen.y) * innerHeight / 2 - y);
+      if (distance < radius) {
+        nearest = ad;
+        radius = distance;
+      }
+    }
+    return nearest;
   }
 
   /** Máy yếu thì bớt người xem và nhìn gần lại. */

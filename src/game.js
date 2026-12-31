@@ -1355,12 +1355,9 @@ export class Game {
   /** Quảng cáo có link ở điểm x, y trên màn hình. */
   adAt(x, y, touch = false) {
     if (!this.way || this.loading) return null;
-    const cast = (x, y) => {
-      POINT.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
-      RAY.setFromCamera(POINT, this.camera);
-      return this.city.adAt(RAY);
-    };
-    return cast(x, y) ?? (touch ? cast(x, y - 5) ?? cast(x, y + 5) ?? cast(x - 5, y) ?? cast(x + 5, y) : null);
+    POINT.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+    RAY.setFromCamera(POINT, this.camera);
+    return this.city.adAt(RAY) ?? (touch ? this.city.productNear(x, y, this.camera) : null);
   }
 
   updateHud(dt) {
