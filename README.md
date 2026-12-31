@@ -105,8 +105,8 @@ Trong sân có 100 m, 200 m, 400 m, 800 m, 10 km, bán marathon (21,1 km) và ch
 
 | Chế độ | Nội dung |
 | --- | --- |
-| Xem 42 km | Bản xem dùng sơ đồ và giờ trước bản cập nhật ngày 28/12/2026. Tự chạy theo pace trong kế hoạch và có thể kéo đến bất cứ km nào |
-| Xem 21 km / Đua 21 km | Xuất phát 04:30 ở Lý Thái Tông – Hồ Đôi, vòng sau Tượng đài Lý Thái Tổ, quay đầu ở Huyền Quang tại nút Văn Miếu rồi về Hồ Đôi. Giới hạn 3 giờ 30 phút, đóng cự ly 08:00 |
+| Xem 42 km | Xuất phát 03:00, đóng cự ly 09:30. Tự chạy theo pace trong kế hoạch, điều khiển tay hoặc kéo đến bất cứ km nào |
+| Xem 21 km / Đua 21 km | Xuất phát 04:30 ở Lý Thái Tông – Hồ Đôi. Qua Huyền Quang rồi quay đầu trên Lý Thái Tổ khoảng km 10,54 theo GPX 2027. Giới hạn 3 giờ 30 phút, đóng cự ly 08:00 |
 
 Giờ và trạm của 21 km đối chiếu với sơ đồ ngày 28/12/2026. Chỗ đặt bàn tiếp sức trong mô phỏng là xấp xỉ. [Sơ đồ 21 km](https://cdn.timanh.vn/zahamarthon/races/content/Untitled-2-06_20261228_131514_47c16e5a.png) · [Sơ đồ 42 km](https://cdn.timanh.vn/zahamarthon/races/content/Untitled-2-05_20261228_131455_f6eaa6c6.png)
 
@@ -122,7 +122,7 @@ Trạm tiếp sức đặt theo từng sơ đồ cự ly. Chế độ đua 21 km
 
 Đường, hồ và mặt bằng nhà lấy từ bản đồ thật, chỉ dựng nhà nằm sát đường chạy và vài tòa cao nhìn thấy từ xa. Chiều cao nhà đo từ ảnh vệ tinh năm 2023, màu mái theo ảnh chụp từ trên cao. Chừng sáu chục tòa lớn được ghi riêng số tầng, màu tường, kiểu mái theo ảnh. Nhà ống hai bên thì màu tường và cửa sổ chỉ là ước đoán, và không nhà nào đề tên quán. Dải phân cách có ba cỡ (hẹp có lan can, vừa trồng cây, rộng có thảm cỏ), bề rộng đo từ ảnh vệ tinh; xe, dải phân cách, hàng rào cây là vài mẫu làm kỹ rồi lặp lại khắp cung đường.
 
-Công trình tiêu biểu dựng đúng vị trí, hướng và hình khối theo ảnh chụp, không có chi tiết nhỏ. Cổng Đền Cùng đặt theo ảnh từ trên cao nên có thể lệch vài mét. Ban tổ chức không công bố file GPS nên lộ trình được dò theo tên phố trên bản đồ của giải.
+Công trình tiêu biểu dựng giản lược theo vị trí, hướng và hình khối trong ảnh chụp. Cổng Đền Cùng đặt theo ảnh từ trên cao nên có thể lệch vài mét. Tim chạy của cả bốn cự ly lấy từ GPX 2027 của ban tổ chức.
 
 ## Cung đường Tây Hồ Half Marathon 2026
 

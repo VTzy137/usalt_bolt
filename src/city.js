@@ -206,6 +206,10 @@ function buildFlats(tiles, data, road, U) {
   const open = (x, z) => !taken.has(spot(x, z, 3));
   const white = rgb('#e5e2d9');
   const yellow = rgb('#d5af51');
+  for (const row of data.lanePaint ?? []) {
+    const p = unpack(row);
+    dashes(at('paint', mid(p)), p, white, 0.12, 2, 5.5, () => true);
+  }
   for (const r of data.roads) {
     const w = r[0] / 10;
     const p = unpack(r, 2);

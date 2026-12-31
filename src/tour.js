@@ -160,6 +160,10 @@ export class Tour {
     return best;
   }
 
+  turnNear(s, reach) {
+    return this.event.features?.find(([at, label]) => label === 'turn' && Math.abs(at - s) < reach);
+  }
+
   /** Nhãn chỗ con trỏ đang chỉ trên thanh. */
   tip(s) {
     if (!this.on) return;
@@ -169,7 +173,7 @@ export class Tour {
     const { plan } = this.game;
     const cot = cots.find(([k]) => Math.abs(k * 1000 - s) < reach);
     let aid = stations.find((k) => Math.abs(k * 1000 - s) < reach);
-    let turn = this.event.features?.find(([at, label]) => label === 'turn' && Math.abs(at - s) < reach);
+    let turn = this.turnNear(s, reach);
     if (aid !== undefined && turn && Math.abs(aid * 1000 - turn[0]) > 8) {
       if (Math.abs(aid * 1000 - s) <= Math.abs(turn[0] - s)) turn = undefined;
       else aid = undefined;
@@ -297,7 +301,7 @@ export class Tour {
     set('control', control, (v) => { $('tourControl').textContent = v; });
     set('rate', this.rate, (v) => $('tourRate').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.x === v))));
     set('sky', this.game.store.sky, (v) => { $('tourSky').textContent = v === 'gio' ? 'Xem ban ngày' : 'Trời giờ chạy'; });
-    const at = this.near(s + 20 * this.direction, NEAR)?.name;
+    const at = this.turnNear(s, 12) ? 'Quay đầu' : this.near(s + 20 * this.direction, NEAR)?.name;
     set('at', at ?? this.after(s), (v) => { $('tourAt').textContent = v; });
   }
 

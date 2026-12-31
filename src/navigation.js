@@ -53,7 +53,7 @@ export function guideAt(markers, player) {
   for (const marker of markers) {
     const gap = (marker.p - player.progress) * direction;
     if (gap < -10 || gap > 105) continue;
-    const priority = marker.kind === 'place' || marker.kind === 'cut' ? 12 : 0;
+    const priority = { turn: 24, place: 12, cut: 12 }[marker.kind] ?? 0;
     const value = Math.abs(gap) - priority + (gap < 0 ? 7 : 0);
     if (value < score) {
       chosen = marker;

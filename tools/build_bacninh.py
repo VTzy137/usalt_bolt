@@ -23,6 +23,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import ConvexHull, cKDTree
 
 import bacninh_look as look
+from bacninh_ly_thai_to import add_scene as add_ly_thai_to
 
 QUERY = {
     # đường sá
@@ -1349,6 +1350,7 @@ out = dict(
     crosswalks=[pack(line) for line in crosswalks],
     marks=marks + [["", n, *(round(float(v), 1) for v in spot(k, d)), 0] for n, k, d in look.SPOTS],
 )
+add_ly_thai_to(out, pack)
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 args.out.write_text(text, encoding="utf-8", newline="\n")
 print(args.out, len(text.encode()) // 1024, "KB, nén gzip", len(gzip.compress(text.encode())) // 1024, "KB")

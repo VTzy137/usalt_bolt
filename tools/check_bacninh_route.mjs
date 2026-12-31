@@ -258,6 +258,27 @@ assert.ok(data.land.some(([kind, ...ring]) => kind === 5 && unpack(ring).length 
   unpack(ring).every(([x, z]) => Math.hypot(x + 19.5, z - 1867.7) < 12)),
   'Sân lát tách khỏi đường chạy tại chòi Nguyễn Trãi');
 
+function contains(polygon, { x, z }) {
+  let inside = false;
+  for (const [i, [ax, az]] of polygon.entries()) {
+    const [bx, bz] = polygon.at(i - 1);
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+const lyThaiTo = data.carriageways.map(row => unpack(row)).find(poly => contains(poly, { x: 128, z: 707 }));
+assert.ok(lyThaiTo, 'Mặt nhựa Lý Thái Tổ trước công viên');
+const lyThaiToIslands = data.medians.filter(([kind, x, z]) => kind === 3 && x > 1900 && x < 3800 && z > 5200 && z < 6600)
+  .map(row => unpack(row, 1));
+assert.equal(lyThaiToIslands.length, 2, 'Hai đoạn dải giữa về phía Ngã 6');
+assert.ok(lyThaiToIslands.every(poly => !contains(poly, { x: 335, z: 562 })),
+  'Dải giữa chừa chỗ quay đầu trên Lý Thái Tổ');
+const lyThaiToVisits = {
+  hm: [[[10110, 10960]], [10285, 10800]],
+  fm: [[[5150, 6010], [31220, 32075]], [5330, 5840, 31390, 31905]],
+};
+
 // The city assets above have stable world coordinates. These checks cover the new live courses.
 const courses = [
   [RACES.bn5walk, 5210, [[696.8, 179.7]], '08:00', '09:30', 4, 2],
@@ -287,6 +308,33 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
     assert.ok(Math.hypot(p.x - x, p.z - z) < 10, `${event.label} quay đầu ở km ${s / 1000}`);
     const heading = course.yaw[s + 23] - course.yaw[s - 23];
     assert.ok(Math.cos(heading) < -0.8, `${event.label} đổi hướng ở km ${s / 1000}`);
+    const guides = [
+      { p: s, ...p, kind: 'place', name: 'Địa danh gần điểm quay' },
+      { p: s, ...p, kind: 'turn', name: 'Quay đầu' },
+    ];
+    assert.equal(guideAt(guides, { ...p, head: p.yaw, progress: s, back: false })?.kind, 'turn');
+  }
+  const visit = lyThaiToVisits[event.routeId];
+  if (visit) {
+    const [windows, stops] = visit;
+    for (const [start, end] of windows) {
+      for (let s = start; s <= end; s++) {
+        const p = course.at(s);
+        assert.ok(contains(lyThaiTo, p) && !lyThaiToIslands.some(poly => contains(poly, p)),
+          `${event.label} · tim GPX trên nhựa Lý Thái Tổ tại mét ${s}`);
+      }
+    }
+    const { passes: landmarks } = locateLandmarks(course, data.marks);
+    for (const [id, sign] of [['bac-ho', 1], ['van-mieu-memorial', -1]]) {
+      const passes = landmarks.filter(p => p.id === id);
+      assert.equal(passes.length, stops.length);
+      for (const [i, p] of passes.entries()) {
+        const { x, z, yaw } = course.at(stops[i]);
+        const side = -(p.x - x) * Math.cos(yaw) + (p.z - z) * Math.sin(yaw);
+        assert.ok(Math.abs(p.s - stops[i]) < 12 && side * sign * (-1) ** i > 100,
+          `${event.label} · ${p.name} ở đúng phía trên lượt ${i + 1}`);
+      }
+    }
   }
   for (let s = 0; s < course.n; s++) {
     assert.ok(Number.isFinite(course.yaw[s]), `${event.label} tại ${s} m`);

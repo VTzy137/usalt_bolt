@@ -582,6 +582,33 @@ const BUILD = {
     g.add(plate);
   },
 
+  // Đền thờ trên hồ sen, mặt chính quay về sân Kết đoàn và trục đài tưởng niệm.
+  'bac-ho'(g) {
+    const b = new Block();
+    b.steps(14.2, 14.2, 3, 0.23, 0.45, '#cbc7bc');
+    b.box(12.9, 3.5, 12.9, '#763b2a', 0, 0.69, 0);
+    for (const x of [-5.9, -3.5, -1.2, 1.2, 3.5, 5.9]) {
+      b.cyl(0.17, 0.17, 3.4, '#503025', x, 0.79, 6.57, 8);
+    }
+    b.roof(16.4, 15.9, 1.8, { y: 4.1, top: [8.9, 8.5], lift: 0.7 });
+    b.box(8.8, 1.28, 8.4, '#75392b', 0, 5.62, 0);
+    b.roof(10.5, 10.2, 1.85, { y: 6.9, lift: 0.65 });
+    b.box(3.8, 0.36, 14, '#c9c5ba', 0, 0, 15);
+    g.add(b.mesh());
+  },
+
+  'van-mieu-memorial'(g) {
+    const b = new Block();
+    b.cyl(13.5, 13.1, 0.48, '#cccac4', 0, 0, 0, 32);
+    b.cyl(10.2, 9.7, 1.1, '#afaca6', 0, 0.48, 0, 24);
+    b.steps(8, 7, 5, 0.24, 0.37, '#c9c7c0', 0, 5.4);
+    b.box(5.4, 1.7, 4.3, '#e1dfd8', 0, 1.58, 0);
+    for (const [x, height, z] of [[-1.3, 9.8, 0.4], [0, 12.8, -0.25], [1.3, 10.5, 0.45]]) {
+      b.cyl(1.65, 0.42, height, '#e4e2d9', x, 3.28, z, 4);
+    }
+    g.add(b.mesh());
+  },
+
   // Tháp đồng hồ: trụ đá vuông thon, đầu tháp phình ra mang mặt đồng hồ bốn phía
   clock(g) {
     const b = new Block();
