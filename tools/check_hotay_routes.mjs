@@ -343,18 +343,20 @@ for (const [id, turnCount, codes] of [
   }
   if (id === '5k') {
     const clearedBlocks = new Set(frontage.removedBlocks.map(pair => pair.join(',')));
-    for (const point of ['-247,-9949', '-846,-9717', '-1320,-9440', '-1578,-9276']) {
-      assert.ok(clearedBlocks.has(point), 'Bỏ footprint lấn đường ở lượt quay thứ nhất');
+    for (const point of ['-247,-9949', '-846,-9717', '-1320,-9440', '-1578,-9276', '466,-10488']) {
+      assert.ok(clearedBlocks.has(point), 'Bỏ footprint lấn đường ở lượt quay và lượt về qua Đường Tây Hồ');
     }
-    const turnBlocks = [...map.blocks.filter(row => !clearedBlocks.has(row.slice(4, 6).join(','))), ...frontage.blocks]
-      .filter(([, , , , x, z]) => x > -2350 && x < 500 && z > -10400 && z < -8750)
-      .map(row => unpack(row, 4));
+    const blocksNearTurn = [...map.blocks.filter(row => !clearedBlocks.has(row.slice(4, 6).join(','))), ...frontage.blocks]
+      .filter(([, , , , x, z]) => x > -2350 && x < 1050 && z > -11000 && z < -8750);
+    const quangBaFace = blocksNearTurn.filter(([, , , , x, z]) => x === 499 && z === -10305);
+    assert.equal(quangBaFace.length, 1, 'Giữ một mặt bằng cho nhà phía đông lối Đường Tây Hồ');
+    const turnBlocks = blocksNearTurn.map(row => unpack(row, 4));
     const turnPaving = frontage.land.filter(([kind, x, z]) => kind === 5 &&
       ((x === -1147 && z === -9557) || (x === -1505 && z === -9357))).map(row => unpack(row, 1));
     assert.equal(turnPaving.length, 2, 'Hai khoảnh lát ở phía khu nhà ven Phố Quảng Bá');
     const turnEdges = [...turnBlocks, ...turnPaving].flatMap(poly =>
       poly.map((point, i) => [point, poly.at(i - 1)]));
-    for (let s = 1890; s <= 2220; s++) {
+    for (let s = 1890; s <= 2420; s++) {
       const { x, z } = road.at(s);
       const distance = Math.min(...turnEdges.map(edge => distToLine(x, z, edge)));
       assert.ok(distance > road.lateral(s) * HALF_W + 0.2 && !inWater(x, z),

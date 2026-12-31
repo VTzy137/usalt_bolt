@@ -237,6 +237,8 @@ QUANG_KHANH_PARK_OLD_BLOCKS = {(-899, -7142), (-902, -6937), (-860, -6970)}
 # Bốn footprint nhỏ cũ lấn vào mặt nhựa từ lối rẽ Đường Tây Hồ tới lượt quay
 # đầu thứ nhất. Ảnh Esri và tim OSM 675058195 cho thấy dải mặt đường thông.
 QUANG_BA_TURN_OLD_BLOCKS = {(-247, -9949), (-846, -9717), (-1320, -9440), (-1578, -9276)}
+# Khối nhỏ ở mép nhựa sau lối rẽ Đường Tây Hồ trên lượt chạy về.
+QUANG_BA_RETURN_OLD_BLOCKS = {(466, -10488)}
 QUANG_BA_TURN_PAVING = (
     ((-114.7, -955.7), (-104.4, -961.5), (-99.4, -958.2), (-110.0, -952.1)),
     ((-150.5, -935.7), (-137.1, -942.6), (-133.5, -939.0), (-147.4, -931.3)),
@@ -607,6 +609,7 @@ def main():
 
     water = [points(row) for row in base["water"]]
     existing = collections.defaultdict(list)
+    known_footprints = {tuple(row[4:]) for row in base["blocks"]}
     for row in base["blocks"]:
         poly = points(row, 4)
         if poly:
@@ -623,12 +626,16 @@ def main():
             closest = min((distance(mid, a, b) for a, b in lines), default=math.inf)
             if not 2.5 <= closest <= 16 or any(inside(a, poly) or inside(b, poly) for a, b in lines):
                 return
+        footprint = tuple(packed(poly))
+        if footprint in known_footprints:
+            return
         old_polys = [old for cell in cells(poly) for old in existing[cell]]
         if any(inside(mid, old) or inside(center(old), poly) or sum(inside(p, old) for p in poly) > len(poly) / 2 for old in old_polys):
             return
         levels = max(1, min(42, levels)) if levels is not None else 2 if area(poly) < 48 else 3
         style = 7 if apartment or levels >= 6 else 0
-        blocks.append([levels, style, [1, 2, 3, 7][variant % 4], roof, *packed(poly)])
+        blocks.append([levels, style, [1, 2, 3, 7][variant % 4], roof, *footprint])
+        known_footprints.add(footprint)
         for cell in cells(poly):
             existing[cell].append(poly)
 
@@ -733,7 +740,7 @@ def main():
         if frontage:
             out["removedBlocks"].append(row[4:6])
             out["blocks"].append([*row[:4], *packed(frontage)])
-        elif key in QUANG_KHANH_PARK_OLD_BLOCKS or key in QUANG_BA_TURN_OLD_BLOCKS:
+        elif key in QUANG_KHANH_PARK_OLD_BLOCKS or key in QUANG_BA_TURN_OLD_BLOCKS or key in QUANG_BA_RETURN_OLD_BLOCKS:
             out["removedBlocks"].append(row[4:6])
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(land)} vùng mặt đất, {len(blocks)} mặt bằng nhà mới, {len(walls)} đoạn tường/rào mới")
