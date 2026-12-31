@@ -278,6 +278,23 @@ const lyThaiToVisits = {
   hm: [[[10110, 10960]], [10285, 10800]],
   fm: [[[5150, 6010], [31220, 32075]], [5330, 5840, 31390, 31905]],
 };
+const friendshipCorner = { x: 432.1, z: 1654.6 };
+const nearFriendship = ({ x, z }) => Math.hypot(x - friendshipCorner.x, z - friendshipCorner.z);
+const friendshipWidths = data.crosswalks.map(row => unpack(row))
+  .filter(line => line.every(([x, z]) => nearFriendship({ x, z }) < 35))
+  .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
+assert.deepEqual(friendshipWidths, [6, 17, 29, 37], 'Ba vạch qua nhựa và một vạch qua làn gom ở nút Nguyễn Quyền');
+assert.ok(data.zebra.every(s => nearFriendship(road.at(s)) > 18), 'Bỏ hai vạch tự sinh trong nút');
+for (const [side, mask] of data.fence.entries()) {
+  for (const s of [9436, 9444, 9450, 21440, 21454, 21462]) {
+    const p = road.at(s, MID + (side ? -1 : 1) * (HALF_W + 0.35));
+    assert.ok(nearFriendship(p) < 30 && mask[s / 2] === '0', 'Chừa rào ở cả hai chiều tại nút Nguyễn Quyền');
+  }
+}
+const friendshipPlazas = data.land.filter(([kind, ...ring]) => kind === 5 && ring.length >= 20)
+  .map((row) => unpack(row, 1))
+  .filter(poly => [{ x: 313, z: 1573 }, { x: 350, z: 1636 }].some(p => contains(poly, p)));
+assert.equal(friendshipPlazas.length, 2, 'Hai sân lát tách nhau trong Công viên Hữu nghị');
 
 // The city assets above have stable world coordinates. These checks cover the new live courses.
 const courses = [
@@ -335,6 +352,17 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
           `${event.label} · ${p.name} ở đúng phía trên lượt ${i + 1}`);
       }
     }
+  }
+  if (event.routeId === 'fm') {
+    for (let s = 4000; s <= 4300; s++) {
+      const p = course.at(s);
+      assert.ok(friendshipPlazas.every(poly => !contains(poly, p)), 'Tim chạy ngoài hai sân lát');
+    }
+    const { passes: landmarks } = locateLandmarks(course, data.marks);
+    const park = landmarks.find(p => p.name === 'Công viên Hữu nghị Quốc tế');
+    assert.ok(park && Math.abs(park.s - 4085) < 8);
+    const { x, z, yaw } = course.at(park.s);
+    assert.ok(-(park.x - x) * Math.cos(yaw) + (park.z - z) * Math.sin(yaw) < -60, 'Công viên ở bên trái trước nút rẽ');
   }
   for (let s = 0; s < course.n; s++) {
     assert.ok(Number.isFinite(course.yaw[s]), `${event.label} tại ${s} m`);

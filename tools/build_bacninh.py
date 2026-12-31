@@ -1084,7 +1084,8 @@ signs = []
 zebra = []
 crosswalks, junctions = [], []
 for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS,
-                  look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS, look.VAN_MIEU_APPROACH_CROSSWALKS):
+                  look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS, look.VAN_MIEU_APPROACH_CROSSWALKS,
+                  look.FRIENDSHIP_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
@@ -1233,7 +1234,7 @@ for i, (s0, s1, d0, d1, kind) in enumerate(look.LAND):
     if kind == look.LAWN and any(k == look.PAVE and a_ < s1 and s0 < b_ and d0 < e1 and e0 < d1 for a_, b_, e0, e1, k in look.LAND[:i]):
         kind = 10  # bãi cỏ nằm giữa sân lát gạch
     land.append((kind, strip(s0, s1, d0, d1)))
-for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING, *look.NGUYEN_DANG_DAO_PAVING]:
+for pad in [*look.VAN_MIEU_SOUTH_PAVING, look.VAN_MIEU_PLAZA, *look.LY_THAI_TONG_PAVING, *look.NGUYEN_DANG_DAO_PAVING, *look.FRIENDSHIP_PLAZAS]:
     land.append((look.PAVE, [xy(*point) for point in pad]))
 land.append((look.FIELD, [xy(*point) for point in look.VAN_MIEU_SOUTH_GARDEN]))
 walls = []
@@ -1250,7 +1251,7 @@ for s0, s1, d, kind in look.WALLS:
     if len(run) > 1:
         walls.append((kind, run))
 walls.append((7, [xy(*point) for point in look.VAN_MIEU_PLAZA_RAIL]))
-for lat, lon, kind in look.VAN_MIEU_PARK_TREES + look.VAN_MIEU_SOUTH_CORNER_TREES:
+for lat, lon, kind in look.VAN_MIEU_PARK_TREES + look.VAN_MIEU_SOUTH_CORNER_TREES + look.FRIENDSHIP_TREES:
     x, z = xy(lat, lon)
     trees.append((x, z, kind))
 # ---------- rào hai bên, làn ngược chiều ----------
@@ -1335,6 +1336,7 @@ out = dict(
     walkways=[
         [round(width * 10)] + pack([xy(*point) for point in path])
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
+        + look.FRIENDSHIP_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
@@ -1348,7 +1350,8 @@ out = dict(
     signs=[[r1(s[0]), r1(s[1]), deg(s[2]), s[3].replace("Đường ", "")] for s in signs],
     zebra=sorted(zebra),
     crosswalks=[pack(line) for line in crosswalks],
-    marks=marks + [["", n, *(round(float(v), 1) for v in spot(k, d)), 0] for n, k, d in look.SPOTS],
+    marks=marks + [["", n, *(round(float(v), 1) for v in spot(k, d)), 0] for n, k, d in look.SPOTS]
+    + [["", "Công viên Hữu nghị Quốc tế", *(round(v, 1) for v in xy(*look.FRIENDSHIP_MARK)), 0, 90]],
 )
 add_ly_thai_to(out, pack)
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
