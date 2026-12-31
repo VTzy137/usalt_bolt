@@ -13,6 +13,7 @@ import { ISLE, buildMedians } from './median.js';
 import { buildBikes, buildCars } from './vehicles.js';
 import { loadPhotos, photo } from './photo.js';
 import { cover, loadAds } from './ads.js';
+import { PRODUCTS } from './products.js';
 import { locateLandmarks } from './navigation.js';
 
 // Phố Bắc Ninh quanh cung đường marathon, đúng tỉ lệ 1:1.
@@ -407,6 +408,57 @@ function buildFences(tiles, data, road, gaps, ads) {
   }
 }
 
+// Các tấm bạt nằm trên những nhịp rào đã có. Chừa lối sang đường và rải thưa qua các phố khác nhau.
+const FENCE_PRODUCTS = [
+  [1420, 0, 'fit4'],
+  [2080, 1, 'goyaplus'],
+  [3116, 0, 'strides3'],
+  [5920, 0, 'luoitrai'],
+  [9240, 0, 'gel'],
+  [32600, 0, 'socks'],
+  [35390, 1, 'belt'],
+];
+
+function buildProductSigns(tiles, data, road) {
+  const width = 5.4;
+  const height = 0.74;
+  const geometry = new THREE.PlaneGeometry(width, height);
+  for (const [s, side, key] of FENCE_PRODUCTS) {
+    const item = PRODUCTS[key];
+    if (!item?.link || data.fence[side].slice(s / 2 - 2, s / 2 + 3) !== '11111') continue;
+    const lane = MID + (side ? -1 : 1) * (HALF_W + 0.35);
+    const a = road.at(s - width / 2, lane);
+    const b = road.at(s + width / 2, lane);
+    const x = (a.x + b.x) / 2;
+    const z = (a.z + b.z) / 2;
+    const yaw = Math.atan2(a.z - b.z, b.x - a.x);
+    const map = canvas(640, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#f5e9d9';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#9c341e';
+      ctx.fillRect(0, 0, 119, h);
+      ctx.font = `700 31px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('Shopee', 59, h / 2);
+      ctx.font = `700 43px ${FONT}`;
+      ctx.fillStyle = '#29241e';
+      ctx.fillText(item.name, (w + 119) / 2, h / 2, w - 151);
+      ctx.strokeStyle = '#ac8b6f';
+      ctx.strokeRect(1, 1, w - 2, h - 2);
+    });
+    const material = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.14 });
+    for (const facing of [yaw, yaw + Math.PI]) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x + Math.sin(facing) * 0.065, 0.65, z + Math.cos(facing) * 0.065);
+      mesh.rotation.y = facing;
+      mesh.userData.ad = { ten: item.name, link: item.link, marketplace: true };
+      tiles.push({ x, z, r: width / 2, g: mesh, far: 86 });
+    }
+  }
+}
+
 // ---------- cả thành phố ----------
 
 export class City {
@@ -473,6 +525,7 @@ export class City {
     this.gaps = { value: Array.from({ length: GAPS }, () => new THREE.Vector3(0, 0, 0)) };
     if (road) {
       buildFences(tiles, data, road, this.gaps, ads.rao);
+      buildProductSigns(tiles, data, road);
       this.buildCrowd();
     }
     this.marks = buildMarks(data.marks, this.U.uTime);
@@ -481,6 +534,7 @@ export class City {
       t.g.visible = false;
       this.root.add(t.g);
     }
+    this.linked = tiles.map(({ g }) => g).filter((mesh) => mesh.userData.ad?.link);
     if (road) {
       this.chart = this.drawChart();
       this.baseCourse = { road, chart: this.chart, stops: this.stops, passes: this.passes };
@@ -799,9 +853,10 @@ export class City {
 
   /** Quảng cáo có link nằm trên tia nhìn này, không có thì null. */
   adAt(ray) {
-    const linked = this.tiles.filter((t) => t.g.visible && t.g.userData.ad?.link).map((t) => t.g);
+    const linked = this.linked.filter((mesh) => mesh.visible);
     ray.far = 120;
-    for (const { object, uv, face } of ray.intersectObjects(linked, false)) {
+    for (const { object, uv, face, distance } of ray.intersectObjects(linked, false)) {
+      if (object.userData.ad.marketplace && distance > 55) continue;
       if (!object.userData.strip) return object.userData.ad;
       // tấm rào dài có cả tên giải lẫn song sắt: chỉ tính khi trúng ô quảng cáo; nhìn từ mặt sau thì ảnh lật lại
       const { normal } = object.geometry.attributes;
@@ -871,11 +926,8 @@ export class City {
     const route = [];
     for (let s = 0; s < this.road.n; s += 4) route.push([this.road.x[s], this.road.z[s]]);
     line(route);
-    g.strokeStyle = '#7c1015';
-    g.lineWidth = 6;
-    g.stroke();
-    g.strokeStyle = '#d8323a';
-    g.lineWidth = 3;
+    g.strokeStyle = '#c49e9e';
+    g.lineWidth = 1.65;
     g.stroke();
     return { canvas: c, X, Z, k };
   }

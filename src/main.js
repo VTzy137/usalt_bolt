@@ -104,6 +104,7 @@ function openHelp(from) {
   $('helpRun').hidden = home || solo;
   $('helpStart').hidden = !home;
   $('helpManual').hidden = home || !game.tour.followsPlan;
+  $('helpFence').hidden = home || game.event.map !== 'bacninh';
   $('helpKeys').open = false;
   if (home) openSheet('help', from);
   else {
@@ -228,6 +229,14 @@ $('btnMute').onclick = () => toggleMute();
 $('btnCam').onclick = () => game.nextCamera();
 $('btnPause').onclick = () => game.setPaused(true);
 
+const hudOptions = $('hudOptions');
+function showHudOptions(open) { hudOptions.setAttribute('aria-expanded', String(open)); }
+hudOptions.onclick = () => showHudOptions(hudOptions.getAttribute('aria-expanded') === 'false');
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#hudActions, #hudOptions, #help')) showHudOptions(false);
+});
+document.addEventListener('game:state', () => showHudOptions(false));
+
 const ACTS = { KeyF: 'breath', KeyE: 'grab', KeyG: 'gel', KeyH: 'wave', KeyJ: 'J', KeyK: 'K', KeyL: 'L' };
 game.input.onKey = (code) => {
   const playing = game.state !== 'menu';
@@ -242,6 +251,11 @@ game.input.onKey = (code) => {
   }
   if (game.atlas.on) {
     game.atlas.key(code);
+    return;
+  }
+  if (code === 'Escape' && hudOptions.getAttribute('aria-expanded') === 'true' && hudOptions.getClientRects().length) {
+    showHudOptions(false);
+    hudOptions.focus();
     return;
   }
   if (code === 'Escape' && $('tourExtras').open) {
@@ -286,7 +300,7 @@ let press = null; // chỗ vừa nhấn xuống; nhả ra gần đó là bấm c
 const view = $('view');
 view.addEventListener('pointerdown', (e) => {
   dragX = e.clientX;
-  press = [e.clientX, e.clientY];
+  press = [e.clientX, e.clientY, e.pointerType === 'touch' ? game.adAt(e.clientX, e.clientY, true) : null];
   view.setPointerCapture(e.pointerId);
 });
 view.addEventListener('pointermove', (e) => {
@@ -299,22 +313,26 @@ view.addEventListener('pointermove', (e) => {
 });
 for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, (e) => {
   dragX = null;
-  if (t === 'pointerup' && press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 8) showAd(e.clientX, e.clientY);
+  if (t === 'pointerup' && press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 8) {
+    const ad = press[2] || game.adAt(e.clientX, e.clientY, e.pointerType === 'touch');
+    showAd(e.clientX, e.clientY, ad);
+  }
   press = null;
 });
 // Bấm vào biển quảng cáo thì hiện nút mở trang, không mở thẳng: lỡ tay chạm lúc đang chạy cũng không sao.
 let adTimer = 0;
-function showAd(x, y) {
-  const ad = game.adAt(x, y);
+function showAd(x, y, ad) {
   const a = $('adLink');
   clearTimeout(adTimer);
   a.hidden = !ad;
   if (!ad) return;
   a.href = ad.link;
-  a.textContent = `Quảng cáo: ${ad.ten || new URL(ad.link).hostname} ↗`;
-  a.style.left = `${Math.max(150, Math.min(innerWidth - 150, x))}px`;
-  a.style.top = `${Math.max(10, Math.min(innerHeight - 80, y))}px`;
-  adTimer = setTimeout(() => { a.hidden = true; }, 6000);
+  a.textContent = `${ad.ten || new URL(ad.link).hostname} · ${ad.marketplace ? 'Mở Shopee' : 'Mở liên kết'} ↗`;
+  const half = a.offsetWidth / 2 + 12;
+  const bottom = $('tour').hidden ? innerHeight : $('tour').getBoundingClientRect().top;
+  a.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
+  a.style.top = `${Math.max(10, Math.min(bottom - a.offsetHeight - 24, y))}px`;
+  adTimer = setTimeout(() => { if (document.activeElement !== a) a.hidden = true; }, 10000);
 }
 $('adLink').addEventListener('click', () => { $('adLink').hidden = true; });
 document.addEventListener('game:state', () => { $('adLink').hidden = true; });

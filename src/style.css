@@ -300,6 +300,7 @@ kbd {
 #mapBtn span { position: absolute; right: 0; bottom: 0; padding: 5px 10px 6px; color: var(--ink); background: var(--volt); font-size: 16px; }
 #mapBtn:hover span { background: #e8ff62; }
 #mapBtn:disabled span { display: none; }
+#hudOptions { display: none; }
 .icons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
 .icons button { min-height: 37px; font-size: 16px; padding: 8px 3px; background: var(--ink-glass); }
 .icons button:hover { background: var(--ink); }
@@ -353,7 +354,7 @@ kbd {
 #hopMap { width: min(860px, 94vw, 96vh); height: auto; }
 #hop div { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px; padding: 0 14px; text-align: center; font: italic 700 30px/1.1 var(--font); }
 #hop b { font: italic 800 46px/1 var(--font); color: var(--volt); }
-#adLink { position: fixed; z-index: 2; transform: translate(-50%, 14px); max-width: min(320px, calc(100vw - 24px)); padding: 10px 16px; background: var(--paper); color: var(--ink); font: 700 18px/1.2 var(--font); text-decoration: none; }
+#adLink { position: fixed; z-index: 2; transform: translate(-50%, 14px); max-width: min(320px, calc(100vw - 24px)); width: max-content; min-height: 44px; padding: 10px 16px; align-content: center; border-radius: 6px; background: var(--paper); color: var(--ink); font: 700 18px/1.2 var(--font); text-decoration: none; }
 #adLink:hover { background: #fff; }
 #wait { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ink); font: italic 700 26px/1 var(--font); }
 
@@ -626,12 +627,9 @@ body.touch .speed { min-width: 66px; }
   #toast { top: 37%; }
 }
 @media (max-width: 350px) {
-  #map { display: none; }
-  #mapBtn span { display: block; position: static; padding: 9px 4px; }
-  .tr { width: 78px; }
-  .icons { grid-template-columns: 1fr; gap: 3px; }
-  .icons button { min-height: 34px; }
-  .tc { left: 88px; right: 94px; }
+  #map { width: 105px; height: 57px; }
+  .tr { width: 105px; }
+  .tc { left: 88px; right: 121px; }
   body.touch .solo #place[data-kind='water'] {
     top: calc(136px + env(safe-area-inset-top));
     left: calc(10px + env(safe-area-inset-left));
@@ -703,6 +701,40 @@ body.touch .speed { min-width: 66px; }
   #tourTicks { height: 32px; }
   #tourTicks b { font-size: 14px; }
   #tourTicks small { margin-top: 0; font-size: 14px; }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-height: 510px) and (pointer: coarse) {
+  #hudOptions {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 6px 4px;
+    background: var(--ink-glass);
+    font-size: 16px;
+  }
+  #hudOptions[aria-expanded='true'] { background: var(--paper); color: var(--ink); }
+  #hudOptions[aria-expanded='false'] + .icons { display: none; }
+  .icons {
+    position: absolute;
+    right: 0;
+    width: min(248px, calc(100vw - 24px));
+    padding: 5px;
+    border-radius: 6px;
+    background: var(--ink);
+  }
+  .icons button { min-height: 44px; }
+  #mapBtn span { padding: 3px 7px; font-size: 15px; }
+  #tour .tour-row button, #tourExtras summary, #tourStops, #tourReal { min-height: 44px; }
+  #tourBar { height: 38px; }
+  #tourBar::-webkit-slider-thumb { width: 23px; height: 31px; margin-top: -12px; }
+  #tourBar::-moz-range-thumb { width: 17px; height: 25px; }
+  #atlasZoom button { min-height: 44px; }
+  #picker .course-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #picker .course-options button, #picker #fsSky button { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  #tourControl { font-size: 14px; }
+  #tour .tour-row button, #tourExtras summary { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #count.pop { animation-name: none; }

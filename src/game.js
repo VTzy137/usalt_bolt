@@ -1353,11 +1353,14 @@ export class Game {
   }
 
   /** Quảng cáo có link ở điểm x, y trên màn hình. */
-  adAt(x, y) {
+  adAt(x, y, touch = false) {
     if (!this.way || this.loading) return null;
-    POINT.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
-    RAY.setFromCamera(POINT, this.camera);
-    return this.city.adAt(RAY);
+    const cast = (x, y) => {
+      POINT.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+      RAY.setFromCamera(POINT, this.camera);
+      return this.city.adAt(RAY);
+    };
+    return cast(x, y) ?? (touch ? cast(x, y - 5) ?? cast(x, y + 5) ?? cast(x - 5, y) ?? cast(x + 5, y) : null);
   }
 
   updateHud(dt) {
@@ -1376,7 +1379,7 @@ export class Game {
       const { player: me } = this;
       const againstFlow = me.back && Math.cos(me.turn) < -0.18 && (me.groundSpeed ?? me.speed) > 0.5;
       this.hud.wrong(this.state === 'race' && !this.event.solo && againstFlow && !me.finished ? 'Đang chạy ngược chiều!' : '');
-      if (this.way) this.hud.drawCity(this.city, this.racers, this.player, this.field.near);
+      if (this.way) this.hud.drawCity(this.city, this.racers, me, this.field.near, this.way.here(me.progress), this.event.stations);
       else this.hud.drawMap(this.racers, this.player, this.state === 'free' ? this.ball : null);
     }
     if (this.screenT <= 0 && !this.way) {

@@ -122,17 +122,79 @@ export class Hud {
   }
 
   /** Bản đồ nhỏ trên phố: phần quanh người chơi, hướng bắc ở trên. */
-  drawCity({ chart, stops }, racers, player, near) {
+  drawCity({ chart, road, stops, route }, racers, player, near, progress, stations) {
     const c = this.map;
     const W = 280;
     const H = 150;
-    const z = 1.5; // phóng to so với bản đồ vẽ sẵn
-    c.setTransform(DENSE, 0, 0, DENSE, 0, 0);
+    const s = Math.max(0, Math.min(road.length, progress));
+    const dir = player.back ? -1 : 1;
+    const ahead = Math.max(0, Math.min(road.length, s + dir * 75));
+    const target = road.at(ahead);
+    const direct = Math.hypot(target.x - road.mix(road.x, s), target.z - road.mix(road.z, s));
+    const bend = Math.max(0, Math.abs(ahead - s) - direct) / 75;
+    const z = 2.1 + 1.8 * bend;
     const [px, pz] = [chart.X(player.x), chart.Z(player.z)];
     const at = (r) => [W / 2 + (chart.X(r.x) - px) * z, H / 2 + (chart.Z(r.z) - pz) * z];
+    const point = (s) => at(road.at(s));
+    c.setTransform(DENSE, 0, 0, DENSE, 0, 0);
     c.fillStyle = '#f7f3e8';
     c.fillRect(0, 0, W, H);
-    c.drawImage(chart.canvas, W / 2 - px * z, H / 2 - pz * z, chart.canvas.width * z, chart.canvas.height * z);
+    c.drawImage(chart.canvas, px - W / (2 * z), pz - H / (2 * z), W / z, H / z, 0, 0, W, H);
+
+    c.lineCap = c.lineJoin = 'round';
+    const trace = (from, to, color, width) => {
+      c.beginPath();
+      c.moveTo(...point(from));
+      const sign = Math.sign(to - from);
+      for (let k = from + sign * 2; (to - k) * sign > 0; k += sign * 2) c.lineTo(...point(k));
+      c.lineTo(...point(to));
+      c.strokeStyle = '#fff9eb';
+      c.lineWidth = width + 2.5;
+      c.stroke();
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    };
+    const from = Math.max(0, Math.min(road.length, s - dir * 125));
+    const to = Math.max(0, Math.min(road.length, s + dir * 225));
+    trace(from, s, '#687677', 2.5);
+    trace(s, to, '#b31d37', 3.2);
+
+    // Mỗi mũi tên theo tim đoạn sắp chạy, kể cả khi hai lượt cùng nằm trên một phố.
+    const arrows = [];
+    for (let gap = 25; gap < Math.abs(to - s) - 4; gap += 32) {
+      const k = s + dir * gap;
+      const [x, y] = point(k);
+      if (x < 6 || y < 6 || x > W - 6 || y > H - 6 || arrows.some(([a, b]) => Math.hypot(x - a, y - b) < 13)) continue;
+      arrows.push([x, y]);
+      const angle = road.mix(road.yaw, k) + (dir < 0 ? Math.PI : 0);
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.PI - angle);
+      c.beginPath();
+      c.moveTo(-3.8, 2.4);
+      c.lineTo(0, -2.4);
+      c.lineTo(3.8, 2.4);
+      c.strokeStyle = '#b31d37';
+      c.lineWidth = 4.3;
+      c.stroke();
+      c.strokeStyle = '#fff9eb';
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.restore();
+    }
+    const dot = (distance, fill, radius) => {
+      if (Math.abs(distance - s) > 190) return;
+      c.beginPath();
+      c.arc(...point(distance), radius, 0, 7);
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = '#fff9eb';
+      c.lineWidth = 1.5;
+      c.stroke();
+    };
+    for (const k of stations) dot(k * 1000, '#207bb7', 3.8);
+    for (const [k, kind] of route?.features ?? []) if (kind === 'turn') dot(k, '#cb5211', 4.5);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.font = '700 18px "Barlow Condensed", sans-serif';
@@ -147,6 +209,7 @@ export class Hud {
       const w = c.measureText(s.name).width;
       const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, a));
       const y = b < H / 2 ? Math.max(11, b - 14) : Math.min(H - 11, b + 15);
+      if (Math.abs(y - H / 2) < 22 && Math.abs(x - W / 2) < w / 2 + 12) continue;
       if (rows.some(([p, q, r]) => Math.abs(q - y) < 18 && Math.abs(p - x) < (r + w) / 2 + 4)) continue;
       rows.push([x, y, w]);
       c.strokeStyle = '#f7f3e8';
@@ -170,10 +233,10 @@ export class Hud {
     c.translate(W / 2, H / 2);
     c.rotate(Math.PI - player.head);
     c.beginPath();
-    c.moveTo(0, -11);
-    c.lineTo(8, 9);
-    c.lineTo(0, 4);
-    c.lineTo(-8, 9);
+    c.moveTo(0, -8);
+    c.lineTo(5.5, 6.5);
+    c.lineTo(0, 3.3);
+    c.lineTo(-5.5, 6.5);
     c.closePath();
     c.fillStyle = '#d9f53b';
     c.strokeStyle = '#14201d';
