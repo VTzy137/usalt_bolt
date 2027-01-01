@@ -18,6 +18,8 @@ const GUIDE_STEP = 2;
 const GUIDE_SAMPLES = 91;
 const ARROW_SPACING = 12;
 const LANDMARK_REACH = 80;
+const PIN_HALF_WIDTH = 90; // Nửa max-width của nhãn trong CSS.
+const PIN_HEIGHT = 30;
 const pinPosition = new Vector3();
 
 // gốc toạ độ của bản đồ, khớp với tools/build_bacninh.py
@@ -34,8 +36,10 @@ export class Tour {
     this.drag = null; // chỗ tay đang kéo tới
     this.goal = null; // đang lướt tới địa danh
     this.shown = {};
+    this.pinObstacles = Array.from(document.querySelectorAll('#hud .tc, #hud .tr, #hudActions'));
     const layout = new ResizeObserver(() => { if (this.on) this.size(); });
     layout.observe($('tour'));
+    for (const obstacle of this.pinObstacles) layout.observe(obstacle);
     const bar = $('tourBar');
     const rail = $('tourRail');
     bar.addEventListener('input', () => { this.goal = null; this.drag = +bar.value; this.held = true; this.tip(+bar.value); });
@@ -137,6 +141,8 @@ export class Tour {
   /** Bảng bên dưới cao bao nhiêu, để camera nhấc cảnh lên cho khỏi bị che. */
   size() {
     this.tall = $('tour').offsetHeight;
+    this.pinBounds = this.pinObstacles.map(el => el.getBoundingClientRect())
+      .filter(rect => rect.width && rect.height);
     $('touch').style.setProperty('--tour-height', `${this.tall}px`);
   }
 
@@ -440,6 +446,9 @@ export class Tour {
       const x = (pinPosition.x + 1) * width / 2;
       const y = (1 - pinPosition.y) * height / 2;
       if (x < 56 || x > width - 56 || y < top || y > height - this.tall - 16) continue;
+      if (this.pinBounds.some(rect =>
+        x + PIN_HALF_WIDTH > rect.left && x - PIN_HALF_WIDTH < rect.right &&
+        y > rect.top && y - PIN_HEIGHT < rect.bottom)) continue;
       if (placed.some((p) => p.name === mark.name || (Math.abs(p.x - x) < 132 && Math.abs(p.y - y) < 30))) continue;
       placed.push({ x, y, name: mark.name });
       if (placed.length === pins.children.length) break;

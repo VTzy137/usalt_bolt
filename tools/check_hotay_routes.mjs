@@ -54,6 +54,13 @@ assert.ok(thuySuOpening > 1 && thuySuOpening < 1.5, 'Chừa lối dạo nối ph
 for (const [x, z] of frontage.removedBlocks) {
   assert.equal([...map.blocks, ...frontage.blocks].filter((row) => row[4] === x && row[5] === z).length, 1);
 }
+for (const [x, z] of [[-1669, -995], [-1542, -1031], [-1554, -1119]]) {
+  assert.ok(frontage.removedBlocks.some(([a, b]) => a === x && b === z),
+    'Bỏ ba khối cũ phía Đầm Trị ở góc Phố Quảng Khánh');
+}
+assert.ok(map.blocks.some(row => row[4] === -1899 && row[5] === -1075) &&
+  !frontage.removedBlocks.some(([x, z]) => x === -1899 && z === -1075),
+  'Giữ mái cạnh góc phía đối diện ranh Đầm Trị');
 const quangBaFronts = frontage.blocks.filter(row => row[4] > -320 && row[4] < -190
   && row[5] > -17400 && row[5] < -17000).map(row => unpack(row, 4));
 assert.equal(quangBaFronts.length, 3, 'Giữ ba nhà sau khi chỉnh cạnh phía phố Quảng Bá');
@@ -585,7 +592,24 @@ for (const [id, turnCount, codes] of [
     }
   }
   const { passes } = locateLandmarks(road, map.marks);
+  const phuEntrance = passes.filter(pass => pass.name === 'Lối vào Phủ Tây Hồ');
+  assert.equal(phuEntrance.length, id === '5k' ? 0 : 1, 'Lối vào Phủ Tây Hồ hiện ở hai cung qua Quảng Khánh');
   if (id === '15k' || id === 'hm') {
+    const [entrance] = phuEntrance;
+    const { x, z, yaw } = road.at(entrance.s);
+    const side = -(entrance.x - x) * Math.cos(yaw) + (entrance.z - z) * Math.sin(yaw);
+    const entranceAt = id === '15k' ? 3949 : 10091;
+    const phu = passes.find(pass => pass.name === 'Phủ Tây Hồ');
+    assert.ok(Math.abs(entrance.s - entranceAt) < 3 && side > 15 && side < 20,
+      'Ngõ 50 mở về phía phải, khoảng 17 m từ tim chạy ở nút');
+    assert.ok(phu && phu.dist > 130 && phu.s > entrance.s, 'Ghim Phủ ở khuôn viên bên hồ, lùi sâu sau lối rẽ');
+    const [from, to] = id === '15k' ? [3820, 4060] : [9960, 10200];
+    for (let s = from; s <= to; s++) {
+      for (const d of [-HALF_W - 0.15, HALF_W + 0.15]) {
+        const edge = road.at(s, MID + d);
+        assert.ok(!inWater(edge.x, edge.z), `${id} · hai mép làn khô qua đoạn Quảng Khánh tại mét ${s}`);
+      }
+    }
     const at = id === '15k' ? 3000 : 9144;
     const pondSide = road.at(at, MID + 14);
     const houseSide = road.at(at, MID - 14);

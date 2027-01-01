@@ -248,6 +248,8 @@ places = [
     ("hotay-thiennien", "Chùa Thiên Niên", plot(21.06224,105.80978), 1.72),
     ("hotay-vongthi", "Chùa Võng Thị", plot(21.05277,105.81181), 1.15),
     ("hotay-phutayho", "Phủ Tây Hồ", (409, 741), 0.39),
+    # Điểm tiếp cận nằm trên nhánh tây của Ngõ 50, trước dãy quán bên đường vào Phủ.
+    ("", "Lối vào Phủ Tây Hồ", plot(21.0567028, 105.8203097), 0, 55),  # OSM 1370518271
     ("hotay-kimlien", "Chùa Kim Liên", (753, 662), 2.94),
     ("hotay-tranquoc", "Chùa Trấn Quốc", (861.1, 936.3), 1.89),
     ("hotay-chuvanan", "Trường Chu Văn An", (731, 1064), 2.95),
