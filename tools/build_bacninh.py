@@ -1092,7 +1092,7 @@ for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_
     crosswalks.extend(lines)
     junctions.append((centre, opening))
 isolated_crossings = []
-for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING]:
+for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING, *look.HUYEN_QUANG_BRANCH_CROSSWALKS]:
     a, b = (np.array(xy(*end)) for end in crossing)
     centre = (a + b) / 2
     crosswalks.append([a, b])
@@ -1101,7 +1101,7 @@ for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING]:
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
                  look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
-                 + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS)
+                 + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS + look.HUYEN_QUANG_BRANCH_OPENINGS)
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1342,7 +1342,7 @@ out = dict(
     houses=[v for h in houses for v in (r1(h[0]), r1(h[1]), r1(h[2]), r1(h[3]), deg(h[4]), int(h[5]), *h[6:])],
     blocks=[[lv, k, wall, top] + pack(q) for lv, k, wall, top, q in blocks] + [
         [lv, look.OFFICE, 1, 1] + pack([xy(*point) for point in outline])
-        for lv, outline in look.HUYEN_QUANG_HOSPITAL
+        for lv, outline in [*look.HUYEN_QUANG_HOSPITAL, (2, look.HUYEN_QUANG_TILE_BLOCK)]
     ],
     boards=[[r1(b[0]), r1(b[1]), deg(b[2]), r1(b[3]), int(b[4])] for b in boards],
     land=[[k] + pack(q) for k, q in land],
@@ -1352,7 +1352,7 @@ out = dict(
     walkways=[
         [round(width * 10)] + pack([xy(*point) for point in path])
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
-        + look.FRIENDSHIP_WALKS
+        + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],

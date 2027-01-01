@@ -308,6 +308,29 @@ for (const s of [9656, 9670, 9682, 9702, 21206, 21228, 21240, 21260]) {
   assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Chừa rào qua ngã tư Bình Than ở hai hướng');
 }
 
+const huyenQuangBranches = [
+  { name: 'Bồ Sơn', marks: [10070, 20842], x: 103.7, z: 1129.4, width: 17 },
+  { name: 'lối vào số 112', marks: [10110, 20802] },
+  { name: 'Văn Miếu', marks: [10232, 20680], x: 48.7, z: 978.65, width: 18 },
+  { name: 'Nguyễn Thế Lập', marks: [10274, 20640], x: -8.5, z: 967.4, width: 11 },
+  { name: 'lối vào đối diện công viên', marks: [10318, 20594] },
+];
+for (const { name, marks, x, z, width } of huyenQuangBranches) {
+  for (const s of marks) {
+    assert.equal(data.fence[1][s / 2], '0', `Hở rào tại ${name} ở cả hai lượt đường`);
+    assert.ok(data.zebra.every(k => Math.abs(k - s) > 17), `Bỏ vạch ngang Huyền Quang tự sinh gần ${name}`);
+  }
+  if (width === undefined) continue;
+  const crossing = data.crosswalks.map(row => unpack(row)).find(([[ax, az], [bx, bz]]) =>
+    Math.hypot((ax + bx) / 2 - x, (az + bz) / 2 - z) < 0.4);
+  assert.ok(crossing, `Vạch giao với lối đi bộ ở phố ${name}`);
+  const [[ax, az], [bx, bz]] = crossing;
+  assert.equal(Math.round(Math.hypot(bx - ax, bz - az)), width);
+}
+for (const s of [10232, 20680]) {
+  assert.equal(data.fence[0][s / 2], '0', 'Chừa cả phía đối diện ở nút Văn Miếu');
+}
+
 // The city assets above have stable world coordinates. These checks cover the new live courses.
 const courses = [
   [RACES.bn5walk, 5210, [[696.8, 179.7]], '08:00', '09:30', 4, 2],
@@ -383,6 +406,19 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
     const approach = course.at(hospital.s);
     const side = -(hospital.x - approach.x) * Math.cos(approach.yaw) + (hospital.z - approach.z) * Math.sin(approach.yaw);
     assert.ok(side < -70, 'Bệnh viện nằm bên trái sau nút Bình Than');
+  }
+  if (event.routeId === 'fm' || event.routeId === 'hm') {
+    const full = event.routeId === 'fm';
+    const [towardPark, towardHospital] = full ? [5000, 6180] : [9978, 11112];
+    const parkSidewalk = { x: 2, z: 921.6 };
+    for (const [s, side] of [[towardPark, 1], [towardHospital, -1]]) {
+      const p = course.at(s);
+      const lateral = -(parkSidewalk.x - p.x) * Math.cos(p.yaw) + (parkSidewalk.z - p.z) * Math.sin(p.yaw);
+      assert.ok(Math.hypot(p.x - parkSidewalk.x, p.z - parkSidewalk.z) < 35 && lateral * side > 8,
+        'Hè công viên ở bên phải khi đi tới Lý Thái Tổ, bên trái ở lượt về');
+    }
+    const [beforeTurn, afterTurn] = full ? [5075, 5130] : [10025, 10105];
+    assert.ok(Math.cos(course.at(afterTurn).yaw - course.at(beforeTurn).yaw) < 0.3, 'Góc rẽ từ Huyền Quang sang Lý Thái Tổ');
   }
   for (let s = 0; s < course.n; s++) {
     assert.ok(Number.isFinite(course.yaw[s]), `${event.label} tại ${s} m`);
