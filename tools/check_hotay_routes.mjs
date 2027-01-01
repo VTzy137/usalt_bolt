@@ -453,6 +453,28 @@ for (const [id, turnCount, codes] of [
     const side = -(x / 10 - point.x) * Math.cos(point.yaw) + (z / 10 - point.z) * Math.sin(point.yaw);
     assert.ok(side > 5 && side < 8, 'Biển Nhật Chiêu ở lề phía công viên');
   }
+  const xomChua = { '15k': [3430, 3620], hm: [9574, 9763] }[id];
+  if (xomChua) {
+    const [start, end] = xomChua;
+    const alley = [[-372.9, -419.5], [-292.1, -496.5]];
+    let grove = 0;
+    for (let i = 0; i < frontage.trees.length; i += 3) {
+      const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+      if (x < -365 || x > -340 || z < -492 || z > -340) continue;
+      grove++;
+      assert.ok(distToLine(x, z, alley) > 2.7, 'Giữ miệng ngõ Xóm Chùa thông');
+      let nearest;
+      for (let s = start; s <= end; s++) {
+        const p = road.at(s);
+        const distance = Math.hypot(p.x - x, p.z - z);
+        if (!nearest || distance < nearest.distance) nearest = { ...p, distance, s };
+      }
+      const lateral = -(x - nearest.x) * Math.cos(nearest.yaw) + (z - nearest.z) * Math.sin(nearest.yaw);
+      assert.ok(lateral < 0 && nearest.distance > road.lateral(nearest.s) * HALF_W + 1 && !inWater(x, z),
+        'Cây ở phía nhà bên trái và cách mép làn');
+    }
+    assert.equal(grove, 14, 'Đủ cây ở hai phía miệng Xóm Chùa');
+  }
   const quangAn = { '15k': [4274, 4640], hm: [10425, 10790] }[id];
   if (quangAn) {
     const [start, end] = quangAn;

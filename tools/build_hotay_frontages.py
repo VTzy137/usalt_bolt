@@ -225,6 +225,13 @@ QUANG_KHANH_WALKS = (
 QUANG_KHANH_BEND_GROVE = (
     (-228.3, -582.7, 2), (-221.3, -585.2, 1), (-231.0, -573.0, 1), (-214.6, -581.6, 2),
 )
+# Cụm tán phía dãy nhà qua Xóm Chùa, theo Esri z19. Chừa miệng ngõ OSM 1513317487.
+QUANG_KHANH_XOM_CHUA_TREES = (
+    (-344.2, -491.3, 1), (-344.2, -482.7, 0), (-341.7, -474.1, 1), (-347.8, -464.4, 0),
+    (-355.0, -456.6, 1), (-362.8, -450.3, 1), (-363.1, -442.2, 0), (-361.4, -435.0, 1),
+    (-360.6, -412.8, 0), (-359.2, -398.7, 1), (-354.5, -387.6, 0), (-350.6, -358.8, 1),
+    (-345.0, -350.8, 0), (-341.1, -340.8, 1),
+)
 QUANG_KHANH_PARK_PAVING = (
     ((-90.2, -717.4), (-87.3, -716.4), (-85.6, -713.0), (-86.6, -710.1),
      (-90.1, -708.3), (-92.7, -709.1), (-94.8, -713.1), (-93.7, -715.9)),
@@ -781,7 +788,7 @@ def main():
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
                                            *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
                                            *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES,
-                                           *LAC_LONG_QUAN_683_TREES)
+                                           *LAC_LONG_QUAN_683_TREES, *QUANG_KHANH_XOM_CHUA_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
