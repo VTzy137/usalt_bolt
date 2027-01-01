@@ -302,6 +302,15 @@ const binhThanWidths = data.crosswalks.map(row => unpack(row))
   .filter(line => line.every(([x, z]) => Math.hypot(x - binhThanCorner.x, z - binhThanCorner.z) < 52))
   .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
 assert.deepEqual(binhThanWidths, [13, 19, 19, 27, 27, 36], 'Sáu vạch qua các nhánh và làn gom Bình Than');
+function walkTouches(walk, x, z) {
+  return walk.slice(1).some(([a, b], i) => {
+    const [u, v] = walk[i];
+    const dx = a - u, dz = b - v;
+    const lengthSquared = dx * dx + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / lengthSquared));
+    return Math.hypot(x - u - t * dx, z - v - t * dz) < 0.8;
+  });
+}
 const binhThanWalks = data.walkways.filter(([, x, z]) =>
   [[3237, 14388], [2733, 14634], [2938, 14802]].some(([a, b]) => x === a && z === b))
   .map(row => unpack(row, 1));
@@ -312,12 +321,7 @@ for (const [walk, connections] of [
   [binhThanWalks[2], [[326.7, 1467.6], [336.3, 1474.5], [399.8, 1644.8]]],
 ]) {
   for (const [x, z] of connections) {
-    assert.ok(walk.slice(1).some(([a, b], j) => {
-      const [u, v] = walk[j];
-      const dx = a - u, dz = b - v;
-      const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
-      return Math.hypot(x - u - t * dx, z - v - t * dz) < 0.8;
-    }), "Hè Bình Than tiếp vào đầu vạch");
+    assert.ok(walkTouches(walk, x, z), "Hè Bình Than tiếp vào đầu vạch");
   }
 }
 const nguyenQuyenWestWalk = data.walkways.find(([width, x, z]) => width === 21 && x === 2785 && z === 17070);
@@ -330,13 +334,7 @@ assert.ok(parkDriveOpening > 9 && parkDriveOpening < 12, "Giữ miệng lối xe
 for (const metre of [21592, 21594, 21596]) {
   assert.equal(data.fence[0][metre / 2], "0", "Rào mô phỏng chừa lối xe bên hè công viên");
 }
-const nearWestParkCrossing = parkCornerWalk.slice(1).some(([x, z], i) => {
-  const [a, b] = parkCornerWalk[i];
-  const dx = x - a, dz = z - b;
-  const t = Math.min(1, Math.max(0, ((402.6 - a) * dx + (1652.3 - b) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(402.6 - a - t * dx, 1652.3 - b - t * dz) < 0.8;
-});
-assert.ok(nearWestParkCrossing, "Hè công viên chạm đầu vạch phía tây nút Nguyễn Quyền");
+assert.ok(walkTouches(parkCornerWalk, 402.6, 1652.3), "Hè công viên chạm đầu vạch phía tây nút Nguyễn Quyền");
 const binhThanIsland = data.medians.filter(([kind]) => kind === 3).map(row => unpack(row, 1))
   .find(poly => contains(poly, { x: 321, z: 1444 }));
 assert.ok(binhThanIsland, "Đảo cỏ bên trong vòng hè làn gom Bình Than");
@@ -362,6 +360,28 @@ for (const s of [9924, 20990]) {
 }
 for (const s of [9656, 9670, 9682, 9702, 21206, 21228, 21240, 21260]) {
   assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Chừa rào qua ngã tư Bình Than ở hai hướng');
+}
+
+const nearNguyenTrai = ({ x, z }) => Math.hypot(x + 67.925, z - 1847.7625);
+const nguyenTraiCrossings = data.crosswalks.map(row => unpack(row))
+  .filter(path => path.every(([x, z]) => nearNguyenTrai({ x, z }) < 27));
+assert.equal(nguyenTraiCrossings.length, 4, "Bốn vạch theo OSM ở nút Nguyễn Trãi");
+const nguyenTraiWalks = data.walkways.filter(([width, x, z]) =>
+  width === 22 && ((x === 1922 && z === 17405) || (x === 1699 && z === 17718)))
+  .map(row => unpack(row, 1));
+assert.equal(nguyenTraiWalks.length, 2, "Hai hè từ Nguyễn Quyền vào nút Nguyễn Trãi");
+for (const [x, z] of nguyenTraiCrossings[0]) {
+  assert.ok(nguyenTraiWalks.some(path => walkTouches(path, x, z)),
+    "Hai đầu vạch phía đông chạm vào hè");
+}
+assert.ok(data.zebra.every(s => nearNguyenTrai(road.at(s)) > 18), "Bỏ vạch tự sinh trong nút Nguyễn Trãi");
+for (const [side, mask] of data.fence.entries()) {
+  const offset = MID + (side ? -1 : 1) * (HALF_W + 0.35);
+  for (const [from, to] of [[8910, 8950], [21935, 21990]]) {
+    for (let s = Math.ceil(from / 2) * 2; s <= to; s += 2) {
+      if (nearNguyenTrai(road.at(s, offset)) < 25) assert.equal(mask[s / 2], "0", "Rào chừa nút Nguyễn Trãi");
+    }
+  }
 }
 
 const huyenQuangBranches = [
@@ -478,6 +498,9 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
       assert.ok(-(mark.x - x) * Math.cos(yaw) + (mark.z - z) * Math.sin(yaw) > 45,
         "Bệnh viện và công viên ở bên phải trên lượt về");
     }
+    const [beforeNguyenTrai, afterNguyenTrai] = full ? [7510, 7570] : [12436, 12497];
+    assert.ok(Math.sin(course.at(afterNguyenTrai).yaw - course.at(beforeNguyenTrai).yaw) > 0.9,
+      "Cung 21 km và 42 km cùng rẽ trái từ Nguyễn Quyền vào Nguyễn Trãi");
     const [beforeNguyenQuyen, afterNguyenQuyen, alongPark] = full ? [7000, 7055, 7140] : [11942, 11990, 12074];
     const turn = course.at(afterNguyenQuyen).yaw - course.at(beforeNguyenQuyen).yaw;
     assert.ok(Math.sin(turn) < -0.85, "Rẽ phải từ Huyền Quang vào Nguyễn Quyền");

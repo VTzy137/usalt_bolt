@@ -1086,7 +1086,7 @@ zebra = []
 crosswalks, junctions = [], []
 for crossings in (look.VAN_MIEU_CROSSWALKS, look.HO_DOI_CROSSWALKS, look.LE_VAN_THINH_CROSSWALKS,
                   look.BINH_THAN_CROSSWALKS, look.NGUYEN_QUYEN_CROSSWALKS, look.VAN_MIEU_APPROACH_CROSSWALKS,
-                  look.FRIENDSHIP_CROSSWALKS, look.HUYEN_QUANG_CROSSWALKS):
+                  look.FRIENDSHIP_CROSSWALKS, look.HUYEN_QUANG_CROSSWALKS, look.VAN_MIEU_NGUYEN_TRAI_CROSSWALKS):
     lines = [[xy(*end) for end in crossing] for crossing in crossings]
     centre = np.mean(lines, axis=(0, 1))
     opening = max(np.linalg.norm(point - centre) for line in lines for point in line) + 1
@@ -1356,6 +1356,7 @@ out = dict(
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
         + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
         + look.HUYEN_QUANG_BINH_THAN_WALKS + look.FRIENDSHIP_NGUYEN_QUYEN_WALKS
+        + look.VAN_MIEU_NGUYEN_TRAI_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
