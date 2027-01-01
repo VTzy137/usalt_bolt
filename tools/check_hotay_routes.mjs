@@ -65,7 +65,7 @@ assert.equal(hoardings.length, 2);
 assert.ok(Math.hypot(...hoardings[1][0].map((v, i) => v - hoardings[0].at(-1)[i])) > 8, 'Chừa lối vào công trường');
 const senShore = frontage.shoreRepairs.filter(row => row[2] < -19000).map(row => unpack(row, 1));
 assert.equal(senShore.length, 1, 'Một đoạn hè từ Nhật Chiêu đến trước ngõ 52 Tô Ngọc Vân');
-const senAsphalt = frontage.carriageways.filter(row => row[1] < -19000).map(row => unpack(row));
+const senAsphalt = frontage.carriageways.filter(([x, z]) => x > -5500 && z < -19000).map(row => unpack(row));
 assert.equal(senAsphalt.length, 2, 'Mặt nhựa liền ở cổng và sát hè phía hồ');
 const [senBank] = senShore;
 for (let i = 0; i < senBank.length; i += 2) {
@@ -416,6 +416,29 @@ for (const [id, turnCount, codes] of [
           `Làn chạy ở ngoài dải giữa Lạc Long Quân tại mét ${s}`);
       }
     }
+    const junctionAsphalt = frontage.carriageways.find(([x, z]) => x === -9686 && z === -19221);
+    const junctionIslands = frontage.medians.filter(([kind, x, z]) => kind === ISLE &&
+      ((x === -9901 && z === -18212) || (x === -9371 && z === -19877))).map(row => unpack(row, 1));
+    assert.ok(junctionAsphalt && junctionIslands.length === 2, 'Nối nhựa và hai đoạn dải giữa qua Ngõ 683');
+    const joinedAsphalt = [northAsphalt, unpack(junctionAsphalt)];
+    for (let s = 3860; s <= 4100; s++) {
+      const edge = 0.95 * road.lateral(s) * HALF_W;
+      for (const offset of [-edge, 0, edge]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(joinedAsphalt.some(poly => contains(poly, x, z)) && !junctionIslands.some(poly => contains(poly, x, z)),
+          `Làn chạy nằm trên nhựa và ngoài dải giữa tại mét ${s}`);
+      }
+    }
+    for (const [x, z] of [[-996, -1800], [-939.5, -1980]]) {
+      assert.ok(joinedAsphalt.some(poly => contains(poly, x, z)) && !junctionIslands.some(poly => contains(poly, x, z)),
+        'Chừa khe đổi lượt mô phỏng và nút Ngõ 683 – Ngõ 508');
+    }
+    let shrubs = 0;
+    for (let i = 0; i < frontage.trees.length; i += 3) {
+      const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+      if (frontage.trees[i + 2] === 5 && junctionIslands.some(poly => contains(poly, x, z))) shrubs++;
+    }
+    assert.equal(shrubs, 8, 'Tám cụm bụi nằm trong hai dải giữa mới');
     for (let s = 3153; s <= 3162; s++) {
       const { x, z } = road.at(s);
       assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Tim đổi lượt qua khe dải phân cách');
