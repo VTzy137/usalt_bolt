@@ -384,6 +384,24 @@ for (const [side, mask] of data.fence.entries()) {
   }
 }
 
+const westLakeMouth = { x: -16.9, z: 1990.5 };
+const westLakeRoad = data.carriageways.map(row => unpack(row))
+  .find(poly => contains(poly, westLakeMouth));
+assert.ok(westLakeRoad, 'Nhựa nối Nguyễn Trãi với đường ven hồ');
+for (const point of [{ x: 1.9, z: 1979.6 }, { x: 36, z: 2016.7 }, { x: 120, z: 2009 }]) {
+  assert.ok(!contains(westLakeRoad, point), 'Giữ cỏ phía hồ và dải trống phía đường gom');
+}
+const westLakeWalk = data.walkways.map(row => unpack(row, 1)).find(walk =>
+  walkTouches(walk, -48.5, 1865) && walkTouches(walk, 149.9, 1990.6));
+assert.ok(westLakeWalk && nguyenTraiWalks.some(walk => walkTouches(walk, ...westLakeWalk[0])),
+  'Hè phía hồ nối với đầu hè Nguyễn Trãi đã rà');
+assert.ok(data.zebra.every(s => Math.hypot(road.x[s] - westLakeMouth.x, road.z[s] - westLakeMouth.z) > 18),
+  'Bỏ hai vạch tự sinh ở miệng đường ven hồ');
+for (const s of [8776, 8780, 8784, 22122, 22128, 22134]) {
+  const fromNguyenTrai = s > 20000;
+  assert.equal(data.fence[fromNguyenTrai ? 0 : 1][s / 2], '0', 'Chừa rào phía miệng rẽ theo từng hướng');
+}
+
 const huyenQuangBranches = [
   { name: 'Bồ Sơn', marks: [10070, 20842], x: 103.7, z: 1129.4, width: 17 },
   { name: 'lối vào số 112', marks: [10110, 20802] },
@@ -485,6 +503,21 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
   }
   if (event.routeId === "fm" || event.routeId === "hm") {
     const full = event.routeId === "fm";
+    const [westLakeFrom, westLakeTo] = full ? [7688, 7850] : [12607, 12770];
+    let waterOnLeft = false;
+    const westLakeWater = data.water.map(row => unpack(row)).find(poly => contains(poly, { x: 12, z: 1925 }));
+    assert.ok(westLakeWater, 'Mép Hồ Văn Miếu ở đầu đường cong');
+    for (let s = westLakeFrom; s <= westLakeTo; s++) {
+      assert.ok(contains(westLakeRoad, course.at(s)) && contains(westLakeRoad, course.at(s, MID + 2)),
+        `${event.label} · tim GPX và 2 m phía phải trên nhựa ven hồ tại mét ${s}`);
+      assert.ok([-HALF_W, HALF_W].every(side => !contains(westLakeWater, course.at(s, MID + side))),
+        `${event.label} · hai mép làn điều khiển trên nền khô tại mét ${s}`);
+      waterOnLeft ||= contains(westLakeWater, course.at(s, MID - 45));
+    }
+    assert.ok(waterOnLeft && !contains(westLakeWater, course.at(westLakeTo - 24, MID + 45)),
+      'Hồ nằm phía trái và đường gom phía phải theo hướng chạy');
+    assert.ok(Math.sin(course.at(westLakeFrom + 36).yaw - course.at(westLakeFrom - 20).yaw) > 0.8,
+      'Hai cung rẽ trái vào đường ven hồ từ Nguyễn Trãi');
     const [from, to, hospitalAt, parkAt] = full ? [6782, 6819, 6750, 6890] : [11717, 11752, 11695, 11820];
     for (let s = from; s <= to; s++) {
       for (const offset of [-4.8, 0, 4.8]) {

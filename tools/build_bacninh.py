@@ -1103,7 +1103,7 @@ for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING, *
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
                  look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
                  + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS + look.HUYEN_QUANG_BRANCH_OPENINGS
-                 + [look.PHAM_NGOC_THACH_OPENING])
+                 + [look.PHAM_NGOC_THACH_OPENING, look.VAN_MIEU_WEST_CORNER_OPENING])
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1356,7 +1356,7 @@ out = dict(
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
         + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
         + look.HUYEN_QUANG_BINH_THAN_WALKS + look.FRIENDSHIP_NGUYEN_QUYEN_WALKS
-        + look.VAN_MIEU_NGUYEN_TRAI_WALKS
+        + look.VAN_MIEU_NGUYEN_TRAI_WALKS + [look.VAN_MIEU_WEST_CORNER_WALK]
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
@@ -1375,7 +1375,8 @@ out = dict(
        ["", "Bệnh viện Sản – Nhi Bắc Ninh số 2", *(round(v, 1) for v in xy(*look.HUYEN_QUANG_HOSPITAL_MARK)), 0, 95]],
 )
 add_ly_thai_to(out, pack)
-out["carriageways"].append(pack([xy(*point) for point in look.HUYEN_QUANG_JUNCTION]))
+for outline in (look.HUYEN_QUANG_JUNCTION, look.VAN_MIEU_WEST_CORNER_ROAD):
+    out["carriageways"].append(pack([xy(*point) for point in outline]))
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 args.out.write_text(text, encoding="utf-8", newline="\n")
 print(args.out, len(text.encode()) // 1024, "KB, nén gzip", len(gzip.compress(text.encode())) // 1024, "KB")
