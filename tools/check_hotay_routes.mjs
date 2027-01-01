@@ -362,6 +362,31 @@ for (const [id, turnCount, codes] of [
       assert.ok(distance > road.lateral(s) * HALF_W + 0.2 && !inWater(x, z),
         `Cửa vào, cột km 2 và lượt quay Quảng Bá thông ở mét ${s}`);
     }
+    const park = frontage.land.find(([kind, x, z]) => kind === 10 && x === 485 && z === -11536);
+    const roof = frontage.blocks.find(([, , , type, x, z]) => type === 1 && x === 1224 && z === -10893);
+    assert.ok(park && roof && clearedBlocks.has('1220,-10910'), 'Nền công viên và dãy mái ngói ở khúc Quảng Bá');
+    const parkBounds = unpack(park, 1);
+    const [parkX, parkZ] = [91, -1115];
+    const parkTrees = [];
+    for (let i = 0; i < frontage.trees.length; i += 3) {
+      const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+      if (contains(parkBounds, x, z)) parkTrees.push([x, z]);
+    }
+    assert.equal(parkTrees.length, 20, 'Cụm cây nằm trong ranh công viên');
+    assert.ok(parkTrees.every(([x, z]) => Math.hypot(x - parkX, z - parkZ) > 11),
+      'Giữ khoảng trống ở giữa lối dạo tròn');
+    const roofOutline = unpack(roof, 4);
+    const edges = roofOutline.map((p, i) => [p, roofOutline.at(i - 1)]);
+    for (let s = 2420; s <= 2620; s++) {
+      const { x, z } = road.at(s);
+      assert.ok(!contains(parkBounds, x, z) && distToRoad(x, z) < 2.2,
+        `Tim chạy trên Phố Quảng Bá ngoài công viên tại mét ${s}`);
+      assert.ok(Math.min(...edges.map(edge => distToLine(x, z, edge))) > road.lateral(s) * HALF_W + 0.5,
+        `Dãy mái ngói chừa đủ mặt nhựa tại mét ${s}`);
+    }
+    const approach = road.at(2482);
+    const sideOf = (x, z) => -(x - approach.x) * Math.cos(approach.yaw) + (z - approach.z) * Math.sin(approach.yaw);
+    assert.ok(sideOf(parkX, parkZ) < 0 && sideOf(...roofOutline[0]) > 0, 'Công viên bên trái, dãy mái ngói bên phải');
     const roofEdges = alleyRoofPoints.map((p, i) => [p, alleyRoofPoints[(i + 1) % alleyRoofPoints.length]]);
     for (let s = 580; s <= 640; s++) {
       const { x, z, yaw } = road.at(s);

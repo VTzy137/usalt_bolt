@@ -243,6 +243,24 @@ QUANG_BA_TURN_PAVING = (
     ((-114.7, -955.7), (-104.4, -961.5), (-99.4, -958.2), (-110.0, -952.1)),
     ((-150.5, -935.7), (-137.1, -942.6), (-133.5, -939.0), (-147.4, -931.3)),
 )
+# Mép công viên theo OSM 196085431. Cụm tán theo Esri z19, chừa sân tròn và các lối tỏa ra.
+QUANG_BA_RETURN_PARK = (
+    (48.5, -1153.6), (120.0, -1151.8), (134.0, -1124.6), (131.2, -1110.2),
+    (121.1, -1100.3), (31.6, -1050.3), (22.1, -1049.2), (50.1, -1113.6),
+)
+QUANG_BA_RETURN_TREES = (
+    (60.7, -1073.1, 1), (70.7, -1079.5, 0), (78.8, -1083.1, 1), (88.6, -1088.9, 0),
+    (95.3, -1093.6, 1), (110.3, -1099.5, 0), (118.9, -1106.4, 1), (124.2, -1115.0, 0),
+    (126.7, -1123.3, 1), (126.2, -1134.1, 0), (119.8, -1141.0, 1), (107.8, -1145.2, 0),
+    (95.3, -1145.5, 1), (79.1, -1146.3, 0), (67.1, -1145.7, 1), (59.0, -1138.5, 0),
+    (63.5, -1129.1, 1), (69.3, -1122.2, 0), (107.0, -1126.1, 1), (112.3, -1119.1, 0),
+)
+# Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
+QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
+QUANG_BA_RETURN_TILE_FACADE = (
+    (122.4, -1089.3), (123.9, -1086.8), (127.8, -1088.5), (131.8, -1079.3),
+    (142.8, -1084.2), (141.9, -1086.2), (150.6, -1090.0), (147.4, -1097.2), (133.0, -1090.8),
+)
 # Hè và lan can trên bờ bắc ao, thấy trong ảnh Tiền Phong tháng 10/2025.
 # Đầu phía tây chừa khoảng mở tới lối xuống. Biên lát đọc theo ảnh Esri.
 QUANG_KHANH_POND_PAVING = (
@@ -719,6 +737,7 @@ def main():
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_CP4_LAND)
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_BA_TURN_PAVING)
+    out["land"].append([10, *packed(QUANG_BA_RETURN_PARK)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -731,7 +750,7 @@ def main():
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
                                            *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
-                                           *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES)
+                                           *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
@@ -740,6 +759,9 @@ def main():
         if frontage:
             out["removedBlocks"].append(row[4:6])
             out["blocks"].append([*row[:4], *packed(frontage)])
+        elif key == QUANG_BA_RETURN_TILE_KEY:
+            out["removedBlocks"].append(row[4:6])
+            out["blocks"].append([*row[:3], 1, *packed(QUANG_BA_RETURN_TILE_FACADE)])
         elif key in QUANG_KHANH_PARK_OLD_BLOCKS or key in QUANG_BA_TURN_OLD_BLOCKS or key in QUANG_BA_RETURN_OLD_BLOCKS:
             out["removedBlocks"].append(row[4:6])
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
