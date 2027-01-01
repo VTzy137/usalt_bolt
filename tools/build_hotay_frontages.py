@@ -232,6 +232,18 @@ QUANG_KHANH_XOM_CHUA_TREES = (
     (-360.6, -412.8, 0), (-359.2, -398.7, 1), (-354.5, -387.6, 0), (-350.6, -358.8, 1),
     (-345.0, -350.8, 0), (-341.1, -340.8, 1),
 )
+# Dải cỏ hẹp giữa đường và đất công trình, chừa phần đất mở đầu phía nam.
+QUANG_KHANH_SOUTH_VERGE = (
+    (-336.9, -290.1), (-330.8, -278.7), (-323.0, -259.6), (-313.8, -236.9),
+    (-304.3, -213.9), (-299.0, -197.8), (-290.9, -194.2), (-284.3, -198.1),
+    (-287.6, -209.5), (-295.4, -229.7), (-304.6, -249.1), (-313.2, -267.4),
+    (-319.9, -282.1), (-328.3, -290.4),
+)
+QUANG_KHANH_SOUTH_TREES = (
+    (-335.5, -316.1, 0), (-331.4, -303.1, 0), (-322.4, -293.1, 1),
+    (-312.7, -272.4, 0), (-297.4, -238.8, 1), (-286.2, -221.7, 1),
+    (-272.0, -194.8, 0), (-275.1, -174.3, 0), (-266.4, -154.3, 1),
+)
 QUANG_KHANH_PARK_PAVING = (
     ((-90.2, -717.4), (-87.3, -716.4), (-85.6, -713.0), (-86.6, -710.1),
      (-90.1, -708.3), (-92.7, -709.1), (-94.8, -713.1), (-93.7, -715.9)),
@@ -817,6 +829,7 @@ def main():
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
+    out["land"].append([10, *packed(QUANG_KHANH_SOUTH_VERGE)])
     out["land"].extend([5, *packed(poly)] for poly in LAC_LONG_QUAN_NORTH_PAVING)
     out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
@@ -829,7 +842,7 @@ def main():
                                            *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
                                            *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES,
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
-                                           *QUANG_KHANH_XOM_CHUA_TREES)
+                                           *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

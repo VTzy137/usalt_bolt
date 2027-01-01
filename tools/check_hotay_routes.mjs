@@ -209,6 +209,12 @@ const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
 assert.ok(pierSide < -5, "Lối xuống nằm bên trái theo chiều chạy");
+const southQuangKhanhVerge = frontage.land.find(([kind, x, z]) => kind === 10 && x === -3369 && z === -2901);
+assert.ok(southQuangKhanhVerge, "Có dải cỏ giữa Quảng Khánh và đất công trình");
+const vergeBoundary = unpack(southQuangKhanhVerge, 1);
+assert.ok(contains(vergeBoundary, -310, -251) && !contains(vergeBoundary, -278, -168),
+  "Giữ khoảng đất mở đầu phía nam");
+assert.ok(vergeBoundary.every(([x, z]) => !inWater(x, z)), "Dải cỏ nằm ngoài mặt Hồ Tây");
 const grassBankPath = frontage.walkways.find(([width, x, z]) => width === 12 && x === -1910 && z === -7613);
 assert.ok(grassBankPath, 'Lối xuống bờ cỏ Quảng Khánh bắt đầu từ Phố Quảng Bá');
 const [, [bankStartX, bankStartZ], [bankEndX, bankEndZ]] = unpack(grassBankPath, 1);
@@ -325,6 +331,18 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  if (id === "15k" || id === "hm") {
+    const [start, end] = id === "15k" ? [3620, 3820] : [9765, 9962];
+    for (let s = start; s <= end; s++) {
+      for (const offset of [-HALF_W, 0, HALF_W + 0.15]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(!inWater(x, z), `${id} · tim và hai mép khô trên bờ Quảng Khánh tại mét ${s}`);
+      }
+    }
+    assert.ok(road.lateral(start - 12) > road.lateral(start + 55), "Làn thu dần trên phần bờ hẹp");
+    assert.ok(road.lateral(end + 12) > road.lateral(end - 55), "Làn mở dần về khúc cong phía nam");
+  }
+
   const cp5 = data.features.find(([, label]) => label === 'CP5');
   if (cp5) {
     for (const s of [cp5[0], cp5[0] + 8]) {
