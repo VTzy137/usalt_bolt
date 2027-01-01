@@ -506,6 +506,8 @@ for e in load("khu"):
     t = e["tags"]
     lu = t.get("landuse")
     wt = t.get("natural") == "water"
+    if wt and e["id"] == 1333114537:
+        continue  # Kênh nối là phần có phủ mặt trên ảnh Esri, qua dưới đường ven hồ và đường gom.
     gr = t.get("leisure") in ("park", "garden", "pitch") or lu in ("grass", "forest", "recreation_ground", "cemetery", "flowerbed")
     fd = lu in ("farmland", "allotments", "plant_nursery")
     if not (wt or gr or fd):
@@ -1356,7 +1358,7 @@ out = dict(
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
         + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
         + look.HUYEN_QUANG_BINH_THAN_WALKS + look.FRIENDSHIP_NGUYEN_QUYEN_WALKS
-        + look.VAN_MIEU_NGUYEN_TRAI_WALKS + [look.VAN_MIEU_WEST_CORNER_WALK]
+        + look.VAN_MIEU_NGUYEN_TRAI_WALKS + [look.VAN_MIEU_WEST_CORNER_WALK] + look.VAN_MIEU_CURVE_TRAILS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],

@@ -395,6 +395,29 @@ const westLakeWalk = data.walkways.map(row => unpack(row, 1)).find(walk =>
   walkTouches(walk, -48.5, 1865) && walkTouches(walk, 149.9, 1990.6));
 assert.ok(westLakeWalk && nguyenTraiWalks.some(walk => walkTouches(walk, ...westLakeWalk[0])),
   'Hè phía hồ nối với đầu hè Nguyễn Trãi đã rà');
+assert.ok(walkTouches(westLakeWalk, ...westLakePath.at(-1)),
+  'Hè góc tây nam nối đúng đầu nhánh từ chòi');
+const curveWalks = data.walkways.map(row => unpack(row, 1));
+const innerCurveWalk = curveWalks.find(walk => Math.hypot(walk[0][0] - 228.6, walk[0][1] - 2035.4) < 0.2);
+const lawnWalk = curveWalks.find(walk => Math.hypot(walk[0][0] - 243.1, walk[0][1] - 2041.6) < 0.2);
+assert.ok(innerCurveWalk && lawnWalk && [lawnWalk[0], lawnWalk.at(-1)]
+  .every(([x, z]) => walkTouches(innerCurveWalk, x, z)), 'Hai đầu lối vòng nối đúng trục dạo sát hồ');
+const waterNearCurve = data.water.map(row => unpack(row)).filter(poly =>
+  poly.some(([x, z]) => x >= 80 && x <= 420 && z >= 1950 && z <= 2170));
+const curveWater = waterNearCurve.find(poly => contains(poly, { x: 237, z: 2018 }));
+assert.ok(curveWater, 'Mép nước phía trong cua tây nam');
+assert.ok(waterNearCurve.some(poly => contains(poly, { x: 100, z: 2110 })),
+  'Giữ mặt nước ao phía bên kia đường gom');
+for (const path of [westLakeWalk, innerCurveWalk, lawnWalk]) {
+  for (const [i, [x, z]] of path.slice(1).entries()) {
+    const [a, b] = path[i];
+    const steps = Math.ceil(Math.hypot(x - a, z - b));
+    for (let j = 0; j <= steps; j++) {
+      assert.ok(!contains(curveWater, { x: a + (x - a) * j / steps, z: b + (z - b) * j / steps }),
+        'Hè và lối dạo qua góc tây nam trên nền khô');
+    }
+  }
+}
 assert.ok(data.zebra.every(s => Math.hypot(road.x[s] - westLakeMouth.x, road.z[s] - westLakeMouth.z) > 18),
   'Bỏ hai vạch tự sinh ở miệng đường ven hồ');
 for (const s of [8776, 8780, 8784, 22122, 22128, 22134]) {
@@ -503,6 +526,14 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
   }
   if (event.routeId === "fm" || event.routeId === "hm") {
     const full = event.routeId === "fm";
+    const [curveFrom, curveTo] = full ? [7850, 8080] : [12770, 13000];
+    for (let s = curveFrom; s <= curveTo; s++) {
+      for (const d of [-HALF_W, 0, HALF_W]) {
+        const pt = course.at(s, MID + d);
+        assert.ok(waterNearCurve.every(poly => !contains(poly, pt)),
+          `${event.label} · không có nước nổi cắt làn tại cua tây nam, mét ${s}`);
+      }
+    }
     const [westLakeFrom, westLakeTo] = full ? [7688, 7850] : [12607, 12770];
     let waterOnLeft = false;
     const westLakeWater = data.water.map(row => unpack(row)).find(poly => contains(poly, { x: 12, z: 1925 }));
