@@ -302,6 +302,27 @@ const binhThanWidths = data.crosswalks.map(row => unpack(row))
   .filter(line => line.every(([x, z]) => Math.hypot(x - binhThanCorner.x, z - binhThanCorner.z) < 52))
   .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
 assert.deepEqual(binhThanWidths, [13, 19, 19, 27, 27, 36], 'Sáu vạch qua các nhánh và làn gom Bình Than');
+const binhThanWalks = data.walkways.filter(([, x, z]) =>
+  [[3237, 14388], [2733, 14634], [2938, 14802]].some(([a, b]) => x === a && z === b))
+  .map(row => unpack(row, 1));
+assert.equal(binhThanWalks.length, 3, "Ba nhánh hè qua đảo, bệnh viện và công viên");
+for (const [walk, connections] of [
+  [binhThanWalks[0], [[323.7, 1438.8], [320.8, 1450.0], [316.3, 1444.8]]],
+  [binhThanWalks[1], [[303.5, 1440.9]]],
+  [binhThanWalks[2], [[326.7, 1467.6], [336.3, 1474.5], [399.8, 1644.8]]],
+]) {
+  for (const [x, z] of connections) {
+    assert.ok(walk.slice(1).some(([a, b], j) => {
+      const [u, v] = walk[j];
+      const dx = a - u, dz = b - v;
+      const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - u - t * dx, z - v - t * dz) < 0.8;
+    }), "Hè Bình Than tiếp vào đầu vạch");
+  }
+}
+const binhThanIsland = data.medians.filter(([kind]) => kind === 3).map(row => unpack(row, 1))
+  .find(poly => contains(poly, { x: 321, z: 1444 }));
+assert.ok(binhThanIsland, "Đảo cỏ bên trong vòng hè làn gom Bình Than");
 const phamNgocThachCrossing = data.crosswalks.map(row => unpack(row)).find(([[x, z], [a, b]]) =>
   Math.hypot((x + a) / 2 - 185.5, (z + b) / 2 - 1252.1) < 0.3);
 assert.ok(phamNgocThachCrossing, 'Vạch băng qua Phạm Ngọc Thạch trước khu bệnh viện');
@@ -425,8 +446,21 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
     const side = -(hospital.x - approach.x) * Math.cos(approach.yaw) + (hospital.z - approach.z) * Math.sin(approach.yaw);
     assert.ok(side < -70, 'Bệnh viện nằm bên trái sau nút Bình Than');
   }
-  if (event.routeId === 'fm' || event.routeId === 'hm') {
-    const full = event.routeId === 'fm';
+  if (event.routeId === "fm" || event.routeId === "hm") {
+    const full = event.routeId === "fm";
+    const [from, to, hospitalAt, parkAt] = full ? [6782, 6819, 6750, 6890] : [11717, 11752, 11695, 11820];
+    for (let s = from; s <= to; s++) {
+      for (const offset of [-4.8, 0, 4.8]) {
+        const p = course.at(s, MID + offset);
+        assert.ok(contains(binhThanRoad, p), `Mặt nhựa Bình Than trên ${event.label} tại ${s} m`);
+        assert.ok(!contains(binhThanIsland, p), "Đảo làn gom ngoài mép chạy");
+      }
+    }
+    for (const [s, mark] of [[hospitalAt, { x: 250.3, z: 1415.8 }], [parkAt, { x: 349.4, z: 1628.5 }]]) {
+      const { x, z, yaw } = course.at(s);
+      assert.ok(-(mark.x - x) * Math.cos(yaw) + (mark.z - z) * Math.sin(yaw) > 45,
+        "Bệnh viện và công viên ở bên phải trên lượt về");
+    }
     const [towardPark, towardHospital] = full ? [5000, 6180] : [9978, 11112];
     const parkSidewalk = { x: 2, z: 921.6 };
     for (const [s, side] of [[towardPark, 1], [towardHospital, -1]]) {
