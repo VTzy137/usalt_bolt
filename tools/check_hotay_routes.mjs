@@ -204,7 +204,31 @@ for (const path of quangBaWalks) {
   }
 }
 const quangBaRoute = read("5k");
-const quangBaRoad = new Road(quangBaRoute.route, quangBaRoute.length);
+const quangBaRoad = new Road(quangBaRoute.route, quangBaRoute.length, quangBaRoute.widths);
+const quangBaBankPath = frontage.land.find(([kind, x, z]) => kind === 4 && x === -2433 && z === -11155);
+assert.ok(quangBaBankPath, 'Lối đất từ phố xuống bờ tại km 2,945');
+const bankOutline = unpack(quangBaBankPath, 1);
+const bankEntrance = quangBaRoad.at(2945);
+assert.ok(contains(bankOutline, bankEntrance.x, bankEntrance.z + 0.4),
+  'Đầu lối đất nối vào Phố Quảng Bá');
+assert.ok(bankOutline.every(([x, z]) => !inWater(x, z)) && contains(bankOutline, -242, -1097),
+  'Lối đất nằm phía hồ và dừng trên nền khô');
+const quangBaKm3Trees = [];
+for (let i = 0; i < frontage.trees.length; i += 3) {
+  const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+  if (x >= -279.2 && x <= -159.4 && z >= -1149.6 && z <= -1096.1) quangBaKm3Trees.push([x, z]);
+}
+assert.equal(quangBaKm3Trees.length, 13, 'Cụm tán quanh khúc cong Quảng Bá');
+for (const [x, z] of quangBaKm3Trees) {
+  assert.ok(!inWater(x, z) && distToRoad(x, z) > 4.5 && !contains(bankOutline, x, z),
+    'Cây nằm trên bờ và chừa lối đất');
+}
+for (let s = 2840; s <= 3156; s++) {
+  for (const d of [-HALF_W - 0.15, HALF_W + 0.15]) {
+    const { x, z } = quangBaRoad.at(s, MID + d);
+    assert.ok(!inWater(x, z), `Tây Hồ 5 km · hai mép điều khiển trên nền khô tại mét ${s}`);
+  }
+}
 const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);

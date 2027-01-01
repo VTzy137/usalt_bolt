@@ -281,6 +281,24 @@ QUANG_BA_RETURN_WALKS = (
     (1.6, ((80.6, -1114.8), (54.6, -1114.8))),
     (1.4, ((-97.9, -1109.8), (-95.5, -1105.6), (-94.6, -1103.2))),
 )
+# Lối đất OSM 1472332721, tới đầu bờ nhỏ 1296817483. Dừng trước mép kè.
+QUANG_BA_BANK_PATH = (
+    (-243.3, -1115.5), (-241.9, -1115.2), (-241.1, -1100.3), (-241.3, -1096.1),
+    (-242.7, -1096.1), (-242.5, -1100.0), (-242.9, -1104.7),
+)
+# Tán và khoảng cỏ phía nhà, theo Esri z19 ở khúc cong trước cột km 3.
+QUANG_BA_KM3_VERGE = (
+    (-269.2, -1128.8), (-258.1, -1127.2), (-245.0, -1133.0), (-229.4, -1128.8),
+    (-215.4, -1126.6), (-200.9, -1121.3), (-191.5, -1112.5), (-197.3, -1106.4),
+    (-204.6, -1112.2), (-217.1, -1116.9), (-230.2, -1118.6), (-247.8, -1118.9),
+    (-258.6, -1119.1), (-268.1, -1123.0),
+)
+QUANG_BA_KM3_TREES = (
+    (-279.2, -1149.6, 1), (-278.4, -1144.6, 0), (-275.1, -1139.1, 1), (-272.0, -1132.4, 0),
+    (-223.0, -1123.0, 1), (-210.7, -1120.2, 0), (-192.6, -1113.6, 1), (-176.4, -1106.9, 0),
+    (-173.1, -1096.1, 0), (-163.6, -1099.5, 1), (-159.4, -1109.2, 0),
+    (-234.4, -1098.9, 0), (-215.4, -1104.4, 1),
+)
 # Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
 QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
 QUANG_BA_RETURN_TILE_FACADE = (
@@ -826,6 +844,8 @@ def main():
     out["land"].append([5, *packed(QUANG_BA_CP12_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_BA_TURN_PAVING)
     out["land"].append([10, *packed(QUANG_BA_RETURN_PARK)])
+    out["land"].append([10, *packed(QUANG_BA_KM3_VERGE)])
+    out["land"].append([4, *packed(QUANG_BA_BANK_PATH)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -842,7 +862,8 @@ def main():
                                            *SOMERSET_TREES, *QUANG_KHANH_POND_TREES, *QUANG_KHANH_BEND_GROVE, *TAO_SACH_TREES,
                                            *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES,
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
-                                           *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES)
+                                           *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
+                                           *QUANG_BA_KM3_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

@@ -651,9 +651,13 @@ official={"5k":5000,"15k":15000,"hm":21097.5}
 # Ở lượt đi qua Đầm Đông, tim Phố Quảng Bá (OSM 1296813969) gần như thẳng.
 # Chốt hai đầu nằm trên tim phố để bỏ đoạn lượn vào ngõ 94, giữ mốc km ngoài đoạn.
 QUANG_BA_APPROACH = {"5k": (3276, 3336), "15k": (1482, 1539)}
-# Đoạn bờ hẹp phía nam Xóm Chùa, theo mép nước OSM 9635863 và ảnh Esri.
-# Bốn giá trị là đầu và cuối hai đoạn chuyển tiếp, tính theo km mô phỏng.
-QUANG_KHANH_NARROW_BANK = {"15k": (3618, 3651, 3774, 3822), "hm": (9762, 9795, 9918, 9966)}
+# Đoạn bờ hẹp ở Quảng Bá và phía nam Xóm Chùa, theo mép nước OSM 9635863 và ảnh Esri.
+# Bốn mốc chuyển tiếp tính theo mét mô phỏng, nửa bề rộng tính theo dm.
+NARROW_BANKS = {
+    "5k": (3045, 3057, 3138, 3156, 32),
+    "15k": (3618, 3651, 3774, 3822, 19),
+    "hm": (9762, 9795, 9918, 9966, 19),
+}
 routes={}
 for key, edges in traces().items():
     # Remove accidental reversals from snapping near a junction. The turning chutes
@@ -689,12 +693,12 @@ for key, edges in traces().items():
     for i in range(1,len(widths)-1):
         if edges[indexes[i]][2]["tags"]["highway"]=="connection":
             widths[i]=max(widths[i-1],widths[i+1])
-    if key in QUANG_KHANH_NARROW_BANK:
-        start, narrow_start, narrow_end, end = QUANG_KHANH_NARROW_BANK[key]
+    if key in NARROW_BANKS:
+        start, narrow_start, narrow_end, end, half_width = NARROW_BANKS[key]
         for i in range(math.ceil(start / 3), end // 3 + 1):
             s = i * 3
             taper = min(1, (s - start) / (narrow_start - start), (end - s) / (end - narrow_end))
-            widths[i] = round(widths[i] + (min(widths[i], 19) - widths[i]) * taper)
+            widths[i] = round(widths[i] + (min(widths[i], half_width) - widths[i]) * taper)
     width="".join(chr(48+w) for w in widths)
     streets=[[0,"Đường Sen Hồ Tây"]]; last=""
     for j,(_,_,w) in enumerate(edges):
