@@ -261,6 +261,17 @@ for (let s = 3060; s <= 3270; s++) {
     assert.ok(!inWater(x, z), `Tây Hồ 5 km · từ góc kè tới CP12 trên nền khô, mét ${s}`);
   }
 }
+assert.ok(Math.sin(quangBaRoad.at(3640).yaw - quangBaRoad.at(3590).yaw) < -0.9,
+  'Lượt về rẽ phải vào nhánh lát đá giữa Hồ Tây và Đầm Đông');
+assert.ok(Math.abs(quangBaRoad.lateral(3678) * HALF_W - 1.1) < 0.01 &&
+  Math.abs(quangBaRoad.lateral(3702) * HALF_W - 1.8) < 0.01,
+  'Làn điều khiển thu qua bờ hẹp và mở lại sau cua');
+for (let s = 3500; s <= 3720; s++) {
+  for (const d of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
+    const { x, z } = quangBaRoad.at(s, MID + d);
+    assert.ok(!inWater(x, z), `Tây Hồ 5 km · tim và hai mép trên nền khô dọc lối lát ở mét ${s}`);
+  }
+}
 const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
@@ -804,7 +815,8 @@ for (const [id, turnCount, codes] of [
     if (s) greatestStep = Math.max(greatestStep, Math.hypot(x - road.x[s - 1], z - road.z[s - 1]));
     farthestFromRoad = Math.max(farthestFromRoad, distToRoad(x, z));
     const half = road.lateral(s) * HALF_W;
-    assert.ok(half >= 1.79 && half <= 5.01);
+    const minHalf = id === '5k' && s >= 3660 && s <= 3699 ? 1.09 : 1.79;
+    assert.ok(half >= minHalf && half <= 5.01, `${id} · nửa bề rộng hợp lệ tại mét ${s}`);
     for (const side of [-1, 1]) {
       const edge = road.at(s, MID + side * HALF_W);
       assert.ok(Math.abs(Math.hypot(edge.x - x, edge.z - z) - half) < 0.001);
