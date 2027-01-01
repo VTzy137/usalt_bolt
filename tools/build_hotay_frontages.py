@@ -313,6 +313,22 @@ QUANG_BA_KM3_TREES = (
     (-173.1, -1096.1, 0), (-163.6, -1099.5, 1), (-159.4, -1109.2, 0),
     (-234.4, -1098.9, 0), (-215.4, -1104.4, 1),
 )
+# Cụm tán ở phía dãy mái ngói và bên lối lát OSM 379855563, theo ảnh Esri z19.
+QUANG_BA_CP12_APPROACH_VERGE = (
+    (-322.5, -1216.0), (-316.4, -1219.1), (-309.4, -1212.1), (-305.3, -1205.2),
+    (-305.2, -1196.5), (-309.4, -1183.7), (-312.3, -1176.2), (-320.8, -1174.2),
+    (-321.9, -1183.8), (-324.8, -1193.9), (-327.7, -1201.0),
+)
+QUANG_BA_CP12_APPROACH_WALK = (1.5, (
+    (-312.8, -1216.0), (-305.3, -1220.6), (-296.8, -1226.2),
+    (-288.4, -1231.3), (-282.4, -1235.1),
+))
+QUANG_BA_CP12_APPROACH_TREES = (
+    (-312.8, -1214.8, 0), (-309.6, -1209.3, 1), (-312.8, -1202.4, 1), (-323.0, -1194.9, 1),
+    (-319.8, -1182.9, 0), (-322.2, -1171.8, 0), (-311.8, -1174.9, 1), (-310.4, -1186.4, 1),
+    (-292.3, -1225.9, 1), (-286.6, -1224.6, 0), (-263.4, -1262.1, 1), (-259.6, -1265.2, 0),
+    (-207.3, -1282.0, 1), (-189.1, -1283.5, 0),
+)
 # Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
 QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
 QUANG_BA_RETURN_TILE_FACADE = (
@@ -906,6 +922,7 @@ def main():
     out["land"].append([10, *packed(QUANG_BA_RETURN_PARK)])
     out["land"].append([10, *packed(QUANG_BA_KM3_VERGE)])
     out["land"].append([4, *packed(QUANG_BA_BANK_PATH)])
+    out["land"].append([10, *packed(QUANG_BA_CP12_APPROACH_VERGE)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -914,7 +931,8 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in LAC_LONG_QUAN_NORTH_PAVING)
     out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
-                       *([round(width * 10), *packed(path)] for width, path in (*QUANG_KHANH_WALKS, *QUANG_BA_RETURN_WALKS)),
+                       *([round(width * 10), *packed(path)] for width, path in
+                         (*QUANG_KHANH_WALKS, *QUANG_BA_RETURN_WALKS, QUANG_BA_CP12_APPROACH_WALK)),
                        *([24, *packed(path)] for path in (*LAC_LONG_QUAN_NORTH_WALKS, *LAC_LONG_QUAN_683_WALKS,
                                                        *LAC_LONG_QUAN_566_WALKS, *LAC_LONG_QUAN_612_WALKS))]
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
@@ -924,7 +942,8 @@ def main():
                                            *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES,
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
                                            *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
-                                           *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES)
+                                           *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES,
+                                           *QUANG_BA_CP12_APPROACH_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:

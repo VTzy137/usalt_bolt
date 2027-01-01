@@ -236,6 +236,31 @@ for (let s = 2840; s <= 3156; s++) {
     assert.ok(!inWater(x, z), `Tây Hồ 5 km · hai mép điều khiển trên nền khô tại mét ${s}`);
   }
 }
+const cp12ApproachWalk = frontage.walkways.find(([w, x, z]) => w === 15 && x === -3128 && z === -12160);
+assert.ok(cp12ApproachWalk, 'Lề lát phía dãy nhà trước lối về Đầm Đông');
+const curbWalk = unpack(cp12ApproachWalk, 1);
+const cp12BankTrees = [];
+for (let i = 0; i < frontage.trees.length; i += 3) {
+  const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+  if (x >= -323 && x <= -188.1 && z < -1170 && z >= -1283.5) cp12BankTrees.push([x, z]);
+}
+assert.equal(cp12BankTrees.length, 14, 'Các cụm tán từ góc kè tới đoạn tới CP12');
+assert.ok(cp12BankTrees.every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 4),
+  'Cây ở trên nền khô và cách tim phố');
+assert.ok(curbWalk.every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 4),
+  'Lề lát nằm ngoài mặt đường chạy');
+const junctionBeforeCp12 = quangBaRoad.at(3154);
+const branchBeforeCp12 = { x: -276.0, z: -1255.9 };
+const branchSide = -(branchBeforeCp12.x - junctionBeforeCp12.x) * Math.cos(junctionBeforeCp12.yaw)
+  + (branchBeforeCp12.z - junctionBeforeCp12.z) * Math.sin(junctionBeforeCp12.yaw);
+assert.ok(branchSide < -7 && distToRoad(branchBeforeCp12.x, branchBeforeCp12.z) < 1.6,
+  'Lối lát mở bên trái theo chiều tới CP12');
+for (let s = 3060; s <= 3270; s++) {
+  for (const d of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
+    const { x, z } = quangBaRoad.at(s, MID + d);
+    assert.ok(!inWater(x, z), `Tây Hồ 5 km · từ góc kè tới CP12 trên nền khô, mét ${s}`);
+  }
+}
 const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
