@@ -340,7 +340,7 @@ assert.ok(frontage.land.some(([kind, ...coords]) => kind === 5 &&
   contains(unpack(coords), laneAtAlley.x, laneAtAlley.z)), 'Nền lát ở miệng Ngõ 677');
 assert.ok(!contains(northMedian, laneAtAlley.x, laneAtAlley.z));
 assert.ok(roundaboutIslands.some(poly => contains(poly, -1088.9, -1476.1)), 'Đảo chính nằm giữa vòng xuyến');
-const lacLongQuanCrossings = frontage.crosswalks.filter(([x]) => x < 0).map(row => unpack(row));
+const lacLongQuanCrossings = frontage.crosswalks.filter(([x, z]) => x < 0 && z > -16000).map(row => unpack(row));
 assert.equal(lacLongQuanCrossings.length, 2);
 for (const [a, b] of lacLongQuanCrossings) {
   for (const t of [0.2, 0.5, 0.8]) {
@@ -526,7 +526,7 @@ for (const [id, turnCount, codes] of [
     }
     const bendMedian = junctionIslands[1];
     const medianShrubs = Array.from({ length: frontage.trees.length / 3 }, (_, i) => frontage.trees.slice(i * 3, i * 3 + 3))
-      .filter(([x, z, kind]) => kind === 5 && z < -20393 && contains(bendMedian, x / 10, z / 10));
+      .filter(([x, z, kind]) => kind === 5 && z >= -22253 && z < -20393 && contains(bendMedian, x / 10, z / 10));
     assert.equal(medianShrubs.length, 13, "Mười ba cụm bụi nằm trên phần dải giữa nối dài");
     const bendWalks = frontage.walkways.filter(([, x, z]) =>
       [[-9083, -20245], [-8441, -21345], [-8103, -21875]].some(([a, b]) => a === x && b === z))
@@ -535,6 +535,36 @@ for (const [id, turnCount, codes] of [
     for (const [x, z] of [[-850.0, -2126.2], [-816.0, -2181.2]]) {
       const spacing = Math.min(...bendWalks.flatMap(path => path.slice(1).map((b, i) => distToLine(x, z, [path[i], b]))));
       assert.ok(spacing > 5, "Chừa hè tại miệng Ngõ 566 và nhánh phía đông");
+    }
+    const nextAsphalt = frontage.carriageways.find(([x, z]) => x === -8094 && z === -22255);
+    const nextMedian = frontage.medians.find(([kind, x, z]) => kind === ISLE && x === -7479 && z === -23072);
+    assert.ok(nextAsphalt && nextMedian, 'Mặt nhựa và dải giữa phía bắc nút Ngõ 612');
+    const throughRoad = unpack(nextAsphalt);
+    const mediansAt612 = [bendMedian, unpack(nextMedian, 1)];
+    for (let s = 4320; s <= 4540; s++) {
+      for (const offset of [-HALF_W, 0, HALF_W]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok([throughRoad, ...roadSurfaces].some(poly => contains(poly, x, z)) &&
+          !mediansAt612.some(poly => contains(poly, x, z)),
+          `Tim cùng hai mép làn trên nhựa qua Ngõ 612 ở mét ${s}`);
+      }
+    }
+    const crossingsAt612 = frontage.crosswalks.filter(([x, z]) => x < 0 && z < -22500);
+    assert.equal(crossingsAt612.length, 2, 'Hai nửa vạch phía nam nút Ngõ 612 – Ngõ 685');
+    for (const row of crossingsAt612) {
+      const [[a, b], [x, z]] = unpack(row);
+      assert.ok(Math.hypot(x - a, z - b) >= 9 && contains(throughRoad, a, b) && contains(throughRoad, x, z),
+        'Bề rộng hai vạch trên nhựa');
+    }
+    const mouth = { x: -754, z: -2293.4 };
+    assert.ok(contains(throughRoad, mouth.x, mouth.z) && !mediansAt612.some(poly => contains(poly, mouth.x, mouth.z)),
+      'Chừa khoảng mở giữa hai đầu dải cây');
+    const walksAt612 = frontage.walkways.filter(([, x, z]) => z < -22100 && x < 0);
+    assert.equal(walksAt612.length, 3, 'Ba đoạn hè chừa hai miệng Ngõ 612 và Ngõ 620');
+    const walkEdges = walksAt612.map(row => unpack(row, 1))
+      .flatMap(path => path.slice(1).map((b, i) => [path[i], b]));
+    for (const [x, z] of [[-741, -2290], [-722.8, -2323]]) {
+      assert.ok(walkEdges.every(edge => distToLine(x, z, edge) > 4), 'Lối xe thông ở hai miệng ngõ');
     }
     for (let s = 3153; s <= 3162; s++) {
       const { x, z } = road.at(s);

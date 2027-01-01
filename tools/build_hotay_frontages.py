@@ -449,7 +449,7 @@ LAC_LONG_QUAN_566_ASPHALT = (
     (-833, -2187), (-806.5, -2228.5), (-792, -2219.4), (-818.5, -2177.8),
     (-841, -2142.5), (-866.5, -2102.8), (-892.3, -2057.5), (-909.8, -2025.3),
 )
-# Phục hồi dải giữa sau khe mô phỏng km 3,875. Chừa nút Ngõ 683 – Ngõ 508.
+# Phục hồi dải giữa sau khe mô phỏng km 3,875. Chừa nút Ngõ 683 – Ngõ 508 và Ngõ 612.
 LAC_LONG_QUAN_683_ISLANDS = (
     ((-990.1, -1821.2), (-980.0, -1855.3), (-969.2, -1891.3), (-960.8, -1921.5),
      (-954.7, -1939.8), (-948.0, -1960.6), (-943.8, -1971.7), (-942.1, -1971.7),
@@ -459,7 +459,9 @@ LAC_LONG_QUAN_683_ISLANDS = (
         (-937.1, -1987.7), (-934.9, -1993.6), (-927.4, -2009.6), (-922.4, -2023.8),
         (-916.6, -2036.1), (-910.3, -2049.3), (-898.0, -2072.5),
         (-879.5, -2104.9), (-859.2, -2135.4), (-839.3, -2166.2), (-825.1, -2188.3),
-        (-801.4, -2225.3), (-798.7, -2223.6), (-822.4, -2186.5), (-836.5, -2164.5),
+        (-801.4, -2225.3), (-790.5, -2241.9), (-778.7, -2260.5), (-763.8, -2283.0),
+        (-762.0, -2285.4), (-760.9, -2284.7), (-762.0, -2281.9), (-777.4, -2257.3),
+        (-787.3, -2242.3), (-798.7, -2223.6), (-822.4, -2186.5), (-836.5, -2164.5),
         (-856.2, -2133.5), (-876.1, -2102.7), (-894.7, -2070.7), (-906.8, -2047.5),
         (-910.7, -2040.1), (-914.2, -2033.6), (-919.2, -2024.4), (-926.5, -2010.1),
         (-929.4, -2003.3), (-933.2, -1993.0), (-935.5, -1987.7),
@@ -492,6 +494,49 @@ LAC_LONG_QUAN_566_TREES = (
     (-830.1, -2177.7, 5), (-820.3, -2192.7, 5), (-810.7, -2207.6, 5),
     (-802.7, -2220, 5), (-886.4, -2061.4, 1), (-875.1, -2081.6, 1),
     (-861.3, -2104.4, 1), (-837.6, -2141.6, 1), (-805.6, -2192, 1),
+)
+# Qua Ngõ 612 – Ngõ 685. Đọc mép nhựa và đầu dải cây theo ảnh Esri z19.
+LAC_LONG_QUAN_612_ASPHALT = (
+    (-809.4, -2225.5), (-798.6, -2248.2), (-786.8, -2266.8), (-780.0, -2281.4),
+    (-775.9, -2295.3), (-771.7, -2305.7), (-762.7, -2310.6), (-753.9, -2316.9),
+    (-744.3, -2332.2), (-732.4, -2353.0), (-712.1, -2385.1), (-687.0, -2424.8),
+    (-667.4, -2412.4), (-692.8, -2372.9), (-721.1, -2327.0), (-720.5, -2323.0),
+    (-724.6, -2318.5), (-732.5, -2309.3), (-738.8, -2297.9), (-736.9, -2289.6),
+    (-746.2, -2273.0), (-753.4, -2272.9), (-758.6, -2269.0), (-778.5, -2237.9),
+    (-793.5, -2215.4),
+)
+LAC_LONG_QUAN_612_NORTH_ISLAND = (
+    (-747.9, -2307.2), (-747.7, -2310.0), (-728.0, -2341.9), (-706.7, -2375.8),
+    (-679.1, -2419.8), (-676.7, -2418.3), (-704.3, -2374.3), (-725.6, -2340.4),
+    (-744.7, -2309.9), (-746.9, -2307.2),
+)
+# Hai nửa của vạch phía nam nút. OSM 702703400 định vị trục; mép vạch theo ảnh.
+LAC_LONG_QUAN_612_CROSSINGS = (
+    (
+        (-770.0, -2295.6), (-760.7, -2289.8),
+    ),
+    (
+        (-757.8, -2288.0), (-749.4, -2282.6),
+    ),
+)
+# Hè phía đông chừa Ngõ 612 và Ngõ 620.
+LAC_LONG_QUAN_612_WALKS = (
+    (
+        (-792.5, -2214.8), (-777.1, -2238.2), (-764.6, -2257.4), (-756.1, -2268.6),
+        (-751.7, -2271.8),
+    ),
+    (
+        (-736.8, -2295.5), (-732.2, -2306.8), (-725.3, -2317.8),
+    ),
+    (
+        (-718.1, -2328.6), (-703.9, -2351.6), (-687.2, -2378.8), (-666.6, -2411.9),
+    ),
+)
+LAC_LONG_QUAN_612_TREES = (
+    (-794.7, -2232.8, 5), (-787.3, -2244.6, 5), (-779.2, -2257.2, 5), (-771.1, -2269.9, 5),
+    (-763.9, -2280.7, 5), (-745.2, -2311.4, 5), (-737.4, -2324.2, 5), (-725.3, -2343.8, 5),
+    (-712.5, -2364.0, 5), (-700.7, -2382.6, 5), (-687.9, -2402.9, 5), (-730.7, -2307.0, 1),
+    (-713.1, -2334.9, 1), (-686.2, -2378.2, 1),
 )
 NGUYEN_HOANG_TON_ISLANDS = (
     tuple((-1088.9 + 8.6 * math.cos(i * math.tau / 28), -1476.1 + 8.6 * math.sin(i * math.tau / 28))
@@ -826,12 +871,13 @@ def main():
     for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), packed(XUAN_DIEU_ASPHALT),
                   packed(NGUYEN_HOANG_TON_APPROACH), packed(NGUYEN_HOANG_TON_JUNCTION), packed(NGUYEN_HOANG_TON_EXIT),
                   packed(LAC_LONG_QUAN_NORTH_ASPHALT), packed(LAC_LONG_QUAN_683_ASPHALT),
-                  packed(LAC_LONG_QUAN_566_ASPHALT),
+                  packed(LAC_LONG_QUAN_566_ASPHALT), packed(LAC_LONG_QUAN_612_ASPHALT),
                   *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
     medians = out.setdefault("medians", [])
-    for poly in (LAC_LONG_QUAN_CP2_ISLAND, *NGUYEN_HOANG_TON_ISLANDS, *LAC_LONG_QUAN_683_ISLANDS):
+    for poly in (LAC_LONG_QUAN_CP2_ISLAND, *NGUYEN_HOANG_TON_ISLANDS, *LAC_LONG_QUAN_683_ISLANDS,
+                 LAC_LONG_QUAN_612_NORTH_ISLAND):
         island = [TRAFFIC_ISLAND, *packed(poly)]
         for index, previous in enumerate(medians):
             if previous[:3] == island[:3]:
@@ -840,7 +886,7 @@ def main():
         else:
             medians.append(island)
     crossings = out.setdefault("crosswalks", [])
-    for line in NGUYEN_HOANG_TON_CROSSINGS:
+    for line in (*NGUYEN_HOANG_TON_CROSSINGS, *LAC_LONG_QUAN_612_CROSSINGS):
         row = packed(line)
         if row not in crossings:
             crossings.append(row)
@@ -870,7 +916,7 @@ def main():
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
                        *([round(width * 10), *packed(path)] for width, path in (*QUANG_KHANH_WALKS, *QUANG_BA_RETURN_WALKS)),
                        *([24, *packed(path)] for path in (*LAC_LONG_QUAN_NORTH_WALKS, *LAC_LONG_QUAN_683_WALKS,
-                                                       *LAC_LONG_QUAN_566_WALKS))]
+                                                       *LAC_LONG_QUAN_566_WALKS, *LAC_LONG_QUAN_612_WALKS))]
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
@@ -878,7 +924,7 @@ def main():
                                            *TAY_HO_ALLEY_TREES, *LAC_LONG_QUAN_NORTH_TREES, *QUANG_BA_RETURN_TREES,
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
                                            *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
-                                           *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES)
+                                           *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     for row in base["blocks"]:
