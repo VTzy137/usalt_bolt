@@ -1355,7 +1355,7 @@ out = dict(
         [round(width * 10)] + pack([xy(*point) for point in path])
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
         + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
-        + look.HUYEN_QUANG_BINH_THAN_WALKS
+        + look.HUYEN_QUANG_BINH_THAN_WALKS + look.FRIENDSHIP_NGUYEN_QUYEN_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],

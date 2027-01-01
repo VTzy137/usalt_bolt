@@ -320,6 +320,23 @@ for (const [walk, connections] of [
     }), "Hè Bình Than tiếp vào đầu vạch");
   }
 }
+const nguyenQuyenWestWalk = data.walkways.find(([width, x, z]) => width === 21 && x === 2785 && z === 17070);
+assert.ok(nguyenQuyenWestWalk, "Hè tiếp tục dọc Nguyễn Quyền phía tây lối xe");
+const parkCornerWalk = binhThanWalks.at(-1);
+const [parkEndX, parkEndZ] = parkCornerWalk.at(-1);
+const [[westStartX, westStartZ]] = unpack(nguyenQuyenWestWalk, 1);
+const parkDriveOpening = Math.hypot(parkEndX - westStartX, parkEndZ - westStartZ);
+assert.ok(parkDriveOpening > 9 && parkDriveOpening < 12, "Giữ miệng lối xe giữa hai đầu hè công viên");
+for (const metre of [21592, 21594, 21596]) {
+  assert.equal(data.fence[0][metre / 2], "0", "Rào mô phỏng chừa lối xe bên hè công viên");
+}
+const nearWestParkCrossing = parkCornerWalk.slice(1).some(([x, z], i) => {
+  const [a, b] = parkCornerWalk[i];
+  const dx = x - a, dz = z - b;
+  const t = Math.min(1, Math.max(0, ((402.6 - a) * dx + (1652.3 - b) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(402.6 - a - t * dx, 1652.3 - b - t * dz) < 0.8;
+});
+assert.ok(nearWestParkCrossing, "Hè công viên chạm đầu vạch phía tây nút Nguyễn Quyền");
 const binhThanIsland = data.medians.filter(([kind]) => kind === 3).map(row => unpack(row, 1))
   .find(poly => contains(poly, { x: 321, z: 1444 }));
 assert.ok(binhThanIsland, "Đảo cỏ bên trong vòng hè làn gom Bình Than");
@@ -460,6 +477,14 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
       const { x, z, yaw } = course.at(s);
       assert.ok(-(mark.x - x) * Math.cos(yaw) + (mark.z - z) * Math.sin(yaw) > 45,
         "Bệnh viện và công viên ở bên phải trên lượt về");
+    }
+    const [beforeNguyenQuyen, afterNguyenQuyen, alongPark] = full ? [7000, 7055, 7140] : [11942, 11990, 12074];
+    const turn = course.at(afterNguyenQuyen).yaw - course.at(beforeNguyenQuyen).yaw;
+    assert.ok(Math.sin(turn) < -0.85, "Rẽ phải từ Huyền Quang vào Nguyễn Quyền");
+    const besidePark = course.at(alongPark);
+    for (const [x, z, direction] of [[349.4, 1628.5, 1], [365, 1852, -1]]) {
+      const across = -(x - besidePark.x) * Math.cos(besidePark.yaw) + (z - besidePark.z) * Math.sin(besidePark.yaw);
+      assert.ok(across * direction > 40, "Công viên ở bên phải, hồ ở bên trái sau góc rẽ");
     }
     const [towardPark, towardHospital] = full ? [5000, 6180] : [9978, 11112];
     const parkSidewalk = { x: 2, z: 921.6 };
