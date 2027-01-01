@@ -462,9 +462,31 @@ for (const [id, turnCount, codes] of [
     let shrubs = 0;
     for (let i = 0; i < frontage.trees.length; i += 3) {
       const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
-      if (frontage.trees[i + 2] === 5 && junctionIslands.some(poly => contains(poly, x, z))) shrubs++;
+      if (z >= -2039.3 && frontage.trees[i + 2] === 5 && junctionIslands.some(poly => contains(poly, x, z))) shrubs++;
     }
     assert.equal(shrubs, 8, 'Tám cụm bụi nằm trong hai dải giữa mới');
+    const bendAsphalt = frontage.carriageways.find(([x, z]) => x === -9248 && z === -20334);
+    assert.ok(bendAsphalt, "Mặt nhựa nối qua khúc cong phía bắc Ngõ 683");
+    const roadSurfaces = [unpack(junctionAsphalt), unpack(bendAsphalt)];
+    for (let s = 4100; s <= 4320; s++) {
+      for (const offset of [-HALF_W, 0, HALF_W]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(roadSurfaces.some(poly => contains(poly, x, z)) && !junctionIslands.some(poly => contains(poly, x, z)),
+          `Hai mép làn nằm trên nhựa và ngoài dải giữa ở mét ${s}`);
+      }
+    }
+    const bendMedian = junctionIslands[1];
+    const medianShrubs = Array.from({ length: frontage.trees.length / 3 }, (_, i) => frontage.trees.slice(i * 3, i * 3 + 3))
+      .filter(([x, z, kind]) => kind === 5 && z < -20393 && contains(bendMedian, x / 10, z / 10));
+    assert.equal(medianShrubs.length, 13, "Mười ba cụm bụi nằm trên phần dải giữa nối dài");
+    const bendWalks = frontage.walkways.filter(([, x, z]) =>
+      [[-9083, -20245], [-8441, -21345], [-8103, -21875]].some(([a, b]) => a === x && b === z))
+      .map(row => unpack(row, 1));
+    assert.equal(bendWalks.length, 3, "Ba đoạn hè phía dãy nhà Lạc Long Quân");
+    for (const [x, z] of [[-850.0, -2126.2], [-816.0, -2181.2]]) {
+      const spacing = Math.min(...bendWalks.flatMap(path => path.slice(1).map((b, i) => distToLine(x, z, [path[i], b]))));
+      assert.ok(spacing > 5, "Chừa hè tại miệng Ngõ 566 và nhánh phía đông");
+    }
     for (let s = 3153; s <= 3162; s++) {
       const { x, z } = road.at(s);
       assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Tim đổi lượt qua khe dải phân cách');
