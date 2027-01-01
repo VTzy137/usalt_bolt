@@ -302,8 +302,26 @@ const binhThanWidths = data.crosswalks.map(row => unpack(row))
   .filter(line => line.every(([x, z]) => Math.hypot(x - binhThanCorner.x, z - binhThanCorner.z) < 52))
   .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
 assert.deepEqual(binhThanWidths, [13, 19, 19, 27, 27, 36], 'Sáu vạch qua các nhánh và làn gom Bình Than');
-assert.ok(data.crosswalks.map(row => unpack(row)).some(([[x, z], [a, b]]) =>
-  Math.hypot((x + a) / 2 - 185.5, (z + b) / 2 - 1252.1) < 0.3), 'Vạch ngang trước khu bệnh viện');
+const phamNgocThachCrossing = data.crosswalks.map(row => unpack(row)).find(([[x, z], [a, b]]) =>
+  Math.hypot((x + a) / 2 - 185.5, (z + b) / 2 - 1252.1) < 0.3);
+assert.ok(phamNgocThachCrossing, 'Vạch băng qua Phạm Ngọc Thạch trước khu bệnh viện');
+const phamNgocThachWalks = data.walkways.filter(([width, x, z]) => width === 21 &&
+  ((x === 1951 && z === 12445) || (x === 2064 && z === 12762))).map(row => unpack(row, 1));
+assert.equal(phamNgocThachWalks.length, 2, 'Hai hè dẫn tới hai đầu vạch Phạm Ngọc Thạch');
+for (const [i, [x, z]] of phamNgocThachCrossing.entries()) {
+  const walk = phamNgocThachWalks[i];
+  const meets = walk.slice(1).some(([a, b], j) => {
+    const [u, v] = walk[j];
+    const dx = a - u, dz = b - v;
+    const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - u - t * dx, z - v - t * dz) < 0.6;
+  });
+  assert.ok(meets, 'Vạch nối tiếp hè đi bộ ở mỗi đầu');
+}
+for (const s of [9924, 20990]) {
+  assert.equal(data.fence[1][s / 2], '0', 'Chừa đường vào Phạm Ngọc Thạch');
+  assert.equal(data.fence[0][s / 2], '1', 'Giữ rào ở phía không có nhánh');
+}
 for (const s of [9656, 9670, 9682, 9702, 21206, 21228, 21240, 21260]) {
   assert.ok(data.fence.every(mask => mask[s / 2] === '0'), 'Chừa rào qua ngã tư Bình Than ở hai hướng');
 }

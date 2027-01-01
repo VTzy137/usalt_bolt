@@ -1101,7 +1101,8 @@ for crossing in [*look.NGA_SAU_CROSSWALKS, look.HUYEN_QUANG_HOSPITAL_CROSSING, *
 # Các miệng nhánh này cần khoảng hở, ảnh chưa đủ để đặt vạch ngang đường chính.
 junctions.extend((np.array(xy(lat, lon)), radius) for lat, lon, radius in
                  look.LY_THAI_TONG_OPENINGS + look.NGUYEN_DANG_DAO_OPENINGS + look.DAI_TRANG_OPENINGS
-                 + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS + look.HUYEN_QUANG_BRANCH_OPENINGS)
+                 + look.VAN_MIEU_SOUTH_OPENINGS + look.VAN_MIEU_NORTH_OPENINGS + look.HUYEN_QUANG_BRANCH_OPENINGS
+                 + [look.PHAM_NGOC_THACH_OPENING])
 seen = set()
 for wd, kd, q, nm, t in roads:
     if kd < 1 or kd > 2 or not nm or nm.startswith(("Ng", "Hẻm")):
@@ -1352,7 +1353,7 @@ out = dict(
     walkways=[
         [round(width * 10)] + pack([xy(*point) for point in path])
         for width, path in look.VAN_MIEU_SOUTH_WALKS + look.VAN_MIEU_NORTH_WALKS + look.HO_DOI_WALKS + look.NGA_SAU_WALKS
-        + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS
+        + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
