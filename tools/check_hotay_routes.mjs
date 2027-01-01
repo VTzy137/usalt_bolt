@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Interact } from '../src/interact.js';
-import { guideAt, locateLandmarks } from '../src/navigation.js';
+import { guideAt, locateLandmarks, turnGuideAt } from '../src/navigation.js';
 import { RACES } from '../src/races.js';
 import { HALF_W, MID, Road, unpack } from '../src/road.js';
 import { OUTER } from '../src/track.js';
@@ -667,6 +667,20 @@ for (const [id, turnCount, codes] of [
   const turns = data.features.filter(([, label]) => label === 'turn');
   assert.equal(turns.length, turnCount);
   for (const [s] of turns) assert.ok(Math.abs(road.yaw[s + 10] - road.yaw[s - 10]) > 2.45, `${id} · quay đầu ở ${s}`);
+  if (id === '5k') {
+    const street = (s) => data.streets.findLast(([at]) => at <= s)?.[1];
+    const corner = 393; // từ Sen Hồ Tây vào ngõ 52
+    const turn = road.yaw[corner + 15] - road.yaw[corner - 15];
+    const cues = [{ s: corner, turn }, ...turns.map(([s, kind]) => ({ s, kind }))];
+    assert.match(turnGuideAt(cues, corner - 45, 1, street).text, /45 m · Rẽ phải vào Ngõ 52/);
+    assert.match(turnGuideAt(cues, corner + 45, -1, street).text, /45 m · Rẽ trái vào Đường Sen Hồ Tây/);
+    assert.equal(turnGuideAt(cues, corner - 181, 1, street), null);
+    for (const [s] of turns) {
+      for (const direction of [-1, 1]) {
+        assert.deepEqual(turnGuideAt(cues, s - 25 * direction, direction, street), { kind: 'turn', text: '↶ 25 m · Quay đầu' });
+      }
+    }
+  }
   for (const [km, close] of event.cots) {
     const p = road.progressAt(km * 1000);
     assert.notEqual(p, null);

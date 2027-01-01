@@ -428,6 +428,8 @@ kbd {
 #tour #tourRate button { flex: 1; padding-inline: 11px; }
 #tour #tourRate button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
 #tourAt { flex: 1; min-width: 0; font: italic 700 23px/1.1 var(--font); color: var(--volt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tourAt[data-turn] { font-style: normal; white-space: normal; }
+#hud:has(#tourAt[data-turn='turn']) #place[data-kind='turn'] { visibility: hidden; }
 #tourStops { width: 153px; max-width: 100%; min-width: 0; padding: 7px 8px; color: var(--paper); background: var(--ink); border: 1px solid rgb(246 243 234 / 0.3); border-radius: 4px; font: 600 17px var(--font); }
 #tourExtras { position: relative; }
 #tourExtras summary { cursor: pointer; background: rgb(246 243 234 / 0.1); border-radius: 4px; align-content: center; }

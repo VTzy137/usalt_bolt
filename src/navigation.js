@@ -45,6 +45,25 @@ export function locateLandmarks(road, marks) {
   return { stops: stops.sort((a, b) => a.s - b.s), passes: passes.sort((a, b) => a.s - b.s) };
 }
 
+/** Chỉ dẫn trên đúng lượt đường. Góc rẽ và tên phố đổi theo chiều người xem đang đi. */
+export function turnGuideAt(turns, s, direction, street) {
+  const isNear = (turn) => {
+    const distance = (turn.s - s) * direction;
+    return distance >= -2 && distance <= 180;
+  };
+  const next = direction > 0 ? turns.find(isNear) : turns.findLast(isNear);
+  if (!next) return null;
+  const distance = Math.round((next.s - s) * direction / 5) * 5;
+  const gap = distance <= 5 ? 'Ngay đây' : `${distance} m`;
+  if (next.kind === 'turn') return { kind: 'turn', text: `↶ ${gap} · Quay đầu` };
+  const left = next.turn * direction > 0;
+  const side = left ? 'trái' : 'phải';
+  const streetAfter = street(next.s + 24 * direction);
+  const changesStreet = streetAfter && streetAfter !== street(next.s - 24 * direction);
+  const text = `${left ? '↰' : '↱'} ${gap} · ${changesStreet ? `Rẽ ${side} vào ${streetAfter}` : `Cua ${side}`}`;
+  return { kind: 'corner', text };
+}
+
 /** Biển hoặc địa danh sắp tới, chọn theo chiều di chuyển trên đúng lượt đường. */
 export function guideAt(markers, player) {
   let chosen = null;
