@@ -395,6 +395,34 @@ kbd {
 #tour .tour-row button, #tourExtras summary, #tourReal { min-height: 40px; padding: 9px 13px; font: 600 17px/1 var(--font); }
 #tourPlay { min-width: 92px; background: var(--volt); color: var(--ink); }
 #tourPlay:hover { background: #e8ff62; }
+#tourOverview[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
+#tourOverviewPins { position: absolute; inset: 0; pointer-events: none; }
+#tourOverviewPins span {
+  position: absolute;
+  max-width: min(180px, calc(100vw - 28px));
+  overflow: hidden;
+  padding: 3px 8px 4px;
+  transform: translate(-50%, -100%);
+  border-bottom: 2px solid var(--volt);
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tour #tourLandmark {
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 12px;
+  background: #254439;
+  color: var(--paper);
+  text-align: left;
+  font-size: 17px;
+}
 #tourControl { color: #cbd8cf; white-space: nowrap; font: 600 16px/1 var(--font); }
 #tourRate { display: flex; gap: 4px; }
 #tour #tourRate button { flex: 1; padding-inline: 11px; }

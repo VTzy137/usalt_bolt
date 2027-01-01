@@ -2,6 +2,8 @@
 
 ## Mốc đang làm
 
+- Chế độ xem đường có nút Góc nhìn cao. Vạch màu bám đoạn sắp chạy và dừng ở điểm quay đầu kế tiếp nếu ở gần. Các ghim gắn tên vào cảnh theo vị trí địa danh. Nút tới mốc đưa người xem đến đoạn tiếp cận để thấy bên đường và hướng rẽ.
+
 - Bắc Ninh đã dùng GPX 2027 cho cả 5, 10, 21 và 42 km từ commit `3d0df0c`. Độ dài đo trực tiếp trên GPX lần lượt khoảng 5,210 km, 10,383 km, 21,486 km và 42,308 km, còn mốc trên giao diện theo cự ly công bố. Vị trí trạm và chốt lấy theo km trên sơ đồ. Cung 42 km xuất phát 03:00 và chỉ có chế độ xem theo pace hoặc điều khiển tay. [GPX và sơ đồ của ban tổ chức](https://drive.google.com/drive/folders/1SMwqWiUEoKnfvSW8Tdo5cUu1ysOxEitt) · [Workflow cập nhật GPX](https://github.com/VTzy137/usalt_bolt/actions/runs/53010690827)
 - Bản đồ nhỏ phóng gần khi tim đường cua gắt, hiện hướng chạy, trạm nước và điểm quay đầu. Điện thoại giữ bản đồ và nút Điều khiển. Bảy bảng Shopee dùng sản phẩm đã có trong danh mục, gắn lên những nhịp rào Bắc Ninh không chắn lối sang đường. Đã thử bản đồ, nút điều khiển và mở tên sản phẩm trong Chrome trên desktop, cảm ứng 320 × 568, 390 × 844 và 740 × 390. [Bảng nguồn sản phẩm](https://docs.google.com/spreadsheets/d/11TbCgjlqv8fiNZj0B3jNtn1Z2aUlAvoUlfzyCrkaAuU/edit)
 - Đã rà Lý Thái Tổ, hai sân công viên và Huyền Quang tới sau ngã tư Bình Than trên GPX 2027. Bắc Ninh 42 km tiếp ở km 4,70–5,12, qua vạch vào khu dân cư, trạm km 5 và góc rẽ từ Huyền Quang vào Lý Thái Tổ. Đối chiếu luôn phần chung của 21 km ở hai chiều. [Tim Huyền Quang](https://www.openstreetmap.org/way/318676712)

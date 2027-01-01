@@ -13,6 +13,7 @@
 
     <!-- HUD khi đang chạy -->
     <div id="hud" hidden>
+      <div id="tourOverviewPins" aria-hidden="true" hidden><span hidden></span><span hidden></span><span hidden></span></div>
       <div class="tl">
         <div class="rank" id="rankBox"><b id="rank">1</b><span id="rankOf">/8</span></div>
         <ol id="board"></ol>
@@ -73,7 +74,7 @@
         <div class="tour-row">
           <button type="button" id="tourPlay">Tạm dừng</button>
           <select id="tourStops" aria-label="Tới địa danh"><option value="">Tới địa danh</option></select>
-          <button type="button" id="tourSky" title="Đổi giữa trời đúng giờ chạy và ban ngày (T)"></button>
+          <button type="button" id="tourOverview" aria-pressed="false">Góc nhìn cao</button>
           <details id="tourExtras">
             <summary>Tùy chọn xem</summary>
             <div class="tour-extras">
@@ -83,10 +84,12 @@
                 <button type="button" data-x="4">4×</button>
                 <button type="button" data-x="12">12×</button>
               </div>
+              <button type="button" id="tourSky" title="Đổi giữa trời đúng giờ chạy và ban ngày (T)"></button>
               <button type="button" id="tourPlanBtn">Kế hoạch pace</button>
               <a id="tourReal" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps" title="Mở Google Street View ở đúng chỗ này">Xem ảnh thật ↗</a>
             </div>
           </details>
+          <button type="button" id="tourLandmark" hidden></button>
         </div>
         <div id="tourTip" hidden></div>
         <div id="tourPlan" aria-hidden="true"></div>
@@ -353,7 +356,7 @@
         <div class="help-steps" id="helpTour">
           <div id="helpStart"><h3>Chọn cung đường rồi bấm Xem đường 3D</h3><p>Người chạy tự di chuyển từ vạch xuất phát.</p></div>
           <div><h3>Tới đoạn bạn quan tâm</h3><p>Kéo thanh km hoặc chọn <b>Tới địa danh</b>. Mở <b>Bản đồ</b> để xem cả cung và vị trí các trạm.</p></div>
-          <div><h3>Nhìn quanh và xem chi tiết</h3><p>Kéo trên cảnh 3D để xoay. Chọn <b>Xem ban ngày</b> khi cảnh tối, hoặc vào <b>Tùy chọn xem</b> để mở ảnh thật và đổi tốc độ.</p></div>
+          <div><h3>Nhớ đường theo địa danh</h3><p>Bật <b>Góc nhìn cao</b> để thấy các ngã rẽ. Chạm vào mốc sắp tới để xem đoạn đường dẫn đến đó. Mở <b>Tùy chọn xem</b> để bật ban ngày, đổi tốc độ hoặc xem ảnh thật.</p></div>
           <div id="helpFence" hidden><h3>Mở sản phẩm trên rào</h3><p>Chạm vào bảng Shopee. Chọn tên sản phẩm để mở trong thẻ mới.</p></div>
           <div id="helpManual" hidden><h3>Tự điều khiển ở cung 42 km</h3><p><span class="with-kbd">Dùng <b>W</b>, <b>A</b>, <b>S</b>, <b>D</b> hoặc các phím mũi tên.</span><span class="touch-copy">Dùng cần tròn để chạy và đổi hướng.</span> Chọn <b>Tự chạy lại</b> để trở về pace kế hoạch.</p></div>
         </div>

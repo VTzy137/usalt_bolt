@@ -69,6 +69,7 @@ const VIEWS = {
 };
 
 export const CAMERAS = ['Sau lưng', 'Từ xa', 'Góc nhìn thứ nhất', 'Truyền hình', 'Trên cao'];
+const OVERHEAD_CAMERA = CAMERAS.length - 1;
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1276,6 +1277,11 @@ export class Game {
         at(pos, a, 3.4, -8.5 * z, 1.9);
         at(look, a, 0.8, 0, 1.0);
         fov = 42;
+      } else if (this.way) {
+        at(pos, a, -(tall ? 23 : 32) * z, 0, (tall ? 33 : 40) * z);
+        at(look, a, 16 * z, 0, 0.7);
+        fov = tall ? 62 : 55;
+        kPos = 5.5;
       } else {
         at(pos, a, -11 * z, 0, 19 * z);
         at(look, a, 7, 0, 0);
@@ -1471,6 +1477,19 @@ export class Game {
     this.camMode = (this.camMode + 1) % CAMERAS.length;
     this.orbit = { yaw: 0, zoom: 1 };
     this.hud.toast(CAMERAS[this.camMode], '', 1);
+  }
+
+  get overview() { return !!this.way && this.camMode === OVERHEAD_CAMERA; }
+
+  toggleOverview() {
+    if (!this.way || this.loading) return;
+    if (this.overview) {
+      this.camMode = this.overviewFrom ?? 0;
+    } else {
+      this.overviewFrom = this.camMode;
+      this.camMode = OVERHEAD_CAMERA;
+    }
+    this.orbit = { yaw: 0, zoom: 1 };
   }
 
   /** Phím hoặc nút tương tác: 'breath', 'grab', 'gel', 'wave', 'jump', 'J', 'K', 'L'. */

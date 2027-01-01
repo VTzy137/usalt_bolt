@@ -1,3 +1,4 @@
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { km } from './races.js';
 import { MID } from './road.js';
 import { START_HOUR, clockText } from './times.js';
@@ -11,6 +12,9 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FAST = 120; // m/s, nhanh hơn thế này thì khỏi dựng bàn nước, biển km cho đỡ giật
 const NEAR = 150; // mét, coi như đang ở địa danh đó
+const GUIDE_STEP = 2;
+const GUIDE_SAMPLES = 91;
+const pinPosition = new Vector3();
 
 // gốc toạ độ của bản đồ, khớp với tools/build_bacninh.py
 const LAT0 = 21.182;
@@ -45,6 +49,12 @@ export class Tour {
       select.selectedIndex = 0;
     };
     $('tourPlay').onclick = () => this.setAuto(!game.input.auto);
+    $('tourOverview').onclick = () => game.toggleOverview();
+    $('tourLandmark').onclick = (e) => {
+      const s = Number(e.currentTarget.dataset.s);
+      const gap = Math.abs(s - game.player.progress);
+      this.glide(s, Math.min(45, gap / 2));
+    };
     $('tourRate').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -66,6 +76,11 @@ export class Tour {
 
   open(event, city) {
     Object.assign(this, { on: true, city, event, end: event.distance, rate: 1, drag: null, goal: null, held: false, v: 0, stale: false, manual: false });
+    const turns = (event.features ?? []).filter(([, kind]) => kind === 'turn')
+      .map(([s, kind]) => ({ s, kind, name: 'Điểm quay đầu', ...city.road.at(s) }));
+    this.overviewStops = [...city.passes, ...turns].sort((a, b) => a.s - b.s);
+    this.overviewSpan = null;
+    $('tourLandmark').hidden = true;
     const bar = $('tourBar');
     bar.max = String(Math.floor(this.end));
     const put = this.put;
@@ -141,6 +156,8 @@ export class Tour {
   }
 
   close() {
+    $('tourOverviewPins').hidden = true;
+    if (this.overviewGuide) this.overviewGuide.visible = false;
     this.on = false;
     this.manual = false;
     this.v = 0;
@@ -293,6 +310,23 @@ export class Tour {
     const { player, input } = this.game;
     const s = player.progress;
     const set = (k, v, f) => { if (this.shown[k] !== v) { this.shown[k] = v; f(v); } };
+    const overview = this.game.overview;
+    set('overview', overview, (v) => $('tourOverview').setAttribute('aria-pressed', String(v)));
+    this.drawOverviewGuide(s, overview);
+    this.drawOverviewPins(s, overview);
+    const next = overview && (this.direction > 0
+      ? this.overviewStops.find((p) => p.s > s + 10)
+      : this.overviewStops.findLast((p) => p.s < s - 10));
+    const landmark = $('tourLandmark');
+    set('nextStop', next?.s, (v) => {
+      landmark.hidden = v === undefined;
+      if (next) landmark.dataset.s = String(v);
+    });
+    if (next) {
+      const distance = Math.round(Math.abs(next.s - s) / 10) * 10;
+      const gap = distance < 1000 ? `${distance} m` : `${km(distance / 1000)} km`;
+      set('landmark', `Tới ${next.name} · ${gap}`, (v) => { landmark.textContent = v; });
+    }
     if (!this.held) set('bar', String(Math.round(s)), (v) => { $('tourBar').value = v; });
     set('fill', (s / this.end).toFixed(4), (v) => $('tourRail').style.setProperty('--p', v));
     const play = input.auto ? 'Tạm dừng' : this.manual ? 'Tự chạy lại' : 'Tiếp tục';
@@ -303,6 +337,87 @@ export class Tour {
     set('sky', this.game.store.sky, (v) => { $('tourSky').textContent = v === 'gio' ? 'Xem ban ngày' : 'Trời giờ chạy'; });
     const at = this.turnNear(s, 12) ? 'Quay đầu' : this.near(s + 20 * this.direction, NEAR)?.name;
     set('at', at ?? this.after(s), (v) => { $('tourAt').textContent = v; });
+  }
+
+  /** Vẽ tim đoạn sắp chạy lên mặt đường, trong tầm nhìn của camera trên cao. */
+  drawOverviewGuide(s, overview) {
+    if (!overview) {
+      if (this.overviewGuide) this.overviewGuide.visible = false;
+      return;
+    }
+    if (!this.overviewGuide) {
+      const geometry = new BufferGeometry();
+      const position = new BufferAttribute(new Float32Array(GUIDE_SAMPLES * 2 * 3), 3);
+      geometry.setAttribute('position', position.setUsage(DynamicDrawUsage));
+      const indices = [];
+      for (let i = 0; i < (GUIDE_SAMPLES - 1) * 2; i += 2) {
+        indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+      }
+      geometry.setIndex(indices);
+      const material = new MeshBasicMaterial({ color: '#d9f53b', side: DoubleSide, transparent: true, opacity: 0.7, depthWrite: false });
+      this.overviewGuide = new Mesh(geometry, material);
+      this.overviewGuide.frustumCulled = false;
+      this.game.scene.add(this.overviewGuide);
+    }
+    const mesh = this.overviewGuide;
+    mesh.visible = true;
+    const { road } = this.city;
+    const direction = this.direction;
+    const from = clamp(Math.round(s / GUIDE_STEP) * GUIDE_STEP, 0, road.length);
+    if (this.overviewSpan?.from === from && this.overviewSpan.direction === direction) return;
+    this.overviewSpan = { from, direction };
+    const turn = direction > 0
+      ? this.overviewStops.find((p) => p.kind === 'turn' && p.s > from)
+      : this.overviewStops.findLast((p) => p.kind === 'turn' && p.s < from);
+    const end = turn?.s ?? (direction > 0 ? road.length : 0);
+    const reach = Math.abs(end - from);
+    const count = Math.min(GUIDE_SAMPLES, Math.ceil(reach / GUIDE_STEP) + 1);
+    const position = mesh.geometry.getAttribute('position');
+    const p = {};
+    for (let i = 0; i < count; i++) {
+      road.at(from + direction * Math.min(reach, i * GUIDE_STEP), MID, p);
+      const x = Math.cos(p.yaw) * 0.45;
+      const z = Math.sin(p.yaw) * 0.45;
+      position.setXYZ(i * 2, p.x - x, 0.09, p.z + z);
+      position.setXYZ(i * 2 + 1, p.x + x, 0.09, p.z - z);
+    }
+    position.needsUpdate = true;
+    mesh.geometry.setDrawRange(0, (count - 1) * 6);
+  }
+
+  /** Ghim vào vị trí thật trên cảnh. Mỗi lượt chỉ để ba tên để khỏi che mặt đường. */
+  drawOverviewPins(s, overview) {
+    const pins = $('tourOverviewPins');
+    if (!overview) {
+      if (!pins.hidden) pins.hidden = true;
+      return;
+    }
+    const width = innerWidth;
+    const height = innerHeight;
+    const direction = this.direction;
+    const { camera } = this.game;
+    const placed = [];
+    for (const mark of this.overviewStops) {
+      const gap = (mark.s - s) * direction;
+      if (gap < -22 || gap > 280) continue;
+      pinPosition.set(mark.x, 4, mark.z).project(camera);
+      if (pinPosition.z < -1 || pinPosition.z > 1) continue;
+      const x = (pinPosition.x + 1) * width / 2;
+      const y = (1 - pinPosition.y) * height / 2;
+      if (x < 56 || x > width - 56 || y < 82 || y > height - this.tall - 16) continue;
+      if (placed.some((p) => p.name === mark.name || (Math.abs(p.x - x) < 132 && Math.abs(p.y - y) < 30))) continue;
+      placed.push({ x, y, name: mark.name });
+      if (placed.length === pins.children.length) break;
+    }
+    pins.hidden = !placed.length;
+    for (const [i, pin] of Array.from(pins.children).entries()) {
+      const mark = placed[i];
+      pin.hidden = !mark;
+      if (!mark) continue;
+      if (pin.textContent !== mark.name) pin.textContent = mark.name;
+      pin.style.left = `${mark.x}px`;
+      pin.style.top = `${mark.y}px`;
+    }
   }
 
   /** Địa danh sắp tới và còn bao xa. */
