@@ -262,6 +262,13 @@ QUANG_BA_RETURN_TREES = (
     (95.3, -1145.5, 1), (79.1, -1146.3, 0), (67.1, -1145.7, 1), (59.0, -1138.5, 0),
     (63.5, -1129.1, 1), (69.3, -1122.2, 0), (107.0, -1126.1, 1), (112.3, -1119.1, 0),
 )
+# Đường dạo công viên 480826766 và lối từ phố tới bờ 480826765.
+# Đầu lối tới hồ nối vào hè hiện có ở phía trong lan can.
+QUANG_BA_RETURN_WALKS = (
+    (1.8, ((23.4, -1038.7), (54.6, -1114.8), (55.8, -1153.5))),
+    (1.6, ((80.6, -1114.8), (54.6, -1114.8))),
+    (1.4, ((-97.9, -1109.8), (-95.5, -1105.6), (-94.6, -1103.2))),
+)
 # Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
 QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
 QUANG_BA_RETURN_TILE_FACADE = (
@@ -781,7 +788,7 @@ def main():
     out["land"].extend([5, *packed(poly)] for poly in LAC_LONG_QUAN_NORTH_PAVING)
     out["walls"].append([5, *packed(QUANG_KHANH_POND_RAIL)])
     out["walkways"] = [[15, *packed(THUY_SU_WALK)],
-                       *([round(width * 10), *packed(path)] for width, path in QUANG_KHANH_WALKS),
+                       *([round(width * 10), *packed(path)] for width, path in (*QUANG_KHANH_WALKS, *QUANG_BA_RETURN_WALKS)),
                        *([24, *packed(path)] for path in (*LAC_LONG_QUAN_NORTH_WALKS, *LAC_LONG_QUAN_683_WALKS))]
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,

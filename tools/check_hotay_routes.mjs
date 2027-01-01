@@ -183,6 +183,32 @@ function contains(poly, x, z) {
 function inWater(x, z) {
   return waterPolygons.some(poly => contains(poly, x, z));
 }
+const quangBaWalks = frontage.walkways.filter(([, x, z]) =>
+  [[234, -10387], [806, -11148], [-979, -11098]].some(([a, b]) => x === a && z === b))
+  .map(row => unpack(row, 1));
+assert.equal(quangBaWalks.length, 3, "Hai nhánh dạo công viên và lối ra kè Quảng Bá");
+const quangBaPierWalk = quangBaWalks.find(path => path[0][0] < 0);
+const quangBaRails = map.walls.filter(([kind]) => kind === 5).flatMap(row => {
+  const points = unpack(row, 1);
+  return points.slice(1).map((b, i) => [points[i], b]);
+});
+const quangBaRailGap = Math.min(...quangBaRails.map(segment => distToLine(-94.6, -1102.9, segment)));
+assert.ok(quangBaRailGap > 1 && quangBaRailGap < 1.5, "Hở khoảng 2,4 m trên lan can tại đường ra kè");
+for (const path of quangBaWalks) {
+  for (const [i, [x, z]] of path.slice(1).entries()) {
+    const [a, b] = path[i];
+    const steps = Math.ceil(Math.hypot(x - a, z - b));
+    for (let j = 0; j <= steps; j++) {
+      assert.ok(!inWater(a + (x - a) * j / steps, b + (z - b) * j / steps), "Lối dạo Quảng Bá nằm trên nền khô");
+    }
+  }
+}
+const quangBaRoute = read("5k");
+const quangBaRoad = new Road(quangBaRoute.route, quangBaRoute.length);
+const atPier = quangBaRoad.at(2791);
+const [pierX, pierZ] = quangBaPierWalk.at(-1);
+const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
+assert.ok(pierSide < -5, "Lối xuống nằm bên trái theo chiều chạy");
 const grassBankPath = frontage.walkways.find(([width, x, z]) => width === 12 && x === -1910 && z === -7613);
 assert.ok(grassBankPath, 'Lối xuống bờ cỏ Quảng Khánh bắt đầu từ Phố Quảng Bá');
 const [, [bankStartX, bankStartZ], [bankEndX, bankEndZ]] = unpack(grassBankPath, 1);

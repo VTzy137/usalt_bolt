@@ -536,6 +536,8 @@ for w in roads:
 paving = []
 seats = []
 thuy_su_access = plot(21.0642377, 105.8198765)  # Lối dạo OSM 1472332722 qua ranh nước.
+# Lối 480826765 nối cầu nhỏ 1184128689 qua lan can mô phỏng.
+quang_ba_pier_access = plot(21.0659624, 105.8210899)
 # Mép ngoài bờ cỏ giữa Quảng Bá và Quảng Khánh, theo OSM 1469089121.
 quang_khanh_grass_edge = {plot(21.0628201, 105.8200844), plot(21.0618141, 105.8202323)}
 
@@ -558,6 +560,20 @@ def shore_strip(pairs, style, side):
             ends.append(tuple(u+(v-u)*fraction for u, v in zip(a, b)))
         walls.extend(([style, *pack([*railing[:i], ends[0]])], [style, *pack([ends[1], *railing[i+1:]])]))
         return
+    if style == 5:
+        for i, (a, b) in enumerate(zip(railing, railing[1:])):
+            if distance(a, b, quang_ba_pier_access) > 0.09:
+                continue
+            length = math.dist(a, b)
+            if length < 0.60:
+                continue
+            dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+            along = (quang_ba_pier_access[0] - a[0]) * dx + (quang_ba_pier_access[1] - a[1]) * dy
+            if not 0.30 < along < length - 0.30:
+                continue
+            before, after = [(a[0] + (along + step) * dx, a[1] + (along + step) * dy) for step in (-0.30, 0.30)]
+            walls.extend(([style, *pack([*railing[:i+1], before])], [style, *pack([after, *railing[i+1:]])]))
+            return
     walls.append([style, *pack(railing)])
 
 for outline in shorelines:
