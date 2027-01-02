@@ -266,12 +266,35 @@ assert.ok(Math.sin(quangBaRoad.at(3640).yaw - quangBaRoad.at(3590).yaw) < -0.9,
 assert.ok(Math.abs(quangBaRoad.lateral(3678) * HALF_W - 1.1) < 0.01 &&
   Math.abs(quangBaRoad.lateral(3702) * HALF_W - 1.8) < 0.01,
   'Làn điều khiển thu qua bờ hẹp và mở lại sau cua');
-for (let s = 3500; s <= 3720; s++) {
+for (let s = 3500; s <= 3940; s++) {
   for (const d of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
     const { x, z } = quangBaRoad.at(s, MID + d);
     assert.ok(!inWater(x, z), `Tây Hồ 5 km · tim và hai mép trên nền khô dọc lối lát ở mét ${s}`);
   }
 }
+const damDongCorner = quangBaRoad.at(3750);
+assert.ok(Math.sin(quangBaRoad.at(3790).yaw - damDongCorner.yaw) < -0.65,
+  'Lối lát rẽ phải ở đầu bắc Đầm Đông');
+const damDongRoofs = frontage.blocks.filter(row =>
+  (row[4] === -3188 && row[5] === -13713) || (row[4] === -3038 && row[5] === -13790));
+assert.deepEqual(damDongRoofs.map(([levels, , , roof]) => [levels, roof]), [[1, 3], [1, 6]]);
+for (const row of damDongRoofs) {
+  assert.ok(unpack(row, 4).every(([x, z]) => {
+    const side = -(x - damDongCorner.x) * Math.cos(damDongCorner.yaw)
+      + (z - damDongCorner.z) * Math.sin(damDongCorner.yaw);
+    return side > 4 && !inWater(x, z) && distToRoad(x, z) > 2.5;
+  }), 'Hai mái thấp nằm bên phải ở phía Đầm Đông và chừa lòng phố');
+}
+for (const [x, z] of [[-3114, -13812], [-3118, -13786]]) {
+  assert.ok(frontage.removedBlocks.some(([a, b]) => a === x && b === z), 'Thay mặt bằng lệch vị trí ở góc');
+}
+const damDongOpening = frontage.land.find(([kind, x, z]) => kind === 5 && x === -2388 && z === -14475);
+assert.ok(damDongOpening, 'Có khoảnh nền sáng mở vào phía Đầm Đông');
+const damDongApron = unpack(damDongOpening, 1);
+assert.ok(damDongApron.every(([x, z]) => !inWater(x, z)) && contains(damDongApron, -220, -1451),
+  'Khoảnh mở nằm trên nền khô ở phía trong và gần đường');
+assert.ok(![...map.blocks, ...frontage.blocks].some(row =>
+  unpack(row, 4).some(([x, z]) => contains(damDongApron, x, z))), 'Giữ khoảnh mở thoáng');
 const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
