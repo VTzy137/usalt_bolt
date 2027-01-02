@@ -653,12 +653,12 @@ official={"5k":5000,"15k":15000,"hm":21097.5}
 # Ở lượt đi qua Đầm Đông, tim Phố Quảng Bá (OSM 1296813969) gần như thẳng.
 # Chốt hai đầu nằm trên tim phố để bỏ đoạn lượn vào ngõ 94, giữ mốc km ngoài đoạn.
 QUANG_BA_APPROACH = {"5k": (3276, 3336), "15k": (1482, 1539)}
-# Đoạn bờ hẹp ở Quảng Bá và phía nam Xóm Chùa, theo mép nước OSM 9635863 và ảnh Esri.
+# Đoạn bờ hẹp ở Quảng Bá, Xóm Chùa và Quảng An, theo mép nước OSM 9635863 và ảnh Esri.
 # Bốn mốc chuyển tiếp tính theo mét mô phỏng, nửa bề rộng tính theo dm.
 NARROW_BANKS = {
     "5k": ((3045, 3057, 3138, 3156, 32), (3660, 3676, 3684, 3699, 11)),
-    "15k": ((3618, 3651, 3774, 3822, 19),),
-    "hm": ((9762, 9795, 9918, 9966, 19),),
+    "15k": ((3618, 3651, 3774, 3822, 19), (4280, 4289, 4296, 4307, 35)),
+    "hm": ((9762, 9795, 9918, 9966, 19), (10421, 10430, 10437, 10448, 35)),
 }
 routes={}
 for key, edges in traces().items():

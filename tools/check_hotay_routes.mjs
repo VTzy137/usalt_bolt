@@ -412,6 +412,20 @@ for (const [a, b] of lacLongQuanCrossings) {
 const alleyRoof = frontage.blocks.find(([levels, , , roof, x, z]) => levels === 1 && roof === 6 && x === 230 && z === -16670);
 assert.ok(alleyRoof, 'Dãy mái thấp phía tây nam Ngõ 52 Tô Ngọc Vân');
 const alleyRoofPoints = unpack(alleyRoof, 4);
+const quangAnTrees = [];
+for (let i = 0; i < frontage.trees.length; i += 3) {
+  const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+  if (x >= -76 && x <= 82 && z >= -99 && z <= 16) quangAnTrees.push([x, z]);
+}
+assert.equal(quangAnTrees.length, 12, 'Cụm tán quanh góc phố Quảng An và Ngõ 88');
+assert.ok(quangAnTrees.every(([x, z]) => distToRoad(x, z) > 4.5 && !inWater(x, z)),
+  'Gốc cây chừa lòng phố và lối xe');
+const quangAnVergeStarts = [[-786, 128], [-51, -310], [223, -521], [429, -706]];
+const quangAnVerge = frontage.land.filter(([kind, x, z]) => kind === 10 &&
+  quangAnVergeStarts.some(([a, b]) => a === x && b === z)).map(row => unpack(row, 1));
+assert.equal(quangAnVerge.length, 4, 'Bốn khoảnh xanh phía dãy nhà');
+assert.ok(quangAnVerge.flat().every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 2),
+  'Khoảnh xanh chừa ngã rẽ và miệng Ngõ 88');
 
 for (const [id, turnCount, codes] of [
   ['5k', 2, ['CP11', 'CP12', 'CP4']],
@@ -431,6 +445,23 @@ for (const [id, turnCount, codes] of [
     }
     assert.ok(road.lateral(start - 12) > road.lateral(start + 55), "Làn thu dần trên phần bờ hẹp");
     assert.ok(road.lateral(end + 12) > road.lateral(end - 55), "Làn mở dần về khúc cong phía nam");
+    const [from, corner, alley, pinch, to] = id === '15k'
+      ? [4060, 4096, 4177, 4292, 4310] : [10200, 10237, 10318, 10433, 10451];
+    const turn = road.yaw[corner + 16] - road.yaw[corner - 16];
+    const streetAt = s => data.streets.findLast(([at]) => at <= s)?.[1];
+    assert.match(turnGuideAt([{ s: corner, turn }], corner - 25, 1, streetAt).text, /Rẽ trái vào Phố Quảng An/);
+    const branch = road.at(alley);
+    const side = -(-15 - branch.x) * Math.cos(branch.yaw) + (-33 - branch.z) * Math.sin(branch.yaw);
+    assert.ok(side < -8 && distToRoad(-15, -33) < 1.5, 'Ngõ 88 mở bên trái từ Phố Quảng An');
+    assert.ok(Math.abs(road.lateral(pinch) * HALF_W - 3.5) < 0.01 &&
+      road.lateral(pinch - 16) > road.lateral(pinch) && road.lateral(pinch + 16) > road.lateral(pinch),
+      'Làn điều khiển thu rồi mở dần ở mép kè Quảng An');
+    for (let s = from; s <= to; s++) {
+      for (const offset of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(!inWater(x, z), `${id} · tim và hai mép khô qua góc Quảng An tại mét ${s}`);
+      }
+    }
   }
 
   const cp5 = data.features.find(([, label]) => label === 'CP5');
