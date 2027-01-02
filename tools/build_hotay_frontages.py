@@ -347,6 +347,23 @@ DAM_DONG_NORTH_LAND = (
           (-290.7, -1396.8), (-292.3, -1387.6), (-296.5, -1380.7), (-299.6, -1379.6),
           (-302.9, -1376.8), (-306.3, -1377.9), (-308.8, -1382.1), (-310.7, -1388.7))),
 )
+# Tán thấp ở mũi Đầm Đông và đất sáng phía trong chỗ đổi sang nhựa, Esri z19.
+QUANG_BA_KM4_LAND = (
+    (10, ((-161.4, -1487.6), (-154.4, -1490.7), (-145.5, -1491.5), (-136.0, -1490.7),
+          (-128.8, -1487.1), (-123.2, -1480.7), (-127.4, -1477.4), (-135.7, -1474.6),
+          (-145.5, -1474.1), (-152.7, -1477.4))),
+    (10, ((-111.2, -1469.3), (-99.8, -1461.0), (-91.2, -1453.3), (-82.0, -1445.2),
+          (-77.2, -1436.7), (-85.6, -1437.8), (-93.9, -1443.9), (-102.9, -1449.1), (-109.8, -1457.2))),
+    (4, ((-61.3, -1417.5), (-59.7, -1416.2), (-56.9, -1407.6), (-53.8, -1397.6),
+         (-51.6, -1391.5), (-51.9, -1388.4), (-54.1, -1388.2), (-56.0, -1391.8),
+         (-57.4, -1397.6), (-59.7, -1406.2), (-62.2, -1413.1))),
+)
+QUANG_BA_KM4_PLANTS = (
+    (-160.3, -1487.9, 6), (-155.5, -1489.6, 6), (-150.5, -1490.4, 6), (-143.5, -1489.9, 6),
+    (-134.9, -1487.6, 6), (-124.6, -1483.5, 6), (-114.8, -1475.7, 6), (-105.9, -1466.0, 6),
+    (-99.8, -1460.8, 6), (-95.1, -1457.7, 6), (-87.8, -1450.0, 6), (-76.7, -1436.9, 2),
+    (-29.9, -1425.8, 6), (-20.4, -1427.8, 2),
+)
 # Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
 QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
 QUANG_BA_RETURN_TILE_FACADE = (
@@ -959,6 +976,7 @@ def main():
     out["land"].append([4, *packed(QUANG_BA_BANK_PATH)])
     out["land"].append([10, *packed(QUANG_BA_CP12_APPROACH_VERGE)])
     out["land"].extend([kind, *packed(poly)] for kind, poly in DAM_DONG_NORTH_LAND)
+    out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_KM4_LAND)
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -980,7 +998,7 @@ def main():
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
                                            *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
                                            *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES,
-                                           *QUANG_BA_CP12_APPROACH_TREES, *QUANG_AN_WEST_TREES)
+                                           *QUANG_BA_CP12_APPROACH_TREES, *QUANG_AN_WEST_TREES, *QUANG_BA_KM4_PLANTS)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     out["blocks"].extend([1, 0, 2, roof, *packed(poly)] for roof, poly in DAM_DONG_NORTH_ROOFS)

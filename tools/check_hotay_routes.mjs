@@ -266,10 +266,10 @@ assert.ok(Math.sin(quangBaRoad.at(3640).yaw - quangBaRoad.at(3590).yaw) < -0.9,
 assert.ok(Math.abs(quangBaRoad.lateral(3678) * HALF_W - 1.1) < 0.01 &&
   Math.abs(quangBaRoad.lateral(3702) * HALF_W - 1.8) < 0.01,
   'Làn điều khiển thu qua bờ hẹp và mở lại sau cua');
-for (let s = 3500; s <= 3940; s++) {
+for (let s = 3500; s <= 4150; s++) {
   for (const d of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
     const { x, z } = quangBaRoad.at(s, MID + d);
-    assert.ok(!inWater(x, z), `Tây Hồ 5 km · tim và hai mép trên nền khô dọc lối lát ở mét ${s}`);
+    assert.ok(!inWater(x, z), `Tây Hồ 5 km · tim và hai mép trên nền khô dọc Đầm Đông ở mét ${s}`);
   }
 }
 const damDongCorner = quangBaRoad.at(3750);
@@ -295,6 +295,30 @@ assert.ok(damDongApron.every(([x, z]) => !inWater(x, z)) && contains(damDongApro
   'Khoảnh mở nằm trên nền khô ở phía trong và gần đường');
 assert.ok(![...map.blocks, ...frontage.blocks].some(row =>
   unpack(row, 4).some(([x, z]) => contains(damDongApron, x, z))), 'Giữ khoảnh mở thoáng');
+const [quangBaStone, quangBaAsphalt] = [[30, 1, -2715, -12484], [60, 2, -582, -14328]].map(
+  prefix => map.roads.find(row => prefix.every((value, i) => value === row[i])));
+assert.ok(quangBaStone && quangBaAsphalt);
+assert.deepEqual(unpack(quangBaStone, 2).at(-1), unpack(quangBaAsphalt, 2)[0],
+  'Mặt lát đá nối trực tiếp vào nhựa ở đầu đông Đầm Đông');
+const km4Field = frontage.land.find(([kind, x, z]) => kind === 4 && x === -613 && z === -14175);
+assert.ok(km4Field, 'Giữ khoảnh đất sáng phía trong ở góc đổi mặt đường');
+const km4FieldBoundary = unpack(km4Field, 1);
+assert.ok(km4FieldBoundary.every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 9),
+  'Khoảnh đất mở nằm sau lề đường, ở phía Đầm Đông');
+const km4Roadside = Array.from({ length: 71 }, (_, i) => quangBaRoad.at(3940 + 3 * i));
+const km4Plants = [];
+for (let i = 0; i < frontage.trees.length; i += 3) {
+  const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+  if (x >= -161 && x <= -19 && z >= -1492 && z <= -1425) km4Plants.push([x, z]);
+}
+assert.equal(km4Plants.length, 14, 'Dải bụi thấp và hai cây nhỏ ở mũi Đầm Đông');
+for (const [x, z] of km4Plants) {
+  const nearest = km4Roadside.reduce((a, b) =>
+    Math.hypot(x - b.x, z - b.z) < Math.hypot(x - a.x, z - a.z) ? b : a);
+  const side = -(x - nearest.x) * Math.cos(nearest.yaw) + (z - nearest.z) * Math.sin(nearest.yaw);
+  assert.ok(side > 4 && !inWater(x, z) && !contains(km4FieldBoundary, x, z),
+    'Cụm tán nằm bên phải trên nền khô và chừa khoảnh đất mở');
+}
 const atPier = quangBaRoad.at(2791);
 const [pierX, pierZ] = quangBaPierWalk.at(-1);
 const pierSide = -(pierX - atPier.x) * Math.cos(atPier.yaw) + (pierZ - atPier.z) * Math.sin(atPier.yaw);
