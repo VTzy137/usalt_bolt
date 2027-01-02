@@ -1359,6 +1359,7 @@ out = dict(
         + look.FRIENDSHIP_WALKS + look.HUYEN_QUANG_BRANCH_WALKS + look.PHAM_NGOC_THACH_WALKS
         + look.HUYEN_QUANG_BINH_THAN_WALKS + look.FRIENDSHIP_NGUYEN_QUYEN_WALKS
         + look.VAN_MIEU_NGUYEN_TRAI_WALKS + [look.VAN_MIEU_WEST_CORNER_WALK] + look.VAN_MIEU_CURVE_TRAILS
+        + look.VAN_MIEU_SHELTER_WALKS
     ],
     poles=[pack(q, 0) for q in poles],
     lights=[v for t in lights for v in (r1(t[0]), r1(t[1]), deg(t[2]))],
@@ -1377,7 +1378,7 @@ out = dict(
        ["", "Bệnh viện Sản – Nhi Bắc Ninh số 2", *(round(v, 1) for v in xy(*look.HUYEN_QUANG_HOSPITAL_MARK)), 0, 95]],
 )
 add_ly_thai_to(out, pack)
-for outline in (look.HUYEN_QUANG_JUNCTION, look.VAN_MIEU_WEST_CORNER_ROAD):
+for outline in (look.HUYEN_QUANG_JUNCTION, look.VAN_MIEU_WEST_CORNER_ROAD, look.VAN_MIEU_SOUTH_JUNCTION):
     out["carriageways"].append(pack([xy(*point) for point in outline]))
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 args.out.write_text(text, encoding="utf-8", newline="\n")

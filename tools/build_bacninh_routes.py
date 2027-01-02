@@ -14,6 +14,15 @@ ORIGIN = (21.182, 106.066)
 KX = 111320 * cos(radians(ORIGIN[0]))
 KY = 110700
 GRID = 60
+VAN_MIEU_STREET = 'Ven hồ Văn Miếu'
+# OSM 480692632 is unnamed and is absent from the named-street extract.
+# Match the reviewed south-shore stretch before choosing the intersecting streets.
+VAN_MIEU_SOUTH = (
+    (21.1641844, 106.0713156), (21.1646183, 106.0725347), (21.1646872, 106.0727569),
+    (21.1646934, 106.0727983), (21.1646935, 106.0728442), (21.1646865, 106.0728854),
+    (21.1646817, 106.0729163), (21.1646821, 106.0729397), (21.1648387, 106.0734696),
+    (21.1649187, 106.0737589),
+)
 # Reversal points on the GPX tracks, checked against the U-turn symbols on the course diagrams.
 COURSES = {
     5: ('5k', 5000, [2502]),
@@ -53,7 +62,11 @@ def sample(points, metres, at):
 
 def street_grid(elements):
     grid = defaultdict(list)
-    for way in elements:
+    van_mieu = {
+        'tags': {'name': VAN_MIEU_STREET},
+        'geometry': [{'lat': lat, 'lon': lon} for lat, lon in VAN_MIEU_SOUTH],
+    }
+    for way in (*elements, van_mieu):
         name = way['tags'].get('name', '').removeprefix('Đường ').strip()
         if not name or not way.get('geometry'):
             continue
@@ -80,7 +93,7 @@ def streets_along(grid, points, metres, length):
         dx, dz = c - a, d - b
         heading_len = hypot(dx, dz)
         best = 32
-        name = 'Ven hồ Văn Miếu' if -30 < x < 1060 and 1820 < z < 2135 else ''
+        name = VAN_MIEU_STREET if -30 < x < 1060 and 1820 < z < 2135 else ''
         for street, u, v, sx, sz, size in grid[floor(x / GRID), floor(z / GRID)]:
             t = max(0, min(1, ((x - u) * sx + (z - v) * sz) / size ** 2))
             direction = abs((dx * sx + dz * sz) / (heading_len * size)) if heading_len else 1
