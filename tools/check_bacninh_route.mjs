@@ -302,13 +302,13 @@ const binhThanWidths = data.crosswalks.map(row => unpack(row))
   .filter(line => line.every(([x, z]) => Math.hypot(x - binhThanCorner.x, z - binhThanCorner.z) < 52))
   .map(([[x, z], [a, b]]) => Math.round(Math.hypot(x - a, z - b))).sort((a, b) => a - b);
 assert.deepEqual(binhThanWidths, [13, 19, 19, 27, 27, 36], 'Sáu vạch qua các nhánh và làn gom Bình Than');
-function walkTouches(walk, x, z) {
+function walkTouches(walk, x, z, reach = 0.8) {
   return walk.slice(1).some(([a, b], i) => {
     const [u, v] = walk[i];
     const dx = a - u, dz = b - v;
     const lengthSquared = dx * dx + dz * dz || 1;
     const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / lengthSquared));
-    return Math.hypot(x - u - t * dx, z - v - t * dz) < 0.8;
+    return Math.hypot(x - u - t * dx, z - v - t * dz) < reach;
   });
 }
 const binhThanWalks = data.walkways.filter(([, x, z]) =>
@@ -418,6 +418,28 @@ for (const path of [westLakeWalk, innerCurveWalk, lawnWalk]) {
     }
   }
 }
+const southLakePaving = data.land.filter(([kind]) => kind === 5).map(row => unpack(row, 1));
+for (const [x, z] of [[384.5, 2031.6], [546, 1966]]) {
+  const pavement = southLakePaving.find(poly => contains(poly, { x, z }));
+  assert.ok(pavement && [westLakeWalk, innerCurveWalk].every(path => path.slice(1).some(([a, b], i) => {
+    const [u, v] = path[i];
+    const steps = Math.ceil(Math.hypot(a - u, b - v));
+    return Array.from({ length: steps + 1 }, (_, j) =>
+      ({ x: u + (a - u) * j / steps, z: v + (b - v) * j / steps }))
+      .some(point => contains(pavement, point));
+  })), 'Hè và lối dạo đều nối vào nền lát ở bờ nam');
+}
+for (const [first, last] of [[8160, 8166], [8334, 8340]]) {
+  assert.equal(data.fence[0].slice(first / 2 - 1, last / 2 + 2), '100001',
+    'Hai khe rào phía hồ ở trước sân lát, ngoài khe rào tiếp tục bám lề');
+}
+const southLakeStreet = data.roads.find(row => {
+  const path = unpack(row, 2);
+  return walkTouches(path, 400, 2029.8) && walkTouches(path, 530, 1980.4);
+});
+assert.ok(southLakeStreet, 'Tim phố ven hồ chạy liền qua bờ nam');
+const southLakeCenter = unpack(southLakeStreet, 2);
+const southLakeHalfWidth = southLakeStreet[0] / 20;
 assert.ok(data.zebra.every(s => Math.hypot(road.x[s] - westLakeMouth.x, road.z[s] - westLakeMouth.z) > 18),
   'Bỏ hai vạch tự sinh ở miệng đường ven hồ');
 for (const s of [8776, 8780, 8784, 22122, 22128, 22134]) {
@@ -533,6 +555,16 @@ for (const [event, measured, turns, start, close, stations, medical] of courses)
         assert.ok(waterNearCurve.every(poly => !contains(poly, pt)),
           `${event.label} · không có nước nổi cắt làn tại cua tây nam, mét ${s}`);
       }
+    }
+    const [southFrom, southTo] = full ? [8080, 8310] : [13000, 13230];
+    for (let s = southFrom; s <= southTo; s++) {
+      const point = course.at(s);
+      assert.ok([-HALF_W, HALF_W].every(d => {
+        const edge = course.at(s, MID + d);
+        return waterNearCurve.every(poly => !contains(poly, edge));
+      }), `${event.label} · hai mép điều khiển trên nền khô dọc bờ nam, mét ${s}`);
+      assert.ok(walkTouches(southLakeCenter, point.x, point.z, southLakeHalfWidth),
+        `${event.label} · tim GPX trên lòng đường mô phỏng ở mét ${s}`);
     }
     const [westLakeFrom, westLakeTo] = full ? [7688, 7850] : [12607, 12770];
     let waterOnLeft = false;
