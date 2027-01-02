@@ -212,6 +212,10 @@ for (const path of quangBaWalks) {
 }
 const quangBaRoute = read("5k");
 const quangBaRoad = new Road(quangBaRoute.route, quangBaRoute.length, quangBaRoute.widths);
+const quangBaFinalBanks = {
+  '5k': { from: 4300, to: 4500, taper: [4334, 4358], pinch: 4345 },
+  '15k': { from: 485, to: 689, taper: [631, 654], pinch: 642 },
+};
 const quangBaBankPath = frontage.land.find(([kind, x, z]) => kind === 4 && x === -2433 && z === -11155);
 assert.ok(quangBaBankPath, 'Lối đất từ phố xuống bờ tại km 2,945');
 const bankOutline = unpack(quangBaBankPath, 1);
@@ -436,6 +440,19 @@ for (const [a, b] of lacLongQuanCrossings) {
 const alleyRoof = frontage.blocks.find(([levels, , , roof, x, z]) => levels === 1 && roof === 6 && x === 230 && z === -16670);
 assert.ok(alleyRoof, 'Dãy mái thấp phía tây nam Ngõ 52 Tô Ngọc Vân');
 const alleyRoofPoints = unpack(alleyRoof, 4);
+const finalQuangBaApron = frontage.land.find(([kind, x, z]) => kind === 5 && x === -76 && z === -17035);
+assert.ok(finalQuangBaApron, 'Khoảnh nền sáng trước đoạn Quảng Bá về đích');
+const finalQuangBaPaving = unpack(finalQuangBaApron, 1);
+assert.ok(finalQuangBaPaving.every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 4),
+  'Khoảnh nền sáng ở phía dãy nhà và ngoài lòng phố');
+const finalQuangBaTrees = [];
+for (let i = 0; i < frontage.trees.length; i += 3) {
+  const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+  if (x >= 3.8 && x <= 16.8 && z >= -1702 && z <= -1687.5) finalQuangBaTrees.push([x, z]);
+}
+assert.equal(finalQuangBaTrees.length, 4, 'Bốn cây theo cụm tán bên khoảnh nền sáng');
+assert.ok(finalQuangBaTrees.every(([x, z]) => !inWater(x, z) && distToRoad(x, z) > 5 &&
+  !contains(finalQuangBaPaving, x, z)), 'Cây chừa phố và khoảng trống trước dãy nhà');
 const quangAnTrees = [];
 for (let i = 0; i < frontage.trees.length; i += 3) {
   const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
@@ -459,6 +476,19 @@ for (const [id, turnCount, codes] of [
   const data = read(id);
   const event = RACES[`hotay-${id}`];
   const road = new Road(data.route, data.length, data.widths);
+  const finalBank = quangBaFinalBanks[id];
+  if (finalBank) {
+    const { from, to, taper: [start, end], pinch } = finalBank;
+    assert.ok(Math.abs(road.lateral(pinch) * HALF_W - 1.4) < 0.01 &&
+      road.lateral(start - 3) > road.lateral(pinch) && road.lateral(end + 3) > road.lateral(pinch),
+      'Làn điều khiển thu hẹp và mở lại sát đoạn bờ sau CP4');
+    for (let s = from; s <= to; s++) {
+      for (const offset of [-HALF_W - 0.15, 0, HALF_W + 0.15]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok(!inWater(x, z), `${id} · tim và hai mép khô trên dải bờ gần CP4 ở mét ${s}`);
+      }
+    }
+  }
   if (id === "15k" || id === "hm") {
     const [start, end] = id === "15k" ? [3620, 3820] : [9765, 9962];
     for (let s = start; s <= end; s++) {
@@ -928,7 +958,9 @@ for (const [id, turnCount, codes] of [
     if (s) greatestStep = Math.max(greatestStep, Math.hypot(x - road.x[s - 1], z - road.z[s - 1]));
     farthestFromRoad = Math.max(farthestFromRoad, distToRoad(x, z));
     const half = road.lateral(s) * HALF_W;
-    const minHalf = id === '5k' && s >= 3660 && s <= 3699 ? 1.09 : 1.79;
+    let minHalf = 1.79;
+    if (id === '5k' && s >= 3660 && s <= 3699) minHalf = 1.09;
+    if (finalBank && s >= finalBank.taper[0] && s <= finalBank.taper[1]) minHalf = 1.39;
     assert.ok(half >= minHalf && half <= 5.01, `${id} · nửa bề rộng hợp lệ tại mét ${s}`);
     for (const side of [-1, 1]) {
       const edge = road.at(s, MID + side * HALF_W);

@@ -364,6 +364,15 @@ QUANG_BA_KM4_PLANTS = (
     (-99.8, -1460.8, 6), (-95.1, -1457.7, 6), (-87.8, -1450.0, 6), (-76.7, -1436.9, 2),
     (-29.9, -1425.8, 6), (-20.4, -1427.8, 2),
 )
+# Khoảnh nền sáng và tán rời bên dãy nhà giữa đoạn bờ hẹp và góc về đích.
+# Đọc từ ảnh Esri z19, chừa lối có mái OSM 706440771 ở phía nam.
+QUANG_BA_FINAL_APRON = (
+    (-7.6, -1703.5), (-0.3, -1706.8), (1.6, -1703.2), (-0.6, -1698.2),
+    (-5.1, -1696.0), (-9.0, -1695.7), (-12.0, -1699.0),
+)
+QUANG_BA_FINAL_TREES = (
+    (3.9, -1693.2, 1), (6.4, -1698.2, 2), (6.1, -1701.3, 2), (16.7, -1688.0, 1),
+)
 # Gọt phần cạnh Overture lấn làn giữa hai mái ngói, giữ hai đầu hồi bên phía nhà.
 QUANG_BA_RETURN_TILE_KEY = (1220, -10910)
 QUANG_BA_RETURN_TILE_FACADE = (
@@ -1019,6 +1028,7 @@ def main():
     out["land"].append([10, *packed(QUANG_BA_CP12_APPROACH_VERGE)])
     out["land"].extend([kind, *packed(poly)] for kind, poly in DAM_DONG_NORTH_LAND)
     out["land"].extend([kind, *packed(poly)] for kind, poly in QUANG_BA_KM4_LAND)
+    out["land"].append([5, *packed(QUANG_BA_FINAL_APRON)])
     out["land"].append([10, *packed(THUY_SU_EMBANKMENT)])
     out["land"].append([5, *packed(QUANG_KHANH_POND_PAVING)])
     out["land"].extend([5, *packed(poly)] for poly in QUANG_KHANH_PARK_PAVING)
@@ -1042,7 +1052,7 @@ def main():
                                            *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
                                            *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES,
                                            *QUANG_BA_CP12_APPROACH_TREES, *QUANG_AN_WEST_TREES, *QUANG_BA_KM4_PLANTS,
-                                           *LAC_LONG_QUAN_693_TREES)
+                                           *LAC_LONG_QUAN_693_TREES, *QUANG_BA_FINAL_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     out["blocks"].extend([1, 0, 2, roof, *packed(poly)] for roof, poly in DAM_DONG_NORTH_ROOFS)
