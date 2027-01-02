@@ -673,13 +673,48 @@ for (const [id, turnCount, codes] of [
     const mouth = { x: -754, z: -2293.4 };
     assert.ok(contains(throughRoad, mouth.x, mouth.z) && !mediansAt612.some(poly => contains(poly, mouth.x, mouth.z)),
       'Chừa khoảng mở giữa hai đầu dải cây');
-    const walksAt612 = frontage.walkways.filter(([, x, z]) => z < -22100 && x < 0);
+    const walksAt612 = frontage.walkways.filter(([, x, z]) => z < -22100 && z >= -23300 && x < 0);
     assert.equal(walksAt612.length, 3, 'Ba đoạn hè chừa hai miệng Ngõ 612 và Ngõ 620');
     const walkEdges = walksAt612.map(row => unpack(row, 1))
       .flatMap(path => path.slice(1).map((b, i) => [path[i], b]));
     for (const [x, z] of [[-741, -2290], [-722.8, -2323]]) {
       assert.ok(walkEdges.every(edge => distToLine(x, z, edge) > 4), 'Lối xe thông ở hai miệng ngõ');
     }
+    const northRoad = frontage.carriageways.find(([x, z]) => x === -6870 && z === -24248);
+    const northIslands = frontage.medians.filter(([kind, x, z]) =>
+      kind === ISLE && ((x === -6791 && z === -24198) || (x === -5718 && z === -25770)))
+      .map(row => unpack(row, 1));
+    assert.ok(northRoad && northIslands.length === 2, 'Nhựa và hai đoạn dải giữa qua Ngõ 693');
+    const northSurface = unpack(northRoad);
+    assert.deepEqual([northSurface[0], northSurface.at(-1)], [throughRoad[11], throughRoad[12]],
+      'Mặt nhựa nối đúng hai mép đoạn Ngõ 612');
+    for (let s = 4540; s <= 4780; s++) {
+      for (const offset of [-HALF_W, 0, HALF_W]) {
+        const { x, z } = road.at(s, MID + offset);
+        assert.ok([throughRoad, northSurface].some(poly => contains(poly, x, z)) &&
+          !northIslands.some(poly => contains(poly, x, z)),
+          `Tim và hai mép qua Ngõ 693 nằm trên nhựa ở mét ${s}`);
+      }
+    }
+    for (let t = 0; t <= 10; t++) {
+      const x = -577.0 + 7.9 * t / 10, z = -2577.3 + 5.4 * t / 10;
+      assert.ok(contains(northSurface, x, z) && !northIslands.some(poly => contains(poly, x, z)),
+        'Lối sang đường OSM thông qua đầu dải giữa');
+    }
+    const northWalks = frontage.walkways.filter(([, x, z]) => x < 0 && z < -24100 && z >= -25800)
+      .map(row => unpack(row, 1));
+    assert.equal(northWalks.length, 6, 'Sáu đoạn hè phía mặt tiền');
+    assert.deepEqual(northWalks[0][0], unpack(walksAt612.at(-1), 1).at(-1), 'Hè nối vào đầu đoạn đã rà');
+    const northWalkEdges = northWalks.flatMap(path => path.slice(1).map((b, i) => [path[i], b]));
+    for (const [x, z] of [[-657.5, -2426.5], [-643.8, -2448.5], [-618.3, -2488], [-583.2, -2534.5], [-558.5, -2570]]) {
+      assert.ok(northWalkEdges.every(edge => distToLine(x, z, edge) > 2.8), 'Chừa miệng ngõ phía đông');
+    }
+    let northShrubs = 0;
+    for (let i = 0; i < frontage.trees.length; i += 3) {
+      const x = frontage.trees[i] / 10, z = frontage.trees[i + 1] / 10;
+      if (frontage.trees[i + 2] === 5 && northIslands.some(poly => contains(poly, x, z))) northShrubs++;
+    }
+    assert.equal(northShrubs, 16, 'Mười sáu bụi nằm trong hai dải giữa mới');
     for (let s = 3153; s <= 3162; s++) {
       const { x, z } = road.at(s);
       assert.ok(contains(cp2Road, x, z) && !contains(cp2Median, x, z), 'Tim đổi lượt qua khe dải phân cách');

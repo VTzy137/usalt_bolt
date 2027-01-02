@@ -589,6 +589,48 @@ LAC_LONG_QUAN_612_TREES = (
     (-712.5, -2364.0, 5), (-700.7, -2382.6, 5), (-687.9, -2402.9, 5), (-730.7, -2307.0, 1),
     (-713.1, -2334.9, 1), (-686.2, -2378.2, 1),
 )
+# Nối từ Ngõ 620 lên qua Ngõ 693, theo hai lượt OSM 956369448 và 956489648
+# và mép nhựa trên ảnh Esri z19. Giữ chỗ mở qua hai đầu dải giữa ở Ngõ 693.
+LAC_LONG_QUAN_693_ASPHALT = (
+    (-687.0, -2424.8), (-671.9, -2449.9), (-659.9, -2467.3), (-646.2, -2487.8),
+    (-630.3, -2512.2), (-615.3, -2534.4), (-601.9, -2554.3), (-595.5, -2564.0),
+    (-601.4, -2570.4), (-598.3, -2575.1), (-589.4, -2571.2), (-580.7, -2584.0),
+    (-565.1, -2605.9), (-554.8, -2621.6), (-550.9, -2627.2),
+    (-533.9, -2615.5), (-540.3, -2607.0), (-555.1, -2585.4), (-558.7, -2579.5),
+    (-557.9, -2574.8), (-560.7, -2570.4), (-562.9, -2570.1), (-571.8, -2558.2),
+    (-581.9, -2542.4), (-580.2, -2539.6), (-583.0, -2535.2), (-586.6, -2534.9),
+    (-612.5, -2496.7), (-614.5, -2491.7), (-617.0, -2487.3), (-620.3, -2486.7),
+    (-640.1, -2457.6), (-642.0, -2452.4), (-645.4, -2447.7), (-647.9, -2447.4),
+    (-656.0, -2436.3), (-656.5, -2433.0), (-659.6, -2428.3), (-662.4, -2427.7),
+    (-667.4, -2412.4),
+)
+LAC_LONG_QUAN_693_ISLANDS = (
+    ((-679.1, -2419.8), (-668.0, -2435.7), (-657.9, -2451.0), (-645.9, -2469.0),
+     (-632.8, -2488.9), (-620.9, -2506.7), (-607.8, -2526.1), (-595.8, -2544.1),
+     (-588.3, -2554.3), (-587.4, -2555.4), (-585.8, -2554.9), (-585.5, -2553.8),
+     (-594.1, -2543.0), (-606.1, -2525.0), (-619.5, -2505.3), (-631.5, -2487.6),
+     (-644.6, -2467.6), (-656.5, -2449.9), (-666.3, -2434.6), (-676.7, -2418.3)),
+    ((-571.8, -2577.0), (-571.6, -2578.6), (-568.8, -2582.6), (-561.2, -2593.1),
+     (-552.9, -2604.7), (-544.8, -2615.8), (-540.3, -2622.2), (-538.7, -2621.1),
+     (-543.1, -2614.7), (-551.2, -2603.6), (-559.6, -2592.0), (-567.1, -2581.5),
+     (-569.9, -2577.0)),
+)
+LAC_LONG_QUAN_693_WALKS = (
+    ((-666.6, -2411.9), (-662.9, -2418.3), (-661.5, -2422.2), (-659.9, -2424.7)),
+    ((-656.0, -2429.9), (-650.1, -2439.3), (-647.1, -2444.1)),
+    ((-640.1, -2453.5), (-632.6, -2464.6), (-625.9, -2475.4), (-619.8, -2483.7)),
+    ((-613.9, -2492.3), (-603.6, -2506.7), (-593.3, -2522.7), (-586.6, -2531.6)),
+    ((-580.5, -2540.2), (-573.5, -2551.3), (-567.1, -2560.4), (-561.5, -2568.5)),
+    ((-555.7, -2575.4), (-549.5, -2585.6), (-540.3, -2598.9), (-533.1, -2608.6), (-530.0, -2612.5)),
+)
+LAC_LONG_QUAN_693_TREES = (
+    (-672.4, -2428.0, 5), (-665.4, -2438.2, 5), (-659.0, -2447.9, 5), (-651.5, -2459.0, 5),
+    (-644.3, -2470.1, 5), (-636.7, -2481.5, 5), (-629.2, -2492.8, 5), (-621.4, -2504.5, 5),
+    (-613.6, -2516.1, 5), (-605.5, -2528.3, 5), (-597.7, -2539.6, 5), (-590.5, -2549.9, 5),
+    (-564.3, -2587.0, 5), (-557.3, -2596.7, 5), (-550.6, -2605.9, 5), (-544.2, -2615.0, 5),
+    (-645.7, -2437.1, 1), (-634.5, -2455.7, 1), (-617.2, -2478.4, 1), (-599.4, -2504.2, 1),
+    (-585.2, -2523.3, 1), (-572.1, -2543.5, 1), (-546.2, -2581.5, 1),
+)
 NGUYEN_HOANG_TON_ISLANDS = (
     tuple((-1088.9 + 8.6 * math.cos(i * math.tau / 28), -1476.1 + 8.6 * math.sin(i * math.tau / 28))
           for i in range(28)),
@@ -939,13 +981,13 @@ def main():
     for panel in [packed(SEN_START_ASPHALT), packed(LAC_LONG_QUAN_CP2_ASPHALT), packed(XUAN_DIEU_ASPHALT),
                   packed(NGUYEN_HOANG_TON_APPROACH), packed(NGUYEN_HOANG_TON_JUNCTION), packed(NGUYEN_HOANG_TON_EXIT),
                   packed(LAC_LONG_QUAN_NORTH_ASPHALT), packed(LAC_LONG_QUAN_683_ASPHALT),
-                  packed(LAC_LONG_QUAN_566_ASPHALT), packed(LAC_LONG_QUAN_612_ASPHALT),
+                  packed(LAC_LONG_QUAN_566_ASPHALT), packed(LAC_LONG_QUAN_612_ASPHALT), packed(LAC_LONG_QUAN_693_ASPHALT),
                   *(panel for _, panel in reviewed_shores)]:
         if panel not in carriageways:
             carriageways.append(panel)
     medians = out.setdefault("medians", [])
     for poly in (LAC_LONG_QUAN_CP2_ISLAND, *NGUYEN_HOANG_TON_ISLANDS, *LAC_LONG_QUAN_683_ISLANDS,
-                 LAC_LONG_QUAN_612_NORTH_ISLAND):
+                 LAC_LONG_QUAN_612_NORTH_ISLAND, *LAC_LONG_QUAN_693_ISLANDS):
         island = [TRAFFIC_ISLAND, *packed(poly)]
         for index, previous in enumerate(medians):
             if previous[:3] == island[:3]:
@@ -989,7 +1031,8 @@ def main():
                        *([round(width * 10), *packed(path)] for width, path in
                          (*QUANG_KHANH_WALKS, *QUANG_BA_RETURN_WALKS, QUANG_BA_CP12_APPROACH_WALK)),
                        *([24, *packed(path)] for path in (*LAC_LONG_QUAN_NORTH_WALKS, *LAC_LONG_QUAN_683_WALKS,
-                                                       *LAC_LONG_QUAN_566_WALKS, *LAC_LONG_QUAN_612_WALKS))]
+                                                       *LAC_LONG_QUAN_566_WALKS, *LAC_LONG_QUAN_612_WALKS,
+                                                       *LAC_LONG_QUAN_693_WALKS))]
     out["land"].extend([kind, *packed(poly)] for kind, poly in (*TAY_HO_CP11_LAND, *TAY_HO_ALLEY_LAND))
     out["trees"].extend(v for x, z, kind in (*SEN_GARDEN_TREES, *NHAT_CHIEU_PARK_TREES, *QUANG_BA_FORK_TREES,
                                            *TAY_HO_CP11_TREES, *LAC_LONG_QUAN_CP2_TREES, *TO_NGOC_VAN_LAKE_TREES,
@@ -998,7 +1041,8 @@ def main():
                                            *LAC_LONG_QUAN_683_TREES, *LAC_LONG_QUAN_566_TREES,
                                            *QUANG_KHANH_XOM_CHUA_TREES, *QUANG_KHANH_SOUTH_TREES,
                                            *QUANG_BA_KM3_TREES, *QUANG_KHANH_CORNER_TREES, *LAC_LONG_QUAN_612_TREES,
-                                           *QUANG_BA_CP12_APPROACH_TREES, *QUANG_AN_WEST_TREES, *QUANG_BA_KM4_PLANTS)
+                                           *QUANG_BA_CP12_APPROACH_TREES, *QUANG_AN_WEST_TREES, *QUANG_BA_KM4_PLANTS,
+                                           *LAC_LONG_QUAN_693_TREES)
                         for v in (round(x * 10), round(z * 10), kind))
     adjusted_facades = QUANG_BA_FORK_FACADES | TO_NGOC_VAN_FACADES
     out["blocks"].extend([1, 0, 2, roof, *packed(poly)] for roof, poly in DAM_DONG_NORTH_ROOFS)
